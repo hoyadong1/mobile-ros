@@ -45,5 +45,8 @@ else
   wsl.exe --terminate "$NAME"
   rm -f "$DL/$IMG"   # only needed to create the distro
 fi
-MSYS_NO_PATHCONV=1 wsl.exe -d "$NAME" -- bash "$WSL_REPO/scripts/dev-env/install_ros_${1}.sh"
+MSYS_NO_PATHCONV=1 wsl.exe -d "$NAME" -- bash "$WSL_REPO/scripts/dev-env/install_ros_${1}.sh" || {
+  echo "ERROR: the ROS install in $NAME did not finish. Run this again to resume (apt keeps what it fetched)."
+  exit 1
+}
 echo "Done: $NAME. Try:  DISTRO=${1} bash scripts/dev-env/sim_live_test.sh"

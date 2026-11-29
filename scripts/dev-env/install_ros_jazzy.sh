@@ -5,6 +5,8 @@
 #   MSYS_NO_PATHCONV=1 wsl -d ros-jazzy -- bash /mnt/c/<path to repo>/scripts/dev-env/install_ros_jazzy.sh
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+# A mirror answering an error for a moment (seen: HTTP 520) should not end a 30-minute install.
+echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
 
 sudo apt-get update
 sudo apt-get install -y locales software-properties-common curl gnupg lsb-release

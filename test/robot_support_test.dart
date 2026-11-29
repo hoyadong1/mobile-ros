@@ -70,7 +70,8 @@ void main() {
     'tb3_nav2_humble': {'ros': 'ROS 2 Humble', 'commandStamped': false, 'dock': null, 'collisionMonitor': null},
     'tb3_nav2_jazzy': {'ros': 'ROS 2 Jazzy', 'commandStamped': false, 'dock': '/dock_robot', 'undock': '/undock_robot',
       'collisionMonitor': '/collision_monitor_state'},
-    'tb3_nav2_lyrical': {'ros': 'ROS 2 Lyrical', 'commandStamped': true},
+    'tb3_nav2_lyrical': {'ros': 'ROS 2 Lyrical', 'commandStamped': true, 'dock': '/dock_robot',
+      'collisionMonitor': '/collision_monitor_state'},
   };
   for (final file in Directory('test/fixtures/robots').existsSync()
       ? (Directory('test/fixtures/robots').listSync().whereType<File>().toList()..sort((a, b) => a.path.compareTo(b.path)))

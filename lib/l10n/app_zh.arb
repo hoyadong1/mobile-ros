@@ -1214,5 +1214,12 @@
   "areaMapped": "已建图 {area} m²",
   "paramNotType": "\"{value}\" 不是 {type}。",
   "plotStats": "最小 {min} · 最大 {max} · 平均 {avg}",
-  "fleetNoRecentData": "没有最近数据"
+  "fleetNoRecentData": "没有最近数据",
+  "rtPasswordChangeFailed": "无法更改密码。请稍后再试。",
+  "remoteViewerReadOnly": "此机器人以仅查看方式与你共享：你可以查看和停止，但不能驾驶。",
+  "rtPurchaseInvalid": "无法验证此购买。",
+  "rtPurchaseReview": "此购买需要支持团队核对。请在支持页面联系我们。",
+  "rtPurchaseOtherAccount": "此购买属于另一个 Mobile ROS 账号。",
+  "rtPurchaseLinked": "此购买已关联。",
+  "rtServiceUnavailable": "远程服务暂时不可用。请稍后再试。"
 }

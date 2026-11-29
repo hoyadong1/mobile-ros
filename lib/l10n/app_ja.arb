@@ -1214,5 +1214,12 @@
   "areaMapped": "{area} m² 作成済み",
   "paramNotType": "\"{value}\" は {type} ではありません。",
   "plotStats": "最小 {min} · 最大 {max} · 平均 {avg}",
-  "fleetNoRecentData": "最近のデータなし"
+  "fleetNoRecentData": "最近のデータなし",
+  "rtPasswordChangeFailed": "パスワードを変更できませんでした。しばらくしてからお試しください。",
+  "remoteViewerReadOnly": "このロボットは閲覧のみで共有されています。見ることと停止はできますが、操縦はできません。",
+  "rtPurchaseInvalid": "この購入を確認できませんでした。",
+  "rtPurchaseReview": "この購入はサポートの確認が必要です。サポート画面からお問い合わせください。",
+  "rtPurchaseOtherAccount": "この購入は別の Mobile ROS アカウントに紐づいています。",
+  "rtPurchaseLinked": "この購入はすでに紐づけられています。",
+  "rtServiceUnavailable": "リモートサービスは一時的に利用できません。しばらくしてからお試しください。"
 }

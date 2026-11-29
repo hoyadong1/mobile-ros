@@ -3109,5 +3109,12 @@
         "type": "String"
       }
     }
-  }
+  },
+  "rtPasswordChangeFailed": "Could not change the password. Try again later.",
+  "remoteViewerReadOnly": "This robot is shared with you to view only: you can watch and stop it, not drive it.",
+  "rtPurchaseInvalid": "This purchase could not be verified.",
+  "rtPurchaseReview": "This purchase needs a check by support. Contact us from the Support page.",
+  "rtPurchaseOtherAccount": "This purchase belongs to another Mobile ROS account.",
+  "rtPurchaseLinked": "This purchase is already linked.",
+  "rtServiceUnavailable": "The remote service is temporarily unavailable. Try again later."
 }

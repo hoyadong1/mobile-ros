@@ -1214,5 +1214,12 @@
   "areaMapped": "{area} m² mapeados",
   "paramNotType": "\"{value}\" no es un {type}.",
   "plotStats": "mín {min} · máx {max} · media {avg}",
-  "fleetNoRecentData": "sin datos recientes"
+  "fleetNoRecentData": "sin datos recientes",
+  "rtPasswordChangeFailed": "No se pudo cambiar la contraseña. Inténtalo más tarde.",
+  "remoteViewerReadOnly": "Este robot se compartió contigo solo para ver: puedes mirarlo y detenerlo, no conducirlo.",
+  "rtPurchaseInvalid": "No se pudo verificar esta compra.",
+  "rtPurchaseReview": "Esta compra necesita una revisión de soporte. Escríbenos desde la página de Apoyo.",
+  "rtPurchaseOtherAccount": "Esta compra pertenece a otra cuenta de Mobile ROS.",
+  "rtPurchaseLinked": "Esta compra ya está vinculada.",
+  "rtServiceUnavailable": "El servicio remoto no está disponible por ahora. Inténtalo más tarde."
 }

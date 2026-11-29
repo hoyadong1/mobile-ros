@@ -11,14 +11,16 @@ import 'relay_messages.dart';
 import 'ros_connection.dart';
 
 class CloudFailure implements Exception {
-  const CloudFailure(this.text, {this.signInRequired = false});
+  const CloudFailure(this.text, {this.signInRequired = false, this.code});
   /// The message as written here or sent by the server (English for fixed messages).
   final String text;
   final bool signInRequired;
+  /// The server's stable error code (server/error_codes.mjs), when it sent one.
+  final String? code;
   /// The account exists but its sign-up email link was never opened.
-  bool get emailNotConfirmed => text == 'Check your email to verify your account, then sign in.';
+  bool get emailNotConfirmed => code == 'email_not_confirmed' || text == 'Check your email to verify your account, then sign in.';
   /// [text] in the app's language.
-  String get message => relayMessageIn(text, appStrings);
+  String get message => relayMessageIn(text, appStrings, code: code);
   @override
   String toString() => message;
 }
@@ -188,16 +190,18 @@ class CloudSession extends ChangeNotifier with WidgetsBindingObserver {
       if (decoded is! Map<String, dynamic>) throw const CloudFailure('The remote service returned an invalid response.');
       if (response.statusCode < 200 || response.statusCode >= 300) {
         final code = decoded['error_code'] ?? decoded['code'];
-        if (code == 'email_not_confirmed') throw const CloudFailure('Check your email to verify your account, then sign in.');
+        if (code == 'email_not_confirmed') {
+          throw const CloudFailure('Check your email to verify your account, then sign in.', code: 'email_not_confirmed');
+        }
         if (code == 'invalid_credentials' || response.statusCode == 401 ||
             (url.path == '/api/auth/refresh' && response.statusCode == 400)) {
           throw const CloudFailure('Sign in again. Check your email and password.', signInRequired: true);
         }
         if (response.statusCode == 429) {
-          if (url.host == base.host && decoded['error'] is String) throw CloudFailure(decoded['error']);
+          if (url.host == base.host && decoded['error'] is String) throw CloudFailure(decoded['error'], code: code is String ? code : null);
           throw const CloudFailure('Too many attempts. Please wait a minute and try again.');
         }
-        if (url.host == base.host && decoded['error'] is String) throw CloudFailure(decoded['error']);
+        if (url.host == base.host && decoded['error'] is String) throw CloudFailure(decoded['error'], code: code is String ? code : null);
         throw const CloudFailure('Could not complete this request. Check your details and try again.');
       }
       return decoded;

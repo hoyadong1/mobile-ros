@@ -16,6 +16,17 @@ void main() {
         'msg': 'This service is unavailable over remote access.'}, ko), isNull);
   });
 
+  test("the server's code wins over its English text; an unknown code falls back to the text", () {
+    expect(statusErrorIn({'op': 'status', 'level': 'error', 'id': 'publish:/cmd_vel:1',
+        'msg': 'Viewers can only stop the robot.', 'code': 'viewer_read_only'}, ko), ko.remoteViewerReadOnly);
+    expect(relayMessageIn('Reworded on the server.', en, code: 'speed_limit'), en.remoteSpeedLimit,
+        reason: 'rewording a message on the server keeps the translation');
+    expect(relayMessageIn('Robot went offline.', ko, code: 'a_code_from_a_newer_server'), ko.rtRobotOffline);
+    expect(relayMessageIn("A robot's own error", ko, code: null), "A robot's own error");
+    const failure = CloudFailure('Some new wording.', code: 'email_not_confirmed');
+    expect(failure.emailNotConfirmed, isTrue);
+  });
+
   test('remote refusals are shown in the app language', () {
     expect(statusErrorIn({'op': 'status', 'level': 'error', 'id': 'publish:/cmd_vel:3',
         'msg': 'Remote speed limit exceeded (0.25 m/s, 0.6 rad/s).'}, ko), ko.remoteSpeedLimit);

@@ -10,12 +10,98 @@ String? statusErrorIn(Map<String, dynamic> event, AppLocalizations s) {
   if (event['level'] != 'error') return null;
   final id = event['id'];
   if (id is String && id.startsWith('request_')) return null;
-  return relayMessageIn('${event['msg']}', s);
+  return relayMessageIn('${event['msg']}', s, code: event['code'] is String ? event['code'] as String : null);
 }
 
+/// The message for a server or relay error [code] (server/error_codes.mjs in the cloud repository), or null
+/// for a code this app does not know yet.
+String? remoteCodeIn(String? code, AppLocalizations s) => switch (code) {
+    'access_revoked' => s.rtAccessRevoked,
+    'account_changed' => s.rtAccountChanged,
+    'account_deleted' => s.rtAccountDeleted,
+    'app_closed' => s.rtAppClosed,
+    'bad_goal' => s.remoteBadGoal,
+    'choose_role' => s.rtChooseRole,
+    'command_blocked' => s.remoteCommandBlocked,
+    'connect_failed' => s.rtConnectFailed,
+    'control_preparing' => s.rtControlPreparing,
+    'delete_later' => s.rtDeleteLater,
+    'diff_drive_only' => s.rtDiffDriveOnly,
+    'email_failed' => s.rtEmailFailed,
+    'email_not_confirmed' => s.rtVerifyEmail,
+    'enter_code' => s.rtEnterCode,
+    'enter_email' => s.rtEnterEmail,
+    'enter_email_password' => s.rtEnterEmailPassword,
+    'enter_invite' => s.rtEnterInvite,
+    'enter_password_confirm' => s.rtEnterPasswordConfirm,
+    'host_not_confirmed' => s.rtHostNotConfirmed,
+    'invalid_address' => s.rtInvalidAddress,
+    'invalid_credentials' => s.rtSignInAgainCheck,
+    'invalid_response' => s.rtInvalidResponse,
+    'invite_invalid' => s.rtInviteInvalid,
+    'key_unreadable' => s.rtKeyUnreadable,
+    'new_password' => s.rtNewPassword,
+    'own_robot' => s.rtOwnRobot,
+    'password_change_failed' => s.rtPasswordChangeFailed,
+    'password_length' => s.rtPasswordLength,
+    'preparing' => s.rtPreparing,
+    'purchase_already_linked' => s.rtPurchaseLinked,
+    'purchase_invalid' => s.rtPurchaseInvalid,
+    'purchase_other_account' => s.rtPurchaseOtherAccount,
+    'purchase_review' => s.rtPurchaseReview,
+    'purchases_unavailable' => s.rtPurchasesUnavailable,
+    'read_only' => s.remoteReadOnly,
+    'registration_busy' => s.rtRegistrationBusy,
+    'registration_expired' => s.rtRegistrationExpired,
+    'request_failed' => s.rtRequestFailed,
+    'reset_expired' => s.rtResetExpired,
+    'robot_limit' => s.rtRobotLimit,
+    'robot_limit_changed' => s.rtRobotLimitChanged,
+    'robot_name' => s.rtRobotName,
+    'robot_offline' => s.rtRobotOffline,
+    'robot_reconnected' => s.rtRobotReconnected,
+    'robot_removed' => s.rtRobotRemoved,
+    'service_blocked' => s.remoteServiceBlocked,
+    'service_unavailable' => s.rtServiceUnavailable,
+    'session_ended' => s.rtSessionEnded,
+    'session_paused' => s.rtSessionPaused,
+    'session_start_failed' => s.rtSessionStartFailed,
+    'session_time_limit' => s.rtSessionTimeLimit,
+    'setup_invalid' => s.rtSetupInvalid,
+    'setup_lost' => s.rtSetupLost,
+    'setup_unfinished' => s.rtSetupUnfinished,
+    'shared_limit' => s.rtSharedLimit,
+    'sign_in_canceled' => s.rtSignInCanceled,
+    'sign_in_to_continue' => s.rtSignInToContinue,
+    'sign_in_unavailable' => s.rtSignInUnavailable,
+    'slow_link' => s.rtSlowLink,
+    'speed_limit' => s.remoteSpeedLimit,
+    'ssh_key_rejected' => s.rtSshKeyRejected,
+    'ssh_password_rejected' => s.rtSshPasswordRejected,
+    'ssh_unreachable' => s.rtSshUnreachable,
+    'start_agent' => s.rtStartAgent,
+    'stopped_by_viewer' => s.rtStoppedByViewer,
+    'stronger_password' => s.rtStrongerPassword,
+    'too_many_attempts' => s.rtTooManyAttempts,
+    'too_many_invites' => s.rtTooManyInvites,
+    'too_many_sessions' => s.rtTooManySessions,
+    'too_many_topics' => s.rtTooManyTopics,
+    'unreachable' => s.rtUnreachable,
+    'usage_limit' => s.rtUsageLimit,
+    'usage_month_changed' => s.rtUsageMonthChanged,
+    'vault_failed' => s.rtVaultFailed,
+    'viewer_read_only' => s.remoteViewerReadOnly,
+    'wrong_password' => s.rtWrongPassword,
+    _ => null,
+  };
+
 /// A fixed English remote message, from the relay, the account server or the app's own remote code, in
-/// the app's language. Any other text (a robot's own error, an installer line) is returned unchanged.
-String relayMessageIn(String message, AppLocalizations s) {
+/// the app's language. The server's [code] wins when it has one this app knows; the English text is the
+/// fallback (older servers, and the app's own messages). Any other text (a robot's own error, an installer
+/// line) is returned unchanged.
+String relayMessageIn(String message, AppLocalizations s, {String? code}) {
+  final byCode = remoteCodeIn(code, s);
+  if (byCode != null) return byCode;
   final text = switch (message) {
       'This service is unavailable over remote access.' => s.remoteServiceBlocked,
       'This topic is read-only over remote access.' => s.remoteReadOnly,

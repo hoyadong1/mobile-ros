@@ -4,8 +4,8 @@ import 'map_geometry.dart';
 /// The robot on the map from its localization's pose topic (Nav2 AMCL's `amcl_pose`) and its odometry,
 /// without /tf.
 ///
-/// /tf is most of what a small live map costs (about 18 KB/s of 45 messages a second on a TurtleBot3,
-/// 83 % of the home map's traffic) although the map needs one thing from it: where the robot is on the
+/// /tf is most of what a small live map costs (18 of the home map's 25 KB/s on the wire on a TurtleBot3,
+/// from 45 messages a second) although the map needs one thing from it: where the robot is on the
 /// map. AMCL says that itself, on `amcl_pose`, each time it updates; between updates odometry carries the
 /// pose on. AMCL's pose is matched with the odometry pose of the same moment, so a late or slow update
 /// does not pull the robot back.

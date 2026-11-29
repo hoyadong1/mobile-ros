@@ -1234,5 +1234,9 @@
   "plotNow": "지금",
   "scanWrongCode": "Mobile ROS 로봇 코드가 아니에요. 로봇 컴퓨터에 표시된 코드를 찍어 주세요.",
   "scanPointCamera": "로봇 컴퓨터 터미널에 나온 QR 코드에 카메라를 대세요.",
-  "edit": "수정"
+  "edit": "수정",
+  "cameraRtspStream": "RTSP 스트림",
+  "cameraMjpegStream": "MJPEG 스트림",
+  "cameraBadMjpegUrl": "MJPEG 주소가 올바르지 않아요: {url}",
+  "cameraRetrying": "{error} (다시 시도하는 중)"
 }

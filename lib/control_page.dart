@@ -2,11 +2,9 @@ import 'app_language.dart';
 import 'dart:async';
 import 'mini_map.dart';
 import 'relay_messages.dart';
-import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_joystick/flutter_joystick.dart';
-import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'arm.dart';
@@ -19,16 +17,17 @@ import 'drive_command.dart';
 import 'package:gamepads/gamepads.dart' show GamepadAxis, GamepadButton;
 import 'keyboard_drive.dart';
 import 'link_quality.dart';
-import 'mjpeg.dart';
 import 'drone.dart';
 import 'navigation_goal.dart' show RosVersion;
 import 'robot_capabilities.dart';
 import 'robot_profile.dart';
 import 'ros_client.dart';
 import 'ros_connection.dart';
-import 'ros_image.dart';
 import 'widgets/arm_panel.dart';
 import 'widgets/control_stick.dart';
+import 'control/camera_feed.dart';
+import 'control/drive_type_picker.dart';
+import 'control/profile_dialog.dart';
 
 /// Landscape driving screen: full-bleed camera with a controller chosen by the robot's drive type.
 class ControlScreen extends StatefulWidget {
@@ -115,9 +114,6 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
   bool _active = true;
   Timer? _heartbeat; // drone setpoint stream (ground driving is timed by [drive])
 
-  /// No picture arrived for a while after the camera was connected.
-  bool cameraSlow = false;
-  Timer? _cameraSlowTimer;
   RosClient? _ownRos; // only when the screen has no session drive controller
   /// Owns the base's velocity command: STOP, then the sticks, then agent motion.
   /// Round-trip lag to the robot, shown in the top bar when it is slow enough to matter.
@@ -128,7 +124,7 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
 
   DriveCommand command = DriveCommand.stop;
   double? odomSpeed, odomYawRate;
-  String? controlError, streamError;
+  String? controlError;
 
   /// The link dropped while the robot was moving (shown as a loud warning, not a normal error).
   bool linkLostMoving = false;
@@ -144,18 +140,10 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
   String _autoOdom = '/odom', _autoJointStates = '/joint_states'; // what discovery found
   String robotDescriptionTopic = '/robot_description';
 
-  RosConnection? _imageChannel;
-  StreamSubscription? _imageSubscription;
-  ui.Image? image;
-  bool _decoding = false;
-  /// Set when a raw (uncompressed) camera stream was slowed down to what rosbridge can carry.
-  String? cameraNote;
-  bool _rawRateChecked = false;
-  int _imageGeneration = 0;
-  MjpegStream? _mjpeg; // web_video_server
-  Player? _rtspPlayer; // libmpv
-  VideoController? _rtspVideo;
-  final _rtspSubscriptions = <StreamSubscription>[];
+  /// The picture (topic, RTSP or MJPEG); driving never depends on it.
+  late final CameraFeed camera = CameraFeed(connectionFactory: widget.imageConnectionFactory, ip: widget.ip,
+      port: widget.port)..addListener(_onCamera);
+  void _onCamera() { if (mounted) setState(() {}); }
 
   // Arm (arms and mobile manipulators)
   bool armMode = false;
@@ -329,7 +317,7 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
       choosingType = false;
       armMode = next.arm != null && (!next.hasBase || armMode);
     });
-    if (cameraChanged) _connectCamera(next);
+    if (cameraChanged) camera.connect(next);
     if (persist) ProfileStore.saveAt(widget.savedAs, next);
   }
 
@@ -661,175 +649,6 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
     }
   }
 
-  // ---- camera ---------------------------------------------------------------------------
-
-  void _connectCamera(RobotProfile p) {
-    final generation = ++_imageGeneration;
-    cameraSlow = false;
-    _cameraSlowTimer?.cancel();
-    if (p.cameraSource != CameraSource.none) {
-      _cameraSlowTimer = Timer(const Duration(seconds: 8), () {
-        if (mounted && generation == _imageGeneration && image == null) setState(() => cameraSlow = true);
-      });
-    }
-    _imageSubscription?.cancel();
-    _imageSubscription = null;
-    _imageChannel?.close();
-    _imageChannel = null;
-    _closeRtsp();
-    _mjpeg?.stop();
-    _mjpeg = null;
-    final previousImage = image;
-    image = null;
-    streamError = null;
-    WidgetsBinding.instance.addPostFrameCallback((_) => previousImage?.dispose());
-    if (p.cameraSource == CameraSource.rtsp && p.rtspUrl.isNotEmpty) {
-      _openRtsp(p.rtspUrl);
-    } else if (p.cameraSource == CameraSource.mjpeg && p.mjpegUrl.isNotEmpty) {
-      _openMjpeg(p.mjpegUrl, generation);
-    } else if (p.cameraSource == CameraSource.rosImage) {
-      _subscribeImage(p.cameraTopic, generation);
-    }
-    if (mounted) setState(() {});
-  }
-
-  /// RTSP over TCP (robust through Wi-Fi/NAT) with mpv's low-latency profile; errors go to the banner.
-  void _openRtsp(String url) {
-    final player = Player();
-    _rtspPlayer = player;
-    // Android: decode with MediaCodec straight into the video surface (no mpv OpenGL context; that
-    // context could not be created on the emulator, and MediaCodec also saves battery on phones).
-    _rtspVideo = VideoController(player, configuration: const VideoControllerConfiguration(
-        vo: 'mediacodec_embed', hwdec: 'mediacodec'));
-    final native = player.platform;
-    if (native is NativePlayer) {
-      // Low latency without mpv's "low-latency" profile: that profile skips stream probing, so the
-      // decoder is configured as 0x0 and Android's MediaCodec refuses it (black video).
-      for (final (key, value) in [('rtsp-transport', 'tcp'), ('cache', 'no'), ('demuxer-lavf-o', 'fflags=+nobuffer'),
-          ('video-latency-hacks', 'yes')]) {
-        // Called dynamically: the web build's NativePlayer stub has no setProperty (and is never used there).
-        unawaited(((native as dynamic).setProperty(key, value) as Future<void>).catchError((Object _) {}));
-      }
-    }
-    _rtspSubscriptions
-      // mpv also reports harmless messages (e.g. "Cannot seek in this stream") as errors: only surface
-      // them while no picture has arrived yet.
-      ..add(player.stream.error.listen((e) {
-        if (mounted && (player.state.width ?? 0) == 0) setState(() => streamError = 'RTSP: $e');
-      }))
-      ..add(player.stream.width.listen((w) { if (mounted && (w ?? 0) > 0) setState(() => streamError = null); }));
-    unawaited(player.open(Media(url)).catchError((Object e) { if (mounted) setState(() => streamError = 'RTSP: $e'); }));
-  }
-
-  /// MJPEG over HTTP (web_video_server): frames are decoded like CompressedImage; a frame that arrives
-  /// while the previous one is still decoding is dropped, so latency never builds up.
-  void _openMjpeg(String url, int generation) {
-    final uri = Uri.tryParse(url);
-    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
-      streamError = 'Invalid MJPEG URL: $url';
-      return;
-    }
-    _mjpeg = MjpegStream(uri, onFrame: (jpeg) {
-      if (!mounted || generation != _imageGeneration || _decoding) return;
-      _decoding = true;
-      decodeCompressedImage({'format': 'jpeg', 'data': jpeg}).then((decoded) {
-        _decoding = false;
-        if (!mounted || generation != _imageGeneration) { decoded.dispose(); return; }
-        final previous = image;
-        setState(() { image = decoded; streamError = null; });
-        WidgetsBinding.instance.addPostFrameCallback((_) => previous?.dispose());
-      }, onError: (Object e) { _decoding = false; });
-    }, onError: (e) {
-      if (mounted && generation == _imageGeneration) setState(() => streamError = 'MJPEG: $e (retrying)');
-    })..start();
-  }
-
-  void _closeRtsp() {
-    for (final s in _rtspSubscriptions) {
-      s.cancel();
-    }
-    _rtspSubscriptions.clear();
-    final player = _rtspPlayer;
-    _rtspPlayer = null;
-    _rtspVideo = null;
-    if (player != null) unawaited(player.dispose().catchError((Object _) {}));
-  }
-
-  Future<void> _subscribeImage(String topic, int generation) async {
-    try {
-      final client = widget.imageConnectionFactory(widget.ip, widget.port);
-      _imageChannel = client;
-      _imageSubscription = client.messages.listen((event) {
-        if (mounted && generation == _imageGeneration && event['level'] == 'error') {
-          setState(() => streamError = '${event['msg']}');
-          return;
-        }
-        if (!mounted || generation != _imageGeneration || _decoding || event['topic'] != topic) return;
-        final msg = event['msg'];
-        if (msg is! Map) return;
-        void show(ui.Image decoded) {
-          _decoding = false;
-          if (!mounted || generation != _imageGeneration) { decoded.dispose(); return; }
-          final previous = image;
-          setState(() { image = decoded; streamError = null; });
-          WidgetsBinding.instance.addPostFrameCallback((_) => previous?.dispose());
-        }
-        if (!_rawRateChecked) {
-          _rawRateChecked = true;
-          if (!isCompressedImage(msg)) _limitRawRate(client, topic, msg);
-        }
-        try {
-          _decoding = true; // drop frames that arrive while one is still decoding
-          if (isCompressedImage(msg)) {
-            // sensor_msgs/CompressedImage (JPEG/PNG): ~30x less bandwidth than raw over rosbridge.
-            decodeCompressedImage(msg).then(show, onError: (Object e) {
-              _decoding = false;
-              if (mounted) setState(() => streamError = '$e');
-            });
-          } else {
-            final frame = decodeRosImage(msg);
-            ui.decodeImageFromPixels(frame.pixels, frame.width, frame.height, ui.PixelFormat.rgba8888, show);
-          }
-        } catch (e) {
-          _decoding = false;
-          if (mounted) setState(() => streamError = '$e');
-        }
-      }, onDone: () {
-        if (mounted && generation == _imageGeneration) setState(() => streamError = client.lastError);
-      });
-      await client.ready;
-      if (!mounted || generation != _imageGeneration) { client.close(); return; }
-      _rawRateChecked = false;
-      if (mounted) setState(() => cameraNote = null);
-      client.send({'op': 'subscribe', 'id': _cameraSubscription, 'topic': topic, 'throttle_rate': 100,
-        'queue_length': 1});
-    } catch (e) {
-      if (mounted && generation == _imageGeneration) setState(() => streamError = '$e');
-    }
-  }
-
-  static const _cameraSubscription = 'mobile_ros_camera';
-  /// What rosbridge's JSON can carry to a phone without frames queueing up (base64 text per second).
-  static const _rawBudgetBytesPerSecond = 1500000;
-
-  /// Uncompressed images are large in rosbridge's JSON (640x480 RGB is ~1.2 MB per frame as base64). If
-  /// the phone cannot parse them as fast as they arrive, rosbridge queues them and the picture falls
-  /// further and further behind the robot. Sizing the throttle from the first frame keeps it live.
-  void _limitRawRate(RosConnection client, String topic, Map msg) {
-    final data = msg['data'];
-    final bytes = data is String ? data.length : data is List ? data.length : 0;
-    final interval = (bytes * 1000 / _rawBudgetBytesPerSecond).round().clamp(100, 2000);
-    if (interval <= 100) return;
-    try {
-      client.send({'op': 'unsubscribe', 'id': _cameraSubscription, 'topic': topic});
-      client.send({'op': 'subscribe', 'id': _cameraSubscription, 'topic': topic, 'throttle_rate': interval,
-        'queue_length': 1});
-    } catch (_) {}
-    if (mounted) {
-      setState(() => cameraNote = context.strings.uncompressedCamera((1000 / interval).toStringAsFixed(1)));
-    }
-  }
-
   // ---- UI -------------------------------------------------------------------------------
 
   @override
@@ -860,11 +679,11 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
               _banner(controlError!),
             // Driving works without a picture; the way to fix the camera is one tap away (up here, where
             // it can be tapped, not under the sticks).
-            if (p != null && image == null && p.cameraSource != CameraSource.none && (streamError != null || cameraSlow))
+            if (p != null && camera.image == null && p.cameraSource != CameraSource.none && (camera.error != null || camera.slow))
               Padding(padding: const EdgeInsets.only(top: 6), child: _pill(Row(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.videocam_off_outlined, color: Color(0xFF8DA2B3), size: 18),
                 const SizedBox(width: 8),
-                Flexible(child: Text(streamError != null ? '${context.strings.camera}: $streamError' : context.strings.noCameraPicture,
+                Flexible(child: Text(camera.error != null ? '${context.strings.camera}: ${camera.error}' : context.strings.noCameraPicture,
                   maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12))),
                 TextButton(key: const Key('camera-settings'), onPressed: () => _openSettings(p),
                   style: TextButton.styleFrom(foregroundColor: const Color(0xFF78E0CE)),
@@ -876,8 +695,8 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
               Padding(key: const Key('other-driver'), padding: const EdgeInsets.only(top: 6), child: Text(
                 context.strings.otherDriver, maxLines: 3, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Color(0xFFFFC857), fontSize: 12, fontWeight: FontWeight.w700))),
-            if (compactCamera && p != null && image == null && _rtspVideo == null &&
-                streamError == null && !cameraSlow)
+            if (compactCamera && p != null && camera.image == null && camera.rtspVideo == null &&
+                camera.error == null && !camera.slow)
               Padding(padding: const EdgeInsets.only(top: 6), child: _cameraStatus(p)),
           ]))),
           ]))),
@@ -891,14 +710,15 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
             ))),
           if (p != null && !armMode) _controls(p),
         ]))),
-        if (choosingType && suggestion != null) _typePicker(suggestion!),
+        if (choosingType && suggestion != null) DriveTypePicker(suggested: suggestion!, onChoose: (base) => _apply(base, persist: true)),
       ]),
     ));
   }
 
   Widget _cameraLayer(RobotProfile? p, {required bool showPlaceholder}) {
-    if (p?.cameraSource == CameraSource.rtsp && _rtspVideo != null) {
-      return Video(key: ValueKey(_rtspVideo), controller: _rtspVideo!, controls: NoVideoControls,
+    final rtsp = camera.rtspVideo, image = camera.image;
+    if (p?.cameraSource == CameraSource.rtsp && rtsp != null) {
+      return Video(key: ValueKey(rtsp), controller: rtsp, controls: NoVideoControls,
         fit: BoxFit.contain, fill: const Color(0xFF0B1620));
     }
     if (image != null) return _withCameraNote(RawImage(key: const Key('camera-image'), image: image, fit: BoxFit.contain));
@@ -914,19 +734,19 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
   Widget _cameraStatus(RobotProfile p) {
     final l = context.strings;
     final text = p.cameraSource == CameraSource.none ? l.noCamera
-        : streamError != null ? l.cameraUnavailable
-        : cameraSlow ? l.noPictureFrom(switch (p.cameraSource) {
-          CameraSource.rtsp => 'the RTSP stream',
-          CameraSource.mjpeg => 'the MJPEG stream',
+        : camera.error != null ? l.cameraUnavailable
+        : camera.slow ? l.noPictureFrom(switch (p.cameraSource) {
+          CameraSource.rtsp => l.cameraRtspStream,
+          CameraSource.mjpeg => l.cameraMjpegStream,
           _ => p.cameraTopic,
         }) : l.waitingCamera;
     return Text(text, key: const Key('camera-state'), textAlign: TextAlign.center,
       style: const TextStyle(color: Color(0xFF8DA2B3)));
   }
 
-  /// Shows [cameraNote] (e.g. a slowed-down raw stream) over the camera picture.
+  /// Shows the camera's note (e.g. a slowed-down raw stream) over the picture.
   Widget _withCameraNote(Widget picture) {
-    final note = cameraNote;
+    final note = camera.note;
     if (note == null) return picture;
     return Stack(fit: StackFit.expand, children: [
       picture,
@@ -996,12 +816,12 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
       _collisionChip(),
       // The type label gives way first on narrow screens; STOP and presets always stay visible.
       if (p != null) Flexible(flex: 3, child: _pill(Row(mainAxisSize: MainAxisSize.min, children: [
-        Tooltip(message: '${_typeName(p.drive)} · ${p.commandTopic}',
-          child: Icon(_typeIcon(p.drive), color: const Color(0xFF78E0CE), size: 18)),
+        Tooltip(message: '${driveTypeName(context.strings, p.drive)} · ${p.commandTopic}',
+          child: Icon(driveTypeIcon(p.drive), color: const Color(0xFF78E0CE), size: 18)),
         // With the Drive/Arm toggle in the bar there is no room for text; the tooltip keeps it.
         if (!(p.arm != null && p.hasBase)) ...[
           const SizedBox(width: 8),
-          Flexible(child: Text(p.hasBase ? '${_typeName(p.drive)} · ${p.commandTopic}' : _typeName(p.drive),
+          Flexible(child: Text(p.hasBase ? '${driveTypeName(context.strings, p.drive)} · ${p.commandTopic}' : driveTypeName(context.strings, p.drive),
             maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13))),
         ],
       ]))),
@@ -1197,102 +1017,10 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
         style: const TextStyle(color: Colors.white, fontSize: 12))),
     ])));
 
-  static IconData _typeIcon(DriveType d) => switch (d) {
-    DriveType.differential => Icons.rotate_right,
-    DriveType.holonomic => Icons.open_with,
-    DriveType.ackermann => Icons.directions_car_outlined,
-    DriveType.none => Icons.precision_manufacturing_outlined,
-    DriveType.aerial => Icons.flight,
-  };
-
-  String _typeName(DriveType d) => switch (d) {
-    DriveType.differential => context.strings.typeDiff,
-    DriveType.holonomic => context.strings.typeOmni,
-    DriveType.ackermann => context.strings.typeCar,
-    DriveType.none => context.strings.typeArm,
-    DriveType.aerial => context.strings.typeDrone,
-  };
-
-  String _typeHint(DriveType d) => switch (d) {
-    DriveType.differential => context.strings.hintDiff,
-    DriveType.holonomic => context.strings.hintOmni,
-    DriveType.ackermann => context.strings.hintCar,
-    DriveType.none => context.strings.hintArm,
-    DriveType.aerial => context.strings.hintDrone,
-  };
-
-  Widget _typePicker(RobotProfile suggested) {
-    var selected = suggested.drive;
-    return Container(color: const Color(0xE60B1620), child: SafeArea(child: Center(child: StatefulBuilder(
-      builder: (context, setLocal) => ConstrainedBox(constraints: const BoxConstraints(maxWidth: 960),
-        child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(context.strings.howRobotMoves, textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          // The topics stay as they are; only the frame is translated.
-          Text('${context.strings.suggestedFrom([
-              '${_typeName(suggested.drive)}${suggested.hasBase ? ' · ${suggested.commandTopic}' : ''}',
-              if (suggested.arm != null) '${context.strings.robotArm} · ${suggested.arm!.trajectoryTopic}',
-              if (suggested.arm?.gripperAction.isNotEmpty == true) context.strings.gripper,
-            ].join(', '))} ${context.strings.changeLater}', textAlign: TextAlign.center,
-            style: const TextStyle(color: Color(0xFFB0C2CF))),
-          const SizedBox(height: 18),
-          // Equal-height cards (IntrinsicHeight + stretch) however long each hint is.
-          IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (final d in DriveType.values) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: InkWell(
-                key: Key('type-${d.name}'), borderRadius: BorderRadius.circular(16),
-                onTap: () => setLocal(() => selected = d),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: selected == d ? const Color(0xFF0E3B44) : const Color(0xFF16242F),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: selected == d ? const Color(0xFF4FD1C5) : const Color(0x33FFFFFF), width: 2)),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    // Wrap, not Row: five cards get narrow on a phone, so the badge drops below the icon.
-                    Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      Icon(_typeIcon(d), color: const Color(0xFF78E0CE)),
-                      if (d == suggested.drive) Text(context.strings.suggested, style: const TextStyle(color: Color(0xFF78E0CE),
-                        fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1)),
-                    ]),
-                    const SizedBox(height: 10),
-                    // Long names ("Omnidirectional") shrink to one line instead of breaking mid-word.
-                    FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-                      child: Text(_typeName(d), maxLines: 1,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16))),
-                    const SizedBox(height: 4),
-                    Text(_typeHint(d), style: const TextStyle(color: Color(0xFFB0C2CF), fontSize: 12, height: 1.35)),
-                  ]),
-                ),
-              ))),
-          ])),
-          const SizedBox(height: 18),
-          FilledButton(
-            key: const Key('profile-continue'),
-            onPressed: () {
-              final base = selected == suggested.drive ? suggested : RobotProfile.defaults(selected,
-                commandTopic: selected == DriveType.ackermann || selected == DriveType.aerial
-                    || suggested.drive == DriveType.aerial ? null : suggested.commandTopic,
-                cameraTopic: suggested.cameraSource == CameraSource.rosImage ? suggested.cameraTopic : null,
-                rtspUrl: suggested.rtspUrl, arm: suggested.arm);
-              _apply(base, persist: true);
-            },
-            child: Text(switch (selected) {
-              DriveType.aerial => context.strings.startFlying,
-              DriveType.none => context.strings.start,
-              _ => context.strings.startDriving,
-            }),
-          ),
-        ])),
-      ),
-    ))));
-  }
-
   Future<void> _openSettings(RobotProfile current) async {
     _stop(latch: false);
     final result = await showDialog<RobotProfile>(context: context,
-      builder: (_) => _ProfileDialog(initial: current, typeName: _typeName, host: robotHost(widget.ip),
+      builder: (_) => ProfileDialog(initial: current, host: robotHost(widget.ip),
           autoOdom: _autoOdom, autoJointStates: _autoJointStates));
     if (result != null && mounted) _apply(result, persist: true);
   }
@@ -1300,7 +1028,6 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
   @override
   void dispose() {
     _heartbeat?.cancel();
-    _cameraSlowTimer?.cancel();
     link.dispose();
     _padSubscription?.cancel();
     drive.removeListener(_onDrive);
@@ -1331,172 +1058,11 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
     }
     _controlSubscription?.cancel();
     WidgetsBinding.instance.removeObserver(this);
-    ++_imageGeneration;
-    image?.dispose();
-    _imageSubscription?.cancel();
-    _imageChannel?.close();
-    _closeRtsp();
-    _mjpeg?.stop();
+    camera
+      ..removeListener(_onCamera)
+      ..dispose();
     SystemChrome.setPreferredOrientations([]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
-  }
-}
-
-class _ProfileDialog extends StatefulWidget {
-  const _ProfileDialog({required this.initial, required this.typeName, required this.host,
-    this.autoOdom = '/odom', this.autoJointStates = '/joint_states'});
-  final RobotProfile initial;
-  final String Function(DriveType) typeName;
-  final String host;
-  final String autoOdom, autoJointStates;
-
-  @override
-  State<_ProfileDialog> createState() => _ProfileDialogState();
-}
-
-class _ProfileDialogState extends State<_ProfileDialog> {
-  final _form = GlobalKey<FormState>();
-  late RobotProfile p = widget.initial;
-  late final _topic = TextEditingController(text: p.commandTopic);
-  late final _camera = TextEditingController(text: p.cameraTopic);
-  late final _rtsp = TextEditingController(text: p.rtspUrl);
-  late final _mjpeg = TextEditingController(
-      text: p.mjpegUrl.isNotEmpty ? p.mjpegUrl : webVideoServerUrl(widget.host, p.cameraTopic));
-  late bool _armEnabled = p.arm != null;
-  late final _trajectory = TextEditingController(text: p.arm?.trajectoryTopic ?? '/arm_controller/joint_trajectory');
-  late final _gripperAction = TextEditingController(text: p.arm?.gripperAction ?? '');
-  late final _odom = TextEditingController(text: p.odomTopic);
-  late final _jointStates = TextEditingController(text: p.jointStatesTopic);
-
-  /// Empty is allowed (automatic); otherwise a topic name.
-  String? _optionalTopicError(String? v) => (v?.trim() ?? '').isEmpty ? null : _topicError(v);
-
-  String? _topicError(String? v) {
-    final t = v?.trim() ?? '';
-    return t.isEmpty || !t.startsWith('/') || t.contains(RegExp(r'\s')) ? context.strings.enterTopic : null;
-  }
-
-  @override
-  void dispose() {
-    _topic.dispose(); _camera.dispose(); _rtsp.dispose(); _mjpeg.dispose(); _trajectory.dispose(); _gripperAction.dispose();
-    _odom.dispose(); _jointStates.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(context.strings.robotSettings),
-      content: SizedBox(width: 560, child: Form(key: _form, child: SingleChildScrollView(
-        // Room above the first field, or its floating label is clipped by the scroll view.
-        padding: const EdgeInsets.only(top: 8),
-        child: Column(
-        mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          DropdownButtonFormField<DriveType>(
-            isExpanded: true, itemHeight: null,
-            key: const Key('settings-drive'),
-            initialValue: p.drive,
-            decoration: InputDecoration(labelText: context.strings.howRobotMovesLabel),
-            items: [for (final d in DriveType.values) DropdownMenuItem(value: d, child: Text(widget.typeName(d)))],
-            onChanged: (d) => setState(() {
-              if (d == null) return;
-              p = p.copyWith(drive: d, maxLinear: RobotProfile.defaultMaxLinear(d));
-              _topic.text = RobotProfile.defaultCommandTopic(d);
-              if (d == DriveType.none) _armEnabled = true;
-            }),
-          ),
-          const SizedBox(height: 12),
-          if (p.drive != DriveType.none)
-            TextFormField(key: const Key('settings-command-topic'), controller: _topic, validator: _topicError,
-              decoration: InputDecoration(labelText: context.strings.commandTopic, helperText: p.commandType, helperMaxLines: 2)),
-          SwitchListTile(
-            key: const Key('settings-arm'), contentPadding: EdgeInsets.zero,
-            title: Text(context.strings.robotArm), subtitle: Text(context.strings.robotArmHint),
-            value: _armEnabled,
-            onChanged: p.drive == DriveType.none ? null : (v) => setState(() => _armEnabled = v),
-          ),
-          if (_armEnabled) ...[
-            TextFormField(key: const Key('settings-arm-topic'), controller: _trajectory, validator: _topicError,
-              decoration: InputDecoration(labelText: context.strings.armTopic, helperText: 'trajectory_msgs/JointTrajectory')),
-            const SizedBox(height: 12),
-            TextFormField(controller: _gripperAction,
-              decoration: InputDecoration(labelText: context.strings.gripperAction, helperText: 'control_msgs/GripperCommand')),
-            const SizedBox(height: 12),
-            TextFormField(key: const Key('settings-joint-states-topic'), controller: _jointStates,
-              validator: _optionalTopicError,
-              decoration: InputDecoration(labelText: context.strings.jointStatesTopic, helperText: 'sensor_msgs/JointState',
-                hintText: context.strings.autoTopic(widget.autoJointStates), floatingLabelBehavior: FloatingLabelBehavior.always)),
-          ],
-          if (p.drive != DriveType.none && p.drive != DriveType.aerial) ...[
-            const SizedBox(height: 12),
-            TextFormField(key: const Key('settings-odom-topic'), controller: _odom, validator: _optionalTopicError,
-              decoration: InputDecoration(labelText: context.strings.odomTopic, helperText: context.strings.odomHelper, helperMaxLines: 2,
-                hintText: context.strings.autoTopic(widget.autoOdom), floatingLabelBehavior: FloatingLabelBehavior.always)),
-          ],
-          const SizedBox(height: 12),
-          DropdownButtonFormField<CameraSource>(
-            isExpanded: true, itemHeight: null,
-            initialValue: p.cameraSource,
-            decoration: InputDecoration(labelText: context.strings.camera),
-            items: [
-              DropdownMenuItem(value: CameraSource.rosImage, child: Text(context.strings.camRos)),
-              DropdownMenuItem(value: CameraSource.rtsp, child: Text(context.strings.camRtsp)),
-              const DropdownMenuItem(value: CameraSource.mjpeg, child: Text('MJPEG (web_video_server)')),
-              DropdownMenuItem(value: CameraSource.none, child: Text(context.strings.camNone)),
-            ],
-            onChanged: (v) => setState(() => p = p.copyWith(cameraSource: v)),
-          ),
-          if (p.cameraSource == CameraSource.rosImage) ...[
-            const SizedBox(height: 12),
-            TextFormField(key: const Key('settings-camera-topic'), controller: _camera, validator: _topicError,
-              decoration: InputDecoration(labelText: context.strings.cameraTopicLabel)),
-          ],
-          if (p.cameraSource == CameraSource.rtsp) ...[
-            const SizedBox(height: 12),
-            TextFormField(controller: _rtsp, decoration: const InputDecoration(labelText: 'RTSP URL'),
-              validator: (v) {
-                final uri = Uri.tryParse(v?.trim() ?? '');
-                return uri == null || uri.scheme != 'rtsp' || uri.host.isEmpty ? context.strings.enterRtsp : null;
-              }),
-          ],
-          if (p.cameraSource == CameraSource.mjpeg) ...[
-            const SizedBox(height: 12),
-            TextFormField(key: const Key('settings-mjpeg-url'), controller: _mjpeg,
-              decoration: const InputDecoration(labelText: 'MJPEG URL (http://robot:8080/stream?topic=...)'),
-              validator: (v) {
-                final uri = Uri.tryParse(v?.trim() ?? '');
-                return uri == null || !(uri.scheme == 'http' || uri.scheme == 'https') || uri.host.isEmpty
-                    ? context.strings.enterHttp : null;
-              }),
-          ],
-          const SizedBox(height: 16),
-          Text(context.strings.topSpeed(p.maxLinear.toStringAsFixed(1))),
-          Slider(value: p.maxLinear, min: 0.1, max: 3.0, divisions: 29,
-            onChanged: (v) => setState(() => p = p.copyWith(maxLinear: v))),
-          if (p.drive == DriveType.ackermann) ...[
-            Text(context.strings.maxSteering((p.maxSteering * 57.2958).toStringAsFixed(0))),
-            Slider(value: p.maxSteering, min: 0.1, max: 0.8, divisions: 14,
-              onChanged: (v) => setState(() => p = p.copyWith(maxSteering: v))),
-          ] else ...[
-            Text(context.strings.maxTurnRate(p.maxAngular.toStringAsFixed(1))),
-            Slider(value: p.maxAngular, min: 0.2, max: 3.0, divisions: 14,
-              onChanged: (v) => setState(() => p = p.copyWith(maxAngular: v))),
-          ],
-        ])))),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.strings.cancel)),
-        FilledButton(key: const Key('settings-save'), onPressed: () {
-          if (!_form.currentState!.validate()) return;
-          final arm = _armEnabled
-              ? (p.arm ?? const ArmConfig(trajectoryTopic: '')).copyWith(
-                  trajectoryTopic: _trajectory.text.trim(), gripperAction: _gripperAction.text.trim())
-              : null;
-          Navigator.pop(context, p.copyWith(commandTopic: _topic.text.trim(), cameraTopic: _camera.text.trim(),
-            rtspUrl: _rtsp.text.trim(), mjpegUrl: _mjpeg.text.trim(), arm: arm, clearArm: arm == null,
-            odomTopic: _odom.text.trim(), jointStatesTopic: _jointStates.text.trim()));
-        }, child: Text(context.strings.save)),
-      ],
-    );
   }
 }

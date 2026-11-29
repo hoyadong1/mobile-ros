@@ -1234,5 +1234,9 @@
   "plotNow": "ahora",
   "scanWrongCode": "Ese no es un código de robot de Mobile ROS. Escanea el código del ordenador del robot.",
   "scanPointCamera": "Apunta la cámara al código QR de la terminal del ordenador del robot.",
-  "edit": "Editar"
+  "edit": "Editar",
+  "cameraRtspStream": "la transmisión RTSP",
+  "cameraMjpegStream": "la transmisión MJPEG",
+  "cameraBadMjpegUrl": "Dirección MJPEG no válida: {url}",
+  "cameraRetrying": "{error} (reintentando)"
 }

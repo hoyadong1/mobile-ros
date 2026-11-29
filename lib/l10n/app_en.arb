@@ -3129,5 +3129,23 @@
   "plotNow": "now",
   "scanWrongCode": "That is not a Mobile ROS robot code. Scan the code on the robot computer.",
   "scanPointCamera": "Point the camera at the QR code in the robot computer’s terminal.",
-  "edit": "Edit"
+  "edit": "Edit",
+  "cameraRtspStream": "the RTSP stream",
+  "cameraMjpegStream": "the MJPEG stream",
+  "cameraBadMjpegUrl": "Invalid MJPEG address: {url}",
+  "cameraRetrying": "{error} (trying again)",
+  "@cameraBadMjpegUrl": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "@cameraRetrying": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

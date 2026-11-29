@@ -1234,5 +1234,9 @@
   "plotNow": "现在",
   "scanWrongCode": "这不是 Mobile ROS 机器人代码。请扫描机器人电脑上显示的代码。",
   "scanPointCamera": "将相机对准机器人电脑终端中的二维码。",
-  "edit": "编辑"
+  "edit": "编辑",
+  "cameraRtspStream": "RTSP 流",
+  "cameraMjpegStream": "MJPEG 流",
+  "cameraBadMjpegUrl": "MJPEG 地址无效：{url}",
+  "cameraRetrying": "{error}（正在重试）"
 }

@@ -1234,5 +1234,9 @@
   "plotNow": "現在",
   "scanWrongCode": "Mobile ROS のロボットコードではありません。ロボットのコンピューターに表示されたコードを読み取ってください。",
   "scanPointCamera": "ロボットのコンピューターのターミナルに表示された QR コードにカメラを向けてください。",
-  "edit": "編集"
+  "edit": "編集",
+  "cameraRtspStream": "RTSP ストリーム",
+  "cameraMjpegStream": "MJPEG ストリーム",
+  "cameraBadMjpegUrl": "MJPEG のアドレスが正しくありません: {url}",
+  "cameraRetrying": "{error}（再試行中）"
 }

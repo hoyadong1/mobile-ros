@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -58,17 +59,30 @@ void main() {
       'sensors', 'log', 'tune', 'explorer', 'publish', 'account', 'incident', 'health', 'diagnostics']) {
       testWidgets('$code $page at $size and ${scale}x', (tester) async {
         // ignore: invalid_use_of_visible_for_testing_member
-        SharedPreferences.setMockInitialValues({});
+        SharedPreferences.setMockInitialValues({
+          if (page == 'map') 'places:qa-robot:9090': jsonEncode([
+            {'name': 'A long place name for the entrance hall', 'x': 2.5, 'y': 2.5, 'yaw': 0.0, 'frame': 'map'},
+            {'name': 'Kitchen', 'x': 6.5, 'y': 3.5, 'yaw': 1.0, 'frame': 'map'},
+          ]),
+        });
         final viewport = page == 'drive' && size.width < size.height ? Size(size.height, size.width) : size;
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = viewport;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         final link = FakeConnection()..serviceResponses['/rosapi/topics'] = {
-          'topics': ['/robot1/cmd_vel', '/robot1/odom', '/robot2/cmd_vel', '/robot2/odom', '/map'],
+          'topics': ['/robot1/cmd_vel', '/robot1/odom', '/robot2/cmd_vel', '/robot2/odom', '/map',
+            '/robot1/collision_monitor_state'],
           'types': ['geometry_msgs/msg/Twist', 'nav_msgs/msg/Odometry',
-            'geometry_msgs/msg/Twist', 'nav_msgs/msg/Odometry', 'nav_msgs/msg/OccupancyGrid'],
+            'geometry_msgs/msg/Twist', 'nav_msgs/msg/Odometry', 'nav_msgs/msg/OccupancyGrid',
+            'nav2_msgs/msg/CollisionMonitorState'],
         };
+        if (page == 'map') {
+          link.serviceResponses['/rosapi/action_servers'] = {'action_servers': ['/robot1/navigate_to_pose', '/robot1/follow_waypoints',
+            '/robot1/dock_robot', '/robot1/undock_robot']};
+          link.serviceResponses['/rosapi/services'] = {'services': [
+            '/robot1/local_costmap/clear_entirely_local_costmap', '/robot1/global_costmap/clear_entirely_global_costmap']};
+        }
         final first = RobotSession(connection: link, ip: 'qa-robot', port: '9090', namespace: '/robot1');
         final second = RobotSession(connection: link, ip: 'qa-robot', port: '9090', namespace: '/robot2');
         addTearDown(() {
@@ -152,6 +166,7 @@ void main() {
         if (built != null) await capture(page);
         expect(built, isNull);
         Future<void> checkLabel(String value) async {
+          expect(find.text(value), findsAtLeastNWidgets(1), reason: 'label "$value" is not on $page');
           final label = find.text(value).first;
           expect(label, findsOneWidget);
           await tester.ensureVisible(label);
@@ -190,6 +205,16 @@ void main() {
           await capture('language');
         }
         if (page == 'drive') {
+          link.events.add({'op': 'publish', 'topic': '/robot1/collision_monitor_state',
+            'msg': {'action_type': 1, 'polygon_name': 'a_rather_long_zone_name'}});
+          await tester.pump();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          // Wide enough: the word; on a narrow bar the chip is the icon alone (the word is in its tooltip).
+          if (viewport.width >= 700) await checkLabel(messages.collisionBlocked);
+          final chip = find.byKey(const Key('drive-collision'));
+          expect(tester.getRect(chip).right, lessThanOrEqualTo(viewport.width));
+          await capture('drive-collision');
           final stop = find.byKey(const Key('estop'));
           expect(tester.getRect(stop).right, lessThanOrEqualTo(viewport.width));
           expect(tester.getRect(stop).width, greaterThanOrEqualTo(48));
@@ -212,6 +237,91 @@ void main() {
           await checkLabel(messages.go);
           expect(find.byKey(const Key('goal-go')).hitTestable(), findsOneWidget);
           await capture('map-goal');
+
+          // Patrol: the button, the sheet with long names, the running card, the result with a missed place.
+          await tester.ensureVisible(find.byKey(const Key('goal-clear')));
+          await tester.tap(find.byKey(const Key('goal-clear')));
+          await tester.pumpAndSettle();
+          await checkLabel(messages.patrol);
+          await tester.ensureVisible(find.byKey(const Key('patrol-open')));
+          await tester.tap(find.byKey(const Key('patrol-open')));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await checkLabel(messages.patrolPickPlaces);
+          await checkLabel(messages.patrolNeedTwo);
+          await capture('patrol-sheet');
+          // The sheet may be short (large text): a place scrolled out of view is reached by scrolling.
+          for (final name in ['Kitchen', 'A long place name for the entrance hall']) {
+            await tester.ensureVisible(find.byKey(Key('patrol-pick-$name')));
+            await tester.tap(find.byKey(Key('patrol-pick-$name')));
+            await tester.pumpAndSettle();
+          }
+          expect(tester.takeException(), isNull);
+          await checkLabel(messages.patrolStart);
+          await tester.ensureVisible(find.byKey(const Key('patrol-start')));
+          await tester.tap(find.byKey(const Key('patrol-start')));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await checkLabel(messages.patrolHeadingFor('Kitchen', 1, 2));
+          await capture('patrol-running');
+          final goal = link.sent.lastWhere((m) => m['op'] == 'send_action_goal');
+          link.events.add({'op': 'action_result', 'id': goal['id'], 'status': 4, 'result': true,
+            'values': {'missed_waypoints': [1]}});
+          await tester.pump();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          await checkLabel(messages.patrolFinished);
+          await checkLabel(messages.patrolMissed('A long place name for the entrance hall'));
+          await capture('patrol-result');
+          await tester.tap(find.byKey(const Key('patrol-dismiss')));
+          await tester.pump();
+
+          // Dock: the dialog with its hint, the stages, a failure with its reason, and leaving the charger.
+          await tester.ensureVisible(find.byKey(const Key('dock-open')));
+          await tester.tap(find.byKey(const Key('dock-open')));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await checkLabel(messages.dockNameHint);
+          await capture('dock-dialog');
+          await tester.enterText(find.byKey(const Key('dock-name')), 'home_dock');
+          await tester.tap(find.byKey(const Key('dock-go')));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(tester.takeException(), isNull);
+          final dockGoal = link.sent.lastWhere((m) => m['op'] == 'send_action_goal');
+          link.events.add({'op': 'action_feedback', 'id': dockGoal['id'], 'values': {'state': 4, 'num_retries': 2}});
+          await tester.pump();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          await checkLabel(messages.dockWaitingForCharge);
+          await capture('dock-running');
+          link.events.add({'op': 'action_result', 'id': dockGoal['id'], 'status': 6, 'result': true,
+            'values': {'success': false, 'error_code': 906, 'num_retries': 2, 'error_msg': ''}});
+          await tester.pump();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          await checkLabel(messages.dockFailed);
+          await checkLabel(messages.dockErr906);
+          await capture('dock-failed');
+          await tester.tap(find.byKey(const Key('dock-dismiss')));
+          await tester.pump();
+          await checkLabel(messages.undockFromCharger);
+
+          // Clear obstacle memory: shown after a failed trip, with the robot's Nav2 services.
+          link.serviceResponses['/robot1/local_costmap/clear_entirely_local_costmap'] = {};
+          link.serviceResponses['/robot1/global_costmap/clear_entirely_global_costmap'] = {};
+          await tester.tapAt(box.localToGlobal(state.toCanvas(3.5, 4.5)));
+          await tester.pump(const Duration(milliseconds: 500));
+          await tester.ensureVisible(find.byKey(const Key('goal-go')));
+          await tester.tap(find.byKey(const Key('goal-go')));
+          await tester.pump();
+          final trip = link.sent.lastWhere((m) => m['op'] == 'send_action_goal');
+          link.events.add({'op': 'action_result', 'id': trip['id'], 'status': 6, 'result': true, 'values': {}});
+          await tester.pump();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          await checkLabel(messages.clearObstacleMemory);
+          await capture('map-failed-clear');
         }
         await tester.pumpWidget(const SizedBox());
       });

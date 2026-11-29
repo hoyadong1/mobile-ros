@@ -10,11 +10,12 @@ import 'topic_discovery.dart';
 /// screens fall back to conventional names as before.
 class RobotCapabilities {
   RobotCapabilities({required this._connection, this.topics, this.actionServers = const [],
-      this.nodes = const [], this.namespace = '', this.sharesNetwork = false, DateTime? discoveredAt})
+      this.nodes = const [], this.services = const [], this.distro, this.namespace = '', this.sharesNetwork = false,
+      DateTime? discoveredAt})
       : rosVersion = detectRosVersion(topics),
         discoveredAt = discoveredAt ?? DateTime.now();
 
-  /// Asks rosapi for topics, action servers and nodes.
+  /// Asks rosapi for topics, action servers, nodes, services and the ROS distribution.
   static Future<RobotCapabilities> discover(RosConnection connection) async {
     Map<String, dynamic>? topics;
     try {
@@ -28,7 +29,18 @@ class RobotCapabilities {
     try {
       nodes = List<String>.from((await connection.call('/rosapi/nodes'))['nodes'] as List? ?? const []);
     } catch (_) {}
-    return RobotCapabilities(connection: connection, topics: topics, actionServers: actions, nodes: nodes);
+    var services = <String>[];
+    try {
+      services = List<String>.from((await connection.call('/rosapi/services'))['services'] as List? ?? const []);
+    } catch (_) {}
+    String? distro;
+    try {
+      final answer = await connection.call('/rosapi/get_ros_version');
+      final name = '${answer['distro'] ?? ''}'.trim().toLowerCase();
+      if (RegExp(r'^[a-z]+$').hasMatch(name)) distro = name;
+    } catch (_) {} // ROS 1, an older rosapi, or a bridge without it (Zenoh, Foxglove)
+    return RobotCapabilities(connection: connection, topics: topics, actionServers: actions, nodes: nodes,
+        services: services, distro: distro);
   }
 
   final RosConnection _connection;
@@ -37,6 +49,10 @@ class RobotCapabilities {
   final Map<String, dynamic>? topics;
   final List<String> actionServers;
   final List<String> nodes;
+  /// Service names (rosapi), e.g. `/local_costmap/clear_entirely_local_costmap`; empty when unknown.
+  final List<String> services;
+  /// The ROS 2 distribution in lower case (`humble`, `jazzy`, `kilted`, `lyrical`, …) when the robot says.
+  final String? distro;
   /// The robot this snapshot is about, e.g. `/robot1`, or '' for a robot at the root (see [scoped]).
   final String namespace;
   /// Whether other robots were found on the same connection. Topics outside every robot's namespace
@@ -121,6 +137,8 @@ class RobotCapabilities {
       },
       actionServers: [for (final a in actionServers) if (mine(a)) a],
       nodes: [for (final n in nodes) if (mine(n)) n],
+      services: [for (final v in services) if (mine(v)) v],
+      distro: distro,
       namespace: ns,
       sharesNetwork: robots.length > 1,
       discoveredAt: discoveredAt,

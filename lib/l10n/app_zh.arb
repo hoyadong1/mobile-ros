@@ -1221,5 +1221,9 @@
   "rtPurchaseReview": "此购买需要支持团队核对。请在支持页面联系我们。",
   "rtPurchaseOtherAccount": "此购买属于另一个 Mobile ROS 账号。",
   "rtPurchaseLinked": "此购买已关联。",
-  "rtServiceUnavailable": "远程服务暂时不可用。请稍后再试。"
+  "rtServiceUnavailable": "远程服务暂时不可用。请稍后再试。",
+  "featurePatrol": "巡逻",
+  "featureDocking": "充电对接",
+  "featureCollisionMonitor": "碰撞监控",
+  "featureDiagnostics": "诊断"
 }

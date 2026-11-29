@@ -1,6 +1,5 @@
 import '../app_language.dart';
 import 'package:material_ui/material_ui.dart';
-import '../navigation_goal.dart' show RosVersion;
 import '../robot_profile.dart';
 import '../robot_session.dart';
 import '../robot_summary.dart';
@@ -74,7 +73,7 @@ class _RobotSummaryCardState extends State<RobotSummaryCard> {
       Text([s.model, s.kindIn(context.strings)].whereType<String>().join(' · '),
           key: const Key('robot-summary-kind'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
       const SizedBox(height: 4),
-      Text(context.strings.summaryCounts(s.rosVersion == RosVersion.ros1 ? 'ROS 1' : 'ROS 2', widget.connectionKind,
+      Text(context.strings.summaryCounts(s.ros, widget.connectionKind,
           s.topicCount, s.nodeCount, s.actionCount), style: muted),
       const SizedBox(height: 12),
       Wrap(spacing: 6, runSpacing: 6, children: [

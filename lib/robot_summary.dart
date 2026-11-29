@@ -3,6 +3,7 @@ import 'l10n/generated/app_localizations.dart';
 import 'navigation_goal.dart' show RosVersion;
 import 'robot_capabilities.dart';
 import 'robot_profile.dart';
+import 'robot_support.dart';
 
 /// One thing the robot can do or sense, as found on the network.
 class RobotFeature {
@@ -20,7 +21,8 @@ class RobotFeature {
     'drive' => s.featureDrive, 'odometry' => s.featureOdometry, 'map' => s.featureMap,
     'navigation' => s.featureNavigation, 'lidar' => s.featureLidar, 'camera' => s.featureCamera,
     'depth' => s.featureDepth, 'imu' => s.featureImu, 'battery' => s.featureBattery, 'gps' => s.featureGps,
-    'arm' => s.featureArm, 'flight' => s.featureFlight, _ => label,
+    'arm' => s.featureArm, 'flight' => s.featureFlight, 'patrol' => s.featurePatrol, 'docking' => s.featureDocking,
+    'collision' => s.featureCollisionMonitor, 'diagnostics' => s.featureDiagnostics, _ => label,
   };
 }
 
@@ -51,7 +53,7 @@ enum RobotKind {
 /// servers, nodes). Only what was found is claimed: anything not seen is "not detected", never guessed.
 class RobotSummary {
   const RobotSummary({required this.robotKind, required this.rosVersion, required this.features, this.model,
-      this.topicCount = 0, this.nodeCount = 0, this.actionCount = 0, this.discovered = true});
+      this.topicCount = 0, this.nodeCount = 0, this.actionCount = 0, this.discovered = true, this._ros});
 
   final RobotKind robotKind;
   /// Plain description of the body in English, e.g. "Mobile robot (turns in place)".
@@ -61,6 +63,9 @@ class RobotSummary {
   /// A known robot model recognised from node or topic names (e.g. "TurtleBot3"), if any.
   final String? model;
   final RosVersion rosVersion;
+  final String? _ros;
+  /// "ROS 2 Jazzy" when the robot named its distribution, else "ROS 2" or "ROS 1".
+  String get ros => _ros ?? (rosVersion == RosVersion.ros1 ? 'ROS 1' : 'ROS 2');
   final List<RobotFeature> features;
   final int topicCount, nodeCount, actionCount;
   /// False when the robot did not answer discovery (no rosapi): then little is known.
@@ -127,10 +132,12 @@ class RobotSummary {
       ?caps.actionNamed('move_base'),
     ];
     final arm = p.arm == null ? const <String>[] : [p.arm!.trajectoryTopic, if (p.arm!.gripperAction.isNotEmpty) p.arm!.gripperAction];
+    final support = RobotSupport.from(caps);
     final maps = real(every('nav_msgs/OccupancyGrid'))..sort((a, b) => (b == '/map' ? 1 : 0) - (a == '/map' ? 1 : 0));
     final features = <RobotFeature>[
       RobotFeature('drive', 'Driving', p.hasBase && p.commandTopic.isNotEmpty && p.drive != DriveType.aerial
-          ? [p.commandTopic] : const []),
+          ? [p.commandTopic == support.commandTopic && support.commandStamped ? '${p.commandTopic} (TwistStamped)' : p.commandTopic]
+          : const []),
       RobotFeature('odometry', 'Odometry', ofType('nav_msgs/Odometry')),
       RobotFeature('map', 'Map', maps),
       RobotFeature('navigation', 'Navigation (Nav2)', nav),
@@ -142,6 +149,10 @@ class RobotSummary {
       RobotFeature('gps', 'GPS', ofType('sensor_msgs/NavSatFix')),
       RobotFeature('arm', 'Arm', arm),
       RobotFeature('flight', 'Flight (MAVROS)', p.drive == DriveType.aerial ? [p.commandTopic] : const []),
+      RobotFeature('patrol', 'Patrol', [?support.followWaypoints]),
+      RobotFeature('docking', 'Docking', [?support.dock, ?support.undock]),
+      RobotFeature('collision', 'Collision monitor', [?support.collisionMonitor]),
+      RobotFeature('diagnostics', 'Diagnostics', [?support.diagnostics]),
     ];
     final kind = switch (p.drive) {
       DriveType.differential when p.arm != null => RobotKind.manipulator,
@@ -156,6 +167,7 @@ class RobotSummary {
       robotKind: kind,
       model: _recognise([...caps.nodes, ...caps.topicNames]),
       rosVersion: caps.rosVersion,
+      ros: support.rosLabel,
       features: features,
       topicCount: caps.topicNames.length,
       nodeCount: caps.nodes.length,

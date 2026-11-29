@@ -33,10 +33,11 @@ default=ros
 else
   base="https://cloud-images.ubuntu.com/wsl/releases/$REL/current"
   echo "Downloading Ubuntu $REL WSL image..."
-  curl -sfL "$base/$IMG" -o "$DL/$IMG"
+  [ -f "$DL/$IMG" ] || curl -sfL "$base/$IMG" -o "$DL/$IMG"   # checked against SHA256SUMS below either way
   curl -sfL "$base/SHA256SUMS" -o "$DL/SHA256SUMS-$REL"
   (cd "$DL" && grep " \*\?$IMG\$" "SHA256SUMS-$REL" | sha256sum -c -)
-  wsl.exe --import "$NAME" "$DIR\\wsl\\$NAME" "$(cygpath -w "$DL/$IMG")" --version 2
+  mkdir -p "$(cygpath -u "$DIR")/wsl/$NAME"   # wsl --import does not create missing parent folders
+  wsl.exe --import "$NAME" "$DIR\\wsl\\$NAME" "$(cygpath -w "$DL/$IMG")" --version 2 || { echo "wsl --import failed"; exit 1; }
   # A normal user with passwordless sudo, as the default login.
   wsl.exe -d "$NAME" -u root -- bash -c 'useradd -m -s /bin/bash -G sudo ros &&
     echo "ros ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/ros && chmod 440 /etc/sudoers.d/ros &&

@@ -3116,5 +3116,9 @@
   "rtPurchaseReview": "This purchase needs a check by support. Contact us from the Support page.",
   "rtPurchaseOtherAccount": "This purchase belongs to another Mobile ROS account.",
   "rtPurchaseLinked": "This purchase is already linked.",
-  "rtServiceUnavailable": "The remote service is temporarily unavailable. Try again later."
+  "rtServiceUnavailable": "The remote service is temporarily unavailable. Try again later.",
+  "featurePatrol": "Patrol",
+  "featureDocking": "Docking",
+  "featureCollisionMonitor": "Collision monitor",
+  "featureDiagnostics": "Diagnostics"
 }

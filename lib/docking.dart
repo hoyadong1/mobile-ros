@@ -9,6 +9,19 @@ import 'ros_client.dart';
 /// person for it once and remembers it.
 const dockRobotAction = '/dock_robot';
 const undockRobotAction = '/undock_robot';
+
+/// Nav2 docking's DockRobot and UndockRobot actions among [actionNames]: the robot's own (in [namespace]),
+/// or the only one there is.
+({String? dock, String? undock}) dockActionsIn(List<String> actionNames, {String namespace = ''}) {
+  String? find(String name) {
+    final mine = actionNames.where((a) => a == name || a.endsWith(name)).toList();
+    final ns = namespace == '/' ? '' : namespace;
+    if (mine.isEmpty) return null;
+    if (ns.isNotEmpty) return mine.where((a) => a == '$ns$name').firstOrNull;
+    return mine.where((a) => a == name).firstOrNull ?? (mine.length == 1 ? mine.first : null);
+  }
+  return (dock: find(dockRobotAction), undock: find(undockRobotAction));
+}
 const dockRobotType = 'nav2_msgs/action/DockRobot';
 const undockRobotType = 'nav2_msgs/action/UndockRobot';
 
@@ -81,15 +94,7 @@ class DockController extends ChangeNotifier {
 
   /// The robot's dock and undock actions among [actionNames] (its own namespace first).
   void configure(List<String> actionNames, {String namespace = ''}) {
-    String? find(String name) {
-      final mine = actionNames.where((a) => a == name || a.endsWith(name)).toList();
-      final ns = namespace == '/' ? '' : namespace;
-      if (mine.isEmpty) return null;
-      if (ns.isNotEmpty) return mine.where((a) => a == '$ns$name').firstOrNull;
-      return mine.where((a) => a == name).firstOrNull ?? (mine.length == 1 ? mine.first : null);
-    }
-
-    final dock = find(dockRobotAction), undock = find(undockRobotAction);
+    final (:dock, :undock) = dockActionsIn(actionNames, namespace: namespace);
     if (dock == _dock && undock == _undock) return;
     _dock = dock;
     _undock = undock;

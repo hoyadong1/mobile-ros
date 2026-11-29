@@ -8,6 +8,7 @@ import 'robot_requests.dart';
 import 'routines.dart';
 import 'controllers/arm_controller.dart';
 import 'navigation_goal.dart' show RosVersion;
+import 'robot_support.dart';
 import 'robot_capabilities.dart';
 import 'memory.dart';
 import 'robot_persona.dart';
@@ -93,6 +94,9 @@ class RobotSession {
     }
     return _capabilities!;
   }
+
+  /// What the robot supports (distribution, command type, Nav2 parts), from the same snapshot.
+  Future<RobotSupport> support() => capabilities().then(RobotSupport.from);
 
   /// Forgets the snapshot; the next [capabilities] call discovers again.
   void invalidate() {

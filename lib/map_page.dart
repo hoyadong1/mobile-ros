@@ -395,8 +395,13 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
   NavTools navTools = NavTools.none;
   bool clearingCostmaps = false;
 
+  /// The robot's services from the discovery snapshot (asked again only if it has none).
+  List<String> _services = const [];
+  Future<List<String>> _robotServices(RosConnection client) async =>
+      _services.isNotEmpty ? _services : _services = await robotServices(client);
+
   Future<void> _findNavTools(RosConnection client) async {
-    final found = navToolsIn(await robotServices(client), namespace: widget.namespace);
+    final found = navToolsIn(await _robotServices(client), namespace: widget.namespace);
     if (mounted) setState(() => navTools = found);
   }
 
@@ -429,7 +434,7 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
   Future<String?> get mapLoader => _loader ??= () async {
     final client = connection;
     if (client == null) return null;
-    return loadMapService(await robotServices(client), namespace: widget.namespace);
+    return loadMapService(await _robotServices(client), namespace: widget.namespace);
   }();
 
   /// Names the map shown now as a floor of the building, with the map file that loads it.
@@ -613,6 +618,7 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
       if (!mounted) return;
       final caps = await (widget.capabilities?.call() ?? RobotCapabilities.discover(client));
       _nodes = caps.nodes;
+      _services = caps.services;
       unawaited(_findNavTools(client));
       // A robot running SLAM is making its map: open there (only with a stick to drive it).
       if (!limitedRemote && (mapping || (widget.drive != null && mapperIn(caps.nodes) != null))) {

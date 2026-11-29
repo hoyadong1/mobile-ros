@@ -10,6 +10,16 @@ import 'ros_client.dart';
 /// at every one, and (when asked) starts again from the first. Unlike a routine of single trips it is one
 /// goal for Nav2: one cancel, one progress, and no gap between two places where the robot waits for the phone.
 const followWaypointsAction = '/follow_waypoints';
+
+/// Nav2's FollowWaypoints action among [actionNames]: the robot's own (in [namespace]), or the only one.
+String? followWaypointsIn(List<String> actionNames, {String namespace = ''}) {
+  final mine = actionNames.where((a) => a == followWaypointsAction || a.endsWith('/follow_waypoints')).toList();
+  final ns = namespace == '/' ? '' : namespace;
+  if (mine.isEmpty) return null;
+  return ns.isNotEmpty
+      ? mine.where((a) => a == '$ns/follow_waypoints').firstOrNull
+      : mine.where((a) => a == followWaypointsAction).firstOrNull ?? (mine.length == 1 ? mine.first : null);
+}
 const followWaypointsType = 'nav2_msgs/action/FollowWaypoints';
 
 enum PatrolStatus { idle, running, finished, canceled, failed }
@@ -71,14 +81,7 @@ class PatrolController extends ChangeNotifier {
   /// Points the controller at the robot's FollowWaypoints action server: the one in [actionNames] (the
   /// robot's own namespace first), or none.
   void configure(List<String> actionNames, {String namespace = ''}) {
-    final mine = actionNames.where((a) => a == followWaypointsAction || a.endsWith('/follow_waypoints')).toList();
-    final ns = namespace == '/' ? '' : namespace;
-    String? found;
-    if (mine.isNotEmpty) {
-      found = ns.isNotEmpty
-          ? mine.where((a) => a == '$ns/follow_waypoints').firstOrNull
-          : mine.where((a) => a == followWaypointsAction).firstOrNull ?? (mine.length == 1 ? mine.first : null);
-    }
+    final found = followWaypointsIn(actionNames, namespace: namespace);
     if (found == _action) return;
     _action = found;
     notifyListeners();

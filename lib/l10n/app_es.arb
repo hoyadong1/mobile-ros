@@ -1221,5 +1221,9 @@
   "rtPurchaseReview": "Esta compra necesita una revisión de soporte. Escríbenos desde la página de Apoyo.",
   "rtPurchaseOtherAccount": "Esta compra pertenece a otra cuenta de Mobile ROS.",
   "rtPurchaseLinked": "Esta compra ya está vinculada.",
-  "rtServiceUnavailable": "El servicio remoto no está disponible por ahora. Inténtalo más tarde."
+  "rtServiceUnavailable": "El servicio remoto no está disponible por ahora. Inténtalo más tarde.",
+  "featurePatrol": "Patrulla",
+  "featureDocking": "Base de carga",
+  "featureCollisionMonitor": "Monitor de colisiones",
+  "featureDiagnostics": "Diagnóstico"
 }

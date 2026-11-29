@@ -1221,5 +1221,9 @@
   "rtPurchaseReview": "この購入はサポートの確認が必要です。サポート画面からお問い合わせください。",
   "rtPurchaseOtherAccount": "この購入は別の Mobile ROS アカウントに紐づいています。",
   "rtPurchaseLinked": "この購入はすでに紐づけられています。",
-  "rtServiceUnavailable": "リモートサービスは一時的に利用できません。しばらくしてからお試しください。"
+  "rtServiceUnavailable": "リモートサービスは一時的に利用できません。しばらくしてからお試しください。",
+  "featurePatrol": "巡回",
+  "featureDocking": "充電ドック",
+  "featureCollisionMonitor": "衝突監視",
+  "featureDiagnostics": "診断"
 }

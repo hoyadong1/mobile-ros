@@ -1221,5 +1221,9 @@
   "rtPurchaseReview": "이 구매는 지원팀 확인이 필요해요. 후원 화면에서 문의해 주세요.",
   "rtPurchaseOtherAccount": "이 구매는 다른 Mobile ROS 계정에 연결돼 있어요.",
   "rtPurchaseLinked": "이 구매는 이미 연결돼 있어요.",
-  "rtServiceUnavailable": "원격 서비스를 잠시 쓸 수 없어요. 잠시 후 다시 해 보세요."
+  "rtServiceUnavailable": "원격 서비스를 잠시 쓸 수 없어요. 잠시 후 다시 해 보세요.",
+  "featurePatrol": "순찰",
+  "featureDocking": "충전 도킹",
+  "featureCollisionMonitor": "충돌 감시",
+  "featureDiagnostics": "진단"
 }

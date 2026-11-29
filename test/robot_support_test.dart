@@ -87,6 +87,7 @@ void main() {
       expect(support.localCostmap, isNotNull);
       expect(support.globalCostmap, isNotNull);
       expect(support.behaviorTreeLog, isNotNull);
+      expect(support.localizationPose, '/amcl_pose', reason: 'the small maps place the robot without /tf');
       for (final e in (expectations[name] ?? const {}).entries) {
         expect(found[e.key], e.value, reason: '$name: ${e.key}');
       }

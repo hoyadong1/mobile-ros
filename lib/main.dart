@@ -1,3 +1,4 @@
+import 'page_cover.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:async';
@@ -62,6 +63,7 @@ class MyApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
       title: 'Mobile ROS',
       navigatorKey: appNavigator,
+      navigatorObservers: [pageCoverObserver],
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),

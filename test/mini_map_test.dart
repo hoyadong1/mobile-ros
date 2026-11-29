@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ros_tester/map_geometry.dart';
 import 'package:ros_tester/mini_map.dart';
+import 'package:ros_tester/page_cover.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_ros_connection.dart';
 
@@ -152,6 +153,67 @@ void main() {
     await tester.tap(find.byKey(const Key('mini-map')));
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byKey(const Key('mini-map'))).width, greaterThan(small.width));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('covered by another page the map stops its subscriptions, and takes them up again when shown', (tester) async {
+    final robot = FakeConnection()..serviceResponses['/rosapi/topics'] = {
+      'topics': ['/map', '/odom', '/tf'], 'types': ['nav_msgs/msg/OccupancyGrid', 'nav_msgs/msg/Odometry', 'tf2_msgs/msg/TFMessage']};
+    addTearDown(robot.close);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(MaterialApp(navigatorKey: navigator, navigatorObservers: [pageCoverObserver],
+      home: Scaffold(body: MiniMap(connection: robot, height: 250))));
+    await tester.pump(); await tester.pump();
+    Set<String> active() {
+      final on = <String>{};
+      for (final m in robot.sent) {
+        if (m['op'] == 'subscribe') on.add(m['topic'] as String);
+        if (m['op'] == 'unsubscribe') on.remove(m['topic']);
+      }
+      return on;
+    }
+    expect(active(), {'/map', '/odom', '/tf'});
+
+    navigator.currentState!.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('map screen'))));
+    await tester.pumpAndSettle();
+    expect(active(), isEmpty, reason: 'nobody sees the home map under another page');
+
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(active(), {'/map', '/odom', '/tf'});
+
+    showDialog<void>(context: navigator.currentContext!, builder: (_) => const AlertDialog(content: Text('a question')));
+    await tester.pumpAndSettle();
+    expect(active(), {'/map', '/odom', '/tf'}, reason: 'the map stays visible behind a dialog');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('with AMCL the map places the robot from amcl_pose and odometry, without /tf', (tester) async {
+    final robot = FakeConnection()..serviceResponses['/rosapi/topics'] = {
+      'topics': ['/map', '/odom', '/tf', '/amcl_pose'],
+      'types': ['nav_msgs/msg/OccupancyGrid', 'nav_msgs/msg/Odometry', 'tf2_msgs/msg/TFMessage',
+        'geometry_msgs/msg/PoseWithCovarianceStamped']};
+    addTearDown(robot.close);
+    final key = GlobalKey<MiniMapState>();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: MiniMap(key: key, connection: robot, height: 250))));
+    await tester.pump(); await tester.pump();
+    final topics = {for (final m in robot.sent) if (m['op'] == 'subscribe') m['topic']};
+    expect(topics, {'/map', '/odom', '/amcl_pose'}, reason: '/tf is most of what the map would cost');
+    robot.events.add(_map());
+    robot.events.add({'op': 'publish', 'topic': '/amcl_pose', 'msg': {'header': {'frame_id': 'map'},
+      'pose': {'pose': {'position': {'x': 1.0, 'y': 2.0, 'z': 0}, 'orientation': {'x': 0, 'y': 0, 'z': 0, 'w': 1}}}}});
+    robot.events.add({'op': 'publish', 'topic': '/odom', 'msg': {'header': {'frame_id': 'odom'}, 'child_frame_id': 'base_footprint',
+      'pose': {'pose': {'position': {'x': 0.5, 'y': 0, 'z': 0}, 'orientation': {'x': 0, 'y': 0, 'z': 0, 'w': 1}}}}});
+    robot.events.add({'op': 'publish', 'topic': '/odom', 'msg': {'header': {'frame_id': 'odom'}, 'child_frame_id': 'base_footprint',
+      'pose': {'pose': {'position': {'x': 0.8, 'y': 0, 'z': 0}, 'orientation': {'x': 0, 'y': 0, 'z': 0, 'w': 1}}}}});
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump(const Duration(milliseconds: 150));
+    final pose = key.currentState!.robotPose!;
+    expect(pose.x, closeTo(1.3, 1e-9), reason: 'AMCL said (1, 2) at odometry 0.5; odometry moved 0.3 since');
+    expect(pose.y, closeTo(2.0, 1e-9));
+    await tester.pump(const Duration(seconds: 6));
+    expect({for (final m in robot.sent) if (m['op'] == 'subscribe') m['topic']}, isNot(contains('/tf')),
+        reason: 'localized: no fallback to /tf');
     await tester.pumpWidget(const SizedBox());
   });
 }

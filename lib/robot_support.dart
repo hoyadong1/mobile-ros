@@ -33,6 +33,7 @@ class RobotSupport {
     this.globalCostmap,
     this.collisionMonitor,
     this.diagnostics,
+    this.localizationPose,
   });
 
   factory RobotSupport.from(RobotCapabilities caps) {
@@ -66,7 +67,13 @@ class RobotSupport {
       globalCostmap: costmapTopicIn(topicTypes, CostmapKind.global, namespace: ns),
       collisionMonitor: collisionTopicIn(topicTypes, namespace: ns),
       diagnostics: pickDiagnosticsTopic(topicTypes),
+      localizationPose: _amclPose(topicTypes, ns),
     );
+  }
+
+  static String? _amclPose(Map<String, String> topicTypes, String ns) {
+    final name = '$ns/amcl_pose';
+    return topicTypes[name] == 'geometry_msgs/PoseWithCovarianceStamped' ? name : null;
   }
 
   final RosVersion rosVersion;
@@ -92,6 +99,8 @@ class RobotSupport {
   final String? collisionMonitor;
   /// /diagnostics_agg or /diagnostics.
   final String? diagnostics;
+  /// AMCL's pose on the map (`amcl_pose`): with odometry, the robot on the map without /tf.
+  final String? localizationPose;
 
   bool get hasNav2 => navigateToPose != null;
   bool get canPatrol => followWaypoints != null;
@@ -121,5 +130,6 @@ class RobotSupport {
     'globalCostmap': globalCostmap,
     'collisionMonitor': collisionMonitor,
     'diagnostics': diagnostics,
+    'localizationPose': localizationPose,
   };
 }

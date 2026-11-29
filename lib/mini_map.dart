@@ -10,6 +10,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'map3d.dart';
 import 'map_geometry.dart';
 import 'map_page.dart' show MapPalette;
+import 'localized_pose.dart';
+import 'page_cover.dart';
+import 'robot_support.dart';
 import 'places.dart';
 import 'robot_capabilities.dart';
 import 'ros_client.dart';
@@ -54,12 +57,15 @@ class MiniMap extends StatefulWidget {
   State<MiniMap> createState() => MiniMapState();
 }
 
-class MiniMapState extends State<MiniMap> with ThrottledRebuild {
+class MiniMapState extends State<MiniMap> with ThrottledRebuild implements RouteAware {
   @override
   Duration get rebuildInterval => const Duration(milliseconds: 100);
   late final RosClient _ros = RosClient(widget.connection);
   final _subs = <StreamSubscription<Map<String, dynamic>>>[];
   final tf = TfTree();
+  /// The robot on the map from AMCL's pose and odometry, when the robot has AMCL: then no /tf.
+  final localized = LocalizedPose();
+  Timer? _tfFallback;
 
   /// False until a map has arrived: until then nothing is shown.
   bool get hasMap => _cells.isNotEmpty;
@@ -98,10 +104,57 @@ class MiniMapState extends State<MiniMap> with ThrottledRebuild {
     try { await (await SharedPreferences.getInstance()).setBool(MiniMap.homeViewKey, value); } catch (_) {}
   }
 
+  /// While another page covers this one, nothing is subscribed (see [pageCoverObserver]).
+  bool _covered = false;
+  /// Bumped on every pause, so a discovery that finishes after it subscribes nothing.
+  int _subscribeRun = 0;
+  PageRoute<dynamic>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute<dynamic> && route != _route) {
+      if (_route != null) pageCoverObserver.unsubscribe(this);
+      _route = route;
+      pageCoverObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPushNext() {
+    if (_covered) return;
+    _covered = true;
+    _subscribeRun++;
+    _tfFallback?.cancel();
+    for (final s in _subs) {
+      s.cancel();
+    }
+    _subs.clear();
+  }
+
+  @override
+  void didPopNext() {
+    if (!_covered) return;
+    _covered = false;
+    _subscribe();
+  }
+
+  @override
+  void didPush() {}
+  @override
+  void didPop() {}
+
   Future<void> _start() async {
     if (widget.onSnapshot != null) {
       _snapshotTimer = Timer.periodic(const Duration(seconds: 5), (_) => _snapshot());
     }
+    await _subscribe();
+  }
+
+  Future<void> _subscribe() async {
+    final run = ++_subscribeRun;
+    bool stale() => !mounted || _covered || run != _subscribeRun;
     try {
       final caps = await (widget.capabilities?.call() ?? RobotCapabilities.discover(widget.connection));
       if (!mounted) return;
@@ -111,14 +164,28 @@ class MiniMapState extends State<MiniMap> with ThrottledRebuild {
       final odom = await caps.pick('nav_msgs/Odometry', 'odom') ?? '$ns/odom';
       final tfTopic = await caps.pick('tf2_msgs/TFMessage', 'tf') ?? '$ns/tf';
       final tfStatic = caps.topicsOfType('tf2_msgs/TFMessage').where((t) => t.endsWith('tf_static')).firstOrNull;
-      if (!mounted) return;
+      final amcl = RobotSupport.from(caps).localizationPose;
+      if (stale()) return;
       _subs
         ..add(_ros.subscribe(map, throttleRate: 3000).listen(_onMap, onError: (_) {}))
-        ..add(_ros.subscribe(odom, throttleRate: 100).listen(_onOdom, onError: (_) {}))
+        ..add(_ros.subscribe(odom, throttleRate: 100).listen(_onOdom, onError: (_) {}));
+      void followTf() {
+        if (stale()) return;
         // TF mixes fast wheel/odom transforms and slower map->odom updates. Throttling whole
         // messages can discard the latter forever, leaving a stationary robot without a map pose.
-        ..add(_ros.subscribe(tfTopic).listen(_onTf, onError: (_) {}));
-      if (tfStatic != null) _subs.add(_ros.subscribe(tfStatic).listen(_onTf, onError: (_) {}));
+        _subs.add(_ros.subscribe(tfTopic).listen(_onTf, onError: (_) {}));
+        if (tfStatic != null) _subs.add(_ros.subscribe(tfStatic).listen(_onTf, onError: (_) {}));
+      }
+      if (amcl == null) {
+        followTf();
+      } else {
+        // AMCL's pose and odometry place the robot without /tf, most of what this map would cost (it
+        // matches TF within a centimetre while driving). AMCL's last pose arrives on subscribing; if it
+        // does not (AMCL not localized yet), TF it is.
+        _subs.add(_ros.subscribe(amcl).listen(_onLocalization, onError: (_) {}));
+        _tfFallback?.cancel();
+        _tfFallback = Timer(const Duration(seconds: 5), () { if (localized.pose == null) followTf(); });
+      }
     } catch (_) {
       // The driving screen works without it.
     }
@@ -172,8 +239,16 @@ class MiniMapState extends State<MiniMap> with ThrottledRebuild {
     });
   }
 
+  void _onLocalization(Map<String, dynamic> msg) {
+    try {
+      localized.onLocalization(msg);
+      if (hasMap) rebuildSoon();
+    } catch (_) {}
+  }
+
   void _onOdom(Map<String, dynamic> msg) {
     try {
+      localized.onOdometry(msg);
       final p = msg['pose']['pose'];
       _odom = Pose2D((p['position']['x'] as num).toDouble(), (p['position']['y'] as num).toDouble(),
           p['orientation'] is Map ? yawOf(p['orientation'] as Map) : 0);
@@ -195,6 +270,8 @@ class MiniMapState extends State<MiniMap> with ThrottledRebuild {
 
   /// The robot in the map frame, as the map screen finds it (TF chain, else odometry and map→odom).
   Pose2D? get robotPose {
+    final fromLocalization = localized.pose;
+    if (fromLocalization != null && (localized.mapFrame ?? _mapFrame) == _mapFrame) return fromLocalization;
     for (final base in [if (_baseFrame.isNotEmpty) _baseFrame, 'base_footprint', 'base_link']) {
       if (!tf.has(base)) continue;
       final viaTf = tf.lookup(_mapFrame, base);
@@ -256,6 +333,8 @@ class MiniMapState extends State<MiniMap> with ThrottledRebuild {
 
   @override
   void dispose() {
+    if (_route != null) pageCoverObserver.unsubscribe(this);
+    _tfFallback?.cancel();
     _snapshotTimer?.cancel();
     for (final s in _subs) {
       s.cancel();

@@ -1,3 +1,4 @@
+import 'agent/log_text.dart' show agentTextIn;
 import 'widgets/readable_width.dart';
 import 'tool_tabs.dart';
 import 'app_language.dart';
@@ -76,7 +77,8 @@ class _RoutinesPageState extends State<RoutinesPage> {
     RobotWidget.rememberRoutine(r.id); // the home screen widget's Run button starts this one
     final run = await widget.agent.runRoutine(r);
     if (!mounted) return;
-    final message = run.error ?? run.results.lastOrNull?.message ?? 'Done.';
+    final raw = run.error ?? run.results.lastOrNull?.message;
+    final message = raw == null ? context.strings.done : agentTextIn(raw, context.strings);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 

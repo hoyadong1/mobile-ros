@@ -3155,5 +3155,63 @@
         "type": "String"
       }
     }
-  }
+  },
+  "agInterrupted": "Interrupted by stop.",
+  "agClosed": "This assistant has closed.",
+  "agFleetBusy": "The fleet is still working.",
+  "agTooManySteps": "The plan has too many steps.",
+  "agGaveUp": "Gave up after too many planning rounds.",
+  "agRemainingSkipped": "Stopped; the remaining steps were not run.",
+  "agDeclined": "The model declined this request.",
+  "agCannotNowSimpler": "I cannot handle this request right now. Try a simpler instruction.",
+  "agCannotNow": "I cannot handle this request right now.",
+  "agNoArm": "The assistant cannot move the arm or gripper. Use the control screen for the arm.",
+  "agGripperOpened": "Opened the gripper.",
+  "agGripperClosed": "Closed the gripper.",
+  "agAllStopped": "All robots stopped.",
+  "agNoWarnings": "No warnings or errors in the last 10 minutes.",
+  "agNoLogYet": "No log messages from the robot yet.",
+  "agNothingToLearn": "There was nothing to learn.",
+  "agLearned": "Learned: \"{phrase}\" means {meaning}.",
+  "@agLearned": {
+    "placeholders": {
+      "phrase": {
+        "type": "String"
+      },
+      "meaning": {
+        "type": "String"
+      }
+    }
+  },
+  "agCallYou": "I will call you \"{name}\".",
+  "@agCallYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agToolsNotKept": "Tools cannot be kept here.",
+  "agToolMade": "Made the tool {name} ({count} steps).",
+  "@agToolMade": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agPhraseShort": "A phrase needs at least two letters.",
+  "agPhraseNumber": "A number cannot be a phrase.",
+  "agPhraseMoving": "\"{word}\" is a word for moving; it cannot mean something else.",
+  "@agPhraseMoving": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "agPhraseSame": "The phrase and its meaning are the same."
 }

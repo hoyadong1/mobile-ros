@@ -1,3 +1,4 @@
+import 'agent/log_text.dart' show agentTextIn;
 import 'app_language.dart';
 import 'memory.dart';
 import 'robot_identity.dart';
@@ -85,7 +86,7 @@ class _Robot {
       final run = await routineAgent.runRoutine(routine, source: 'schedule');
       if (run.error != null || !run.ok) {
         final message = appStrings.routineFailedNotice(routine.name,
-            run.error ?? run.results.lastOrNull?.message ?? appStrings.failed);
+            agentTextIn(run.error ?? run.results.lastOrNull?.message ?? appStrings.failed, appStrings));
         report(this, message);
         // Schedules run with nobody looking: a failure must reach the person outside the app too.
         if (!_disposed) {

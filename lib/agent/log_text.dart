@@ -63,6 +63,31 @@ final _patterns = <(RegExp, String Function(RegExpMatch, AppLocalizations))>[
   (RegExp(r'^Run routine "(.+)" (\d+) times$'), (m, s) => s.logRunRoutineTimes(m[1]!, int.parse(m[2]!))),
   (RegExp(r'^Run routine "(.+)"$'), (m, s) => s.logRunRoutine(m[1]!)),
   (RegExp(r'^Routine "(.+)": (\d+) steps\.$'), (m, s) => s.logRoutineSteps(m[1]!, int.parse(m[2]!))),
+  // The assistant's own fixed sentences (errors, results of its tools).
+  (RegExp(r'^Interrupted by stop\.$'), (m, s) => s.agInterrupted),
+  (RegExp(r'^This assistant has closed\.$'), (m, s) => s.agClosed),
+  (RegExp(r'^The fleet is still working\.$'), (m, s) => s.agFleetBusy),
+  (RegExp(r'^The plan has too many steps\.$'), (m, s) => s.agTooManySteps),
+  (RegExp(r'^Gave up after too many planning rounds\.$'), (m, s) => s.agGaveUp),
+  (RegExp(r'^Stopped; the remaining steps were not run\.$'), (m, s) => s.agRemainingSkipped),
+  (RegExp(r'^The model declined this request\.$'), (m, s) => s.agDeclined),
+  (RegExp(r'^I cannot handle this request right now\. Try a simpler instruction\.$'), (m, s) => s.agCannotNowSimpler),
+  (RegExp(r'^I cannot handle this request right now\.$'), (m, s) => s.agCannotNow),
+  (RegExp(r'^The assistant cannot move the arm or gripper\. Use the control screen for the arm\.$'), (m, s) => s.agNoArm),
+  (RegExp(r'^Opened the gripper\.$'), (m, s) => s.agGripperOpened),
+  (RegExp(r'^Closed the gripper\.$'), (m, s) => s.agGripperClosed),
+  (RegExp(r'^All robots stopped\.$'), (m, s) => s.agAllStopped),
+  (RegExp(r'^No warnings or errors in the last 10 minutes\.$'), (m, s) => s.agNoWarnings),
+  (RegExp(r'^No log messages from the robot yet\.$'), (m, s) => s.agNoLogYet),
+  (RegExp(r'^There was nothing to learn\.$'), (m, s) => s.agNothingToLearn),
+  (RegExp(r'^Learned: "(.+)" means (.+)\.$'), (m, s) => s.agLearned(m[1]!, m[2]!)),
+  (RegExp(r'^I will call you "(.+)"\.$'), (m, s) => s.agCallYou(m[1]!)),
+  (RegExp(r'^Tools cannot be kept here\.$'), (m, s) => s.agToolsNotKept),
+  (RegExp(r'^Made the tool (.+) \((\d+) steps\)\.$'), (m, s) => s.agToolMade(m[1]!, int.parse(m[2]!))),
+  (RegExp(r'^A phrase needs at least two letters\.$'), (m, s) => s.agPhraseShort),
+  (RegExp(r'^A number cannot be a phrase\.$'), (m, s) => s.agPhraseNumber),
+  (RegExp(r'^"(.+)" is a word for moving; it cannot mean something else\.$'), (m, s) => s.agPhraseMoving(m[1]!)),
+  (RegExp(r'^The phrase and its meaning are the same\.$'), (m, s) => s.agPhraseSame),
 ];
 
 String? _sentence(String text, AppLocalizations s) {
@@ -72,3 +97,7 @@ String? _sentence(String text, AppLocalizations s) {
   }
   return null;
 }
+
+/// A run's error or result as shown outside the history (a snack bar, a notification, the fleet's list):
+/// the assistant's fixed English sentences in the app's language, anything else as it is.
+String agentTextIn(String text, AppLocalizations s) => s.localeName == 'en' ? text : _sentence(text, s) ?? text;

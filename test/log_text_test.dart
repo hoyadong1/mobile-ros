@@ -38,4 +38,15 @@ void main() {
     expect(s.assistantCan(ko), contains('카메라로 보기'));
     expect(s.assistantCan(en), contains('look through the camera'));
   });
+
+  test("the assistant's own errors and results are shown in the app language too", () {
+    expect(logLineIn(AuditKind.note, 'Interrupted by stop.', ko), '정지로 중단했어요.');
+    expect(logLineIn(AuditKind.result, 'Learned: "커피" means go to the kitchen.', ko), '배웠어요: "커피"는 go to the kitchen이라는 뜻이에요.');
+    expect(logLineIn(AuditKind.result, 'Made the tool tour (3 steps).', ko), '도구 tour을(를) 만들었어요 (3단계).');
+    expect(logLineIn(AuditKind.result, '"가" is a word for moving; it cannot mean something else.', ko),
+        '"가"는 이동에 쓰는 말이라 다른 뜻으로 바꿀 수 없어요.');
+    expect(agentTextIn('The fleet is still working.', ko), '로봇들이 아직 작업 중이에요.', reason: 'outside the history too');
+    expect(agentTextIn('The fleet is still working.', en), 'The fleet is still working.');
+    expect(agentTextIn('rosbridge said no', ko), 'rosbridge said no', reason: "a robot's own text stays as it is");
+  });
 }

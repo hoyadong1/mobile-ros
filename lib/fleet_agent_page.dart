@@ -1,3 +1,4 @@
+import 'agent/log_text.dart' show agentTextIn;
 import 'app_language.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -111,8 +112,8 @@ class _FleetAgentPageState extends State<FleetAgentPage> {
   void _show(AgentRun run) {
     setState(() {
       _history.addAll(run.replies);
-      _history.addAll(run.results.map((r) => r.message));
-      if (run.error case final error?) _history.add(error);
+      _history.addAll(run.results.map((r) => agentTextIn(r.message, context.strings)));
+      if (run.error case final error?) _history.add(agentTextIn(error, context.strings));
       _busy = false;
     });
   }

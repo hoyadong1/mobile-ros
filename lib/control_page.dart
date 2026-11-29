@@ -864,7 +864,7 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
               Padding(padding: const EdgeInsets.only(top: 6), child: _pill(Row(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.videocam_off_outlined, color: Color(0xFF8DA2B3), size: 18),
                 const SizedBox(width: 8),
-                Flexible(child: Text(streamError != null ? 'Camera: $streamError' : context.strings.noCameraPicture,
+                Flexible(child: Text(streamError != null ? '${context.strings.camera}: $streamError' : context.strings.noCameraPicture,
                   maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12))),
                 TextButton(key: const Key('camera-settings'), onPressed: () => _openSettings(p),
                   style: TextButton.styleFrom(foregroundColor: const Color(0xFF78E0CE)),

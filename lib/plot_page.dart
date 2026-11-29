@@ -153,7 +153,7 @@ class PlotPageState extends State<PlotPage> {
                         : Text(_fmt(v), style: TextStyle(fontSize: 11, color: context.muted)))),
                   bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 22,
                     interval: seconds / 4,
-                    getTitlesWidget: (v, meta) => Text(v == 0 ? 'now' : '${(-v).round()} s',
+                    getTitlesWidget: (v, meta) => Text(v == 0 ? context.strings.plotNow : '${(-v).round()} s',
                       style: TextStyle(fontSize: 11, color: context.muted)))),
                 ),
                 lineTouchData: LineTouchData(touchTooltipData: LineTouchTooltipData(

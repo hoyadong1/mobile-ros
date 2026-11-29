@@ -327,7 +327,7 @@ class Map3DViewState extends State<Map3DView> {
         key: const Key('map3d-hint'),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(12)),
-        child: Text(widget.onGroundTap == null ? 'Drag to turn · pinch to zoom' : 'Tap the floor to select · drag to turn',
+        child: Text(widget.onGroundTap == null ? context.strings.map3dHintView : context.strings.map3dHintSelect,
           textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 13)))))),
   ]);
 }

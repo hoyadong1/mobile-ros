@@ -130,7 +130,7 @@ class _RobotLogPageState extends State<RobotLogPage> {
                 onSelected: (_) => setState(() => node = null))),
               for (final n in log.nodes)
                 Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
-                  label: Text(n.isEmpty ? '(no name)' : n), selected: node == n,
+                  label: Text(n.isEmpty ? context.strings.logNoNodeName : n), selected: node == n,
                   onSelected: (on) => setState(() => node = on ? n : null))),
             ])),
         if (paused)
@@ -196,7 +196,7 @@ class _RobotLogPageState extends State<RobotLogPage> {
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Text(e.node.isEmpty ? '(no name)' : e.node, maxLines: 1, overflow: TextOverflow.ellipsis,
+              Expanded(child: Text(e.node.isEmpty ? context.strings.logNoNodeName : e.node, maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: context.ink))),
               if (e.count > 1) Container(
                 key: const Key('log-repeat'),

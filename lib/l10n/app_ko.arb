@@ -1225,5 +1225,13 @@
   "featurePatrol": "순찰",
   "featureDocking": "충전 도킹",
   "featureCollisionMonitor": "충돌 감시",
-  "featureDiagnostics": "진단"
+  "featureDiagnostics": "진단",
+  "slamNotRunning": "SLAM이 실행 중이 아니라 지도가 더 커지지 않아요.",
+  "logNoNodeName": "(이름 없음)",
+  "map3dHintView": "드래그해서 돌리기 · 두 손가락으로 확대",
+  "map3dHintSelect": "바닥을 눌러 고르기 · 드래그해서 돌리기",
+  "lidarNone": "라이다 (없음)",
+  "plotNow": "지금",
+  "scanWrongCode": "Mobile ROS 로봇 코드가 아니에요. 로봇 컴퓨터에 표시된 코드를 찍어 주세요.",
+  "scanPointCamera": "로봇 컴퓨터 터미널에 나온 QR 코드에 카메라를 대세요."
 }

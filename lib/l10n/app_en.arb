@@ -3120,5 +3120,13 @@
   "featurePatrol": "Patrol",
   "featureDocking": "Docking",
   "featureCollisionMonitor": "Collision monitor",
-  "featureDiagnostics": "Diagnostics"
+  "featureDiagnostics": "Diagnostics",
+  "slamNotRunning": "SLAM is not running: the map will not grow.",
+  "logNoNodeName": "(no name)",
+  "map3dHintView": "Drag to turn · pinch to zoom",
+  "map3dHintSelect": "Tap the floor to select · drag to turn",
+  "lidarNone": "LiDAR (none)",
+  "plotNow": "now",
+  "scanWrongCode": "That is not a Mobile ROS robot code. Scan the code on the robot computer.",
+  "scanPointCamera": "Point the camera at the QR code in the robot computer’s terminal."
 }

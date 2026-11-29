@@ -330,7 +330,7 @@ class TopicDetailPageState extends State<TopicDetailPage> with ThrottledRebuild 
     ]));
 
   Widget _ends(String label, List<String>? nodes) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(nodes == null ? '$label (unknown)' : '$label (${nodes.length})',
+    Text(nodes == null ? '$label (${context.strings.unknown})' : '$label (${nodes.length})',
       style: TextStyle(color: context.muted)),
     if (nodes != null && nodes.isNotEmpty) Wrap(spacing: 6, runSpacing: 6, children: [
       for (final n in nodes) ActionChip(label: Text(n), visualDensity: VisualDensity.compact,

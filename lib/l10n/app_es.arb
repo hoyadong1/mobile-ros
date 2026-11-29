@@ -1225,5 +1225,13 @@
   "featurePatrol": "Patrulla",
   "featureDocking": "Base de carga",
   "featureCollisionMonitor": "Monitor de colisiones",
-  "featureDiagnostics": "Diagnóstico"
+  "featureDiagnostics": "Diagnóstico",
+  "slamNotRunning": "SLAM no está en marcha: el mapa no crecerá.",
+  "logNoNodeName": "(sin nombre)",
+  "map3dHintView": "Arrastra para girar · pellizca para ampliar",
+  "map3dHintSelect": "Toca el suelo para elegir · arrastra para girar",
+  "lidarNone": "LiDAR (ninguno)",
+  "plotNow": "ahora",
+  "scanWrongCode": "Ese no es un código de robot de Mobile ROS. Escanea el código del ordenador del robot.",
+  "scanPointCamera": "Apunta la cámara al código QR de la terminal del ordenador del robot."
 }

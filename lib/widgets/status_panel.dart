@@ -1,3 +1,4 @@
+import '../app_language.dart';
 import 'package:material_ui/material_ui.dart';
 
 class StatusPanel extends StatelessWidget {
@@ -32,7 +33,7 @@ class StatusPanel extends StatelessWidget {
             Text(message, style: TextStyle(color: colors.onSurface)),
             if (action != null) Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: TextButton(onPressed: action, child: Text(actionLabel ?? 'Retry')),
+              child: TextButton(onPressed: action, child: Text(actionLabel ?? context.strings.retry)),
             ),
           ])),
         ]),

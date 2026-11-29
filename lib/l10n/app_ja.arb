@@ -1225,5 +1225,13 @@
   "featurePatrol": "巡回",
   "featureDocking": "充電ドック",
   "featureCollisionMonitor": "衝突監視",
-  "featureDiagnostics": "診断"
+  "featureDiagnostics": "診断",
+  "slamNotRunning": "SLAM が動いていないため、地図は広がりません。",
+  "logNoNodeName": "(名前なし)",
+  "map3dHintView": "ドラッグで回転 · ピンチで拡大",
+  "map3dHintSelect": "床をタップして選択 · ドラッグで回転",
+  "lidarNone": "LiDAR (なし)",
+  "plotNow": "現在",
+  "scanWrongCode": "Mobile ROS のロボットコードではありません。ロボットのコンピューターに表示されたコードを読み取ってください。",
+  "scanPointCamera": "ロボットのコンピューターのターミナルに表示された QR コードにカメラを向けてください。"
 }

@@ -51,8 +51,8 @@ class _ScanRobotCodePageState extends State<ScanRobotCodePage> {
       Align(alignment: Alignment.bottomCenter, child: SafeArea(child: Container(
         margin: const EdgeInsets.all(16), padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(12)),
-        child: Text(_wrong ? 'That is not a Mobile ROS robot code. Scan the code on the robot computer.'
-            : 'Point the camera at the QR code in the robot computer’s terminal.',
+        child: Text(_wrong ? context.strings.scanWrongCode
+            : context.strings.scanPointCamera,
           style: const TextStyle(color: Colors.white), textAlign: TextAlign.center)))),
     ]),
   );

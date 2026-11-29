@@ -18,6 +18,7 @@
 #   LOGS=<dir>          where sim.log and live-test.log go (default: build/sim-logs)
 #   SIM_ENV="A=1 B=2"   extra environment for the simulation, e.g. SIM_ENV=FASTDDS_BUILTIN_TRANSPORTS=SHM where
 #                      Fast DDS discovery over UDP fails inside WSL (seen with Lyrical on mirrored networking)
+#   KEEP_OTHERS=1       do not stop the other ROS distros first (one may still be installing)
 #   WSL_DISTRO=<name>   installed WSL distro override (e.g. Ubuntu-22.04 with DISTRO=humble).
 #                      This distro is restarted too; all its existing processes will stop.
 # The simulation keeps running afterwards; stop it with:  wsl --terminate ros-humble   (or ros-jazzy)
@@ -57,10 +58,13 @@ ENVS="HEADLESS=1"
 [ -n "${ROBOTS:-}" ] && ENVS="$ENVS ROBOTS=$ROBOTS"
 
 # Only one simulation at a time: both distros share the network and ROS domain 0.
-wsl.exe --terminate ros-humble >/dev/null 2>&1
-wsl.exe --terminate ros-jazzy >/dev/null 2>&1
-wsl.exe --terminate ros-lyrical >/dev/null 2>&1
-if [ "$WSL" != ros-humble ] && [ "$WSL" != ros-jazzy ]; then
+# KEEP_OTHERS=1 leaves the other ROS distros running (e.g. one still installing); only this one restarts.
+if [ "${KEEP_OTHERS:-0}" != 1 ]; then
+  wsl.exe --terminate ros-humble >/dev/null 2>&1
+  wsl.exe --terminate ros-jazzy >/dev/null 2>&1
+  wsl.exe --terminate ros-lyrical >/dev/null 2>&1
+fi
+if [ "${KEEP_OTHERS:-0}" = 1 ] || { [ "$WSL" != ros-humble ] && [ "$WSL" != ros-jazzy ]; }; then
   wsl.exe --terminate "$WSL" >/dev/null 2>&1
 fi
 MSYS_NO_PATHCONV=1 wsl.exe -d "$WSL" -- bash -lc "cd '$WSL_REPO' && $ENVS bash $SIM" > "$LOGS/sim.log" 2>&1 &

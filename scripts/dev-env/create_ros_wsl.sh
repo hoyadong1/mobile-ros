@@ -23,7 +23,7 @@ mkdir -p "$DL"
 if wsl.exe -l -q | iconv -f utf-16le -t utf-8 | tr -d '\r' | grep -qx "$NAME"; then
   echo "$NAME already exists; installing ROS into it again (apt skips what is there)."
 elif [ -z "$IMG" ]; then
-  wsl.exe --install "Ubuntu-$REL" --name "$NAME" --no-launch --location "$DIR\wsl\$NAME"
+  wsl.exe --install "Ubuntu-$REL" --name "$NAME" --no-launch --location "$DIR\\wsl\\$NAME"
   wsl.exe -d "$NAME" -u root -- bash -c 'useradd -m -s /bin/bash -G sudo ros &&
     echo "ros ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/ros && chmod 440 /etc/sudoers.d/ros &&
     printf "[user]

@@ -67,8 +67,9 @@ void main() {
   // Real robots, one recording each. What every TurtleBot3 + Nav2 simulation has in common, and where the
   // distributions differ: the command type (Twist until Jazzy, TwistStamped from Kilted) and docking (Jazzy on).
   final expectations = <String, Map<String, Object?>>{
-    'tb3_nav2_humble': {'ros': 'ROS 2 Humble', 'commandStamped': false, 'dock': null},
-    'tb3_nav2_jazzy': {'ros': 'ROS 2 Jazzy', 'commandStamped': false},
+    'tb3_nav2_humble': {'ros': 'ROS 2 Humble', 'commandStamped': false, 'dock': null, 'collisionMonitor': null},
+    'tb3_nav2_jazzy': {'ros': 'ROS 2 Jazzy', 'commandStamped': false, 'dock': '/dock_robot', 'undock': '/undock_robot',
+      'collisionMonitor': '/collision_monitor_state'},
     'tb3_nav2_lyrical': {'ros': 'ROS 2 Lyrical', 'commandStamped': true},
   };
   for (final file in Directory('test/fixtures/robots').existsSync()

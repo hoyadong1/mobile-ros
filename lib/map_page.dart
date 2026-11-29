@@ -21,7 +21,6 @@ import 'package:flutter/foundation.dart' show compute;
 import 'relocalize.dart';
 import 'map3d.dart';
 import 'dart:io' show Directory;
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'controllers/drive_controller.dart';
@@ -34,21 +33,22 @@ import 'nav_tools.dart';
 import 'patrol.dart';
 import 'nav_activity_text.dart';
 import 'robot_profile.dart';
-import 'widgets/control_stick.dart';
 import 'robot_log.dart';
 import 'log_page.dart';
 
 import 'map/dock_card.dart';
-import 'map/heading_dial.dart';
 import 'map/map_dialogs.dart';
 import 'map/map_painter.dart';
 import 'map/patrol_card.dart';
+import 'map/map_sheets.dart';
+import 'map/mapping_panels.dart';
+import 'map/nav_status_cards.dart';
 
 export 'controllers/navigation_controller.dart' show NavMode;
 export 'map/heading_dial.dart' show HeadingDial;
+export 'map/nav_status_cards.dart' show NavState;
 export 'map/map_painter.dart' show MapPainter, MapPalette, knownArea;
 
-enum NavState { idle, preview, active, succeeded, canceled, failed }
 
 enum MapTool { goal, setPose }
 
@@ -326,38 +326,8 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
   Future<void> showFloors() async {
     final loader = await mapLoader;
     if (!mounted) return;
-    final target = await showModalBottomSheet<String>(context: context, showDragHandle: true,
-      builder: (context) => ListenableBuilder(listenable: placeBook, builder: (context, _) {
-        final here = placeBook.currentMap;
-        final others = [for (final e in placeBook.floors.entries) if (e.key != here) e];
-        final busy = navState == NavState.active;
-        return SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(context.strings.floors, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-            const SizedBox(height: 8),
-            ListTile(key: const Key('floor-here'), contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.my_location),
-              title: Text(placeBook.floor ?? context.strings.noFloorName),
-              subtitle: Text(placeBook.floors[here]?.mapFile ?? context.strings.mapShownNow),
-              trailing: TextButton(onPressed: here == null ? null : () async {
-                Navigator.pop(context);
-                await _nameFloor();
-              }, child: Text(placeBook.floor == null ? context.strings.name : 'Edit'))),
-            for (final e in others) ListTile(key: Key('floor-${e.value.name}'), contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.layers_outlined),
-              title: Text(e.value.name),
-              subtitle: Text(e.value.mapFile == null ? context.strings.noMapFileFloor
-                  : loader == null ? context.strings.noMapLoader
-                  : busy ? context.strings.finishTripFirst : e.value.mapFile!),
-              trailing: FilledButton.tonal(key: Key('floor-switch-${e.value.name}'),
-                onPressed: e.value.mapFile == null || loader == null || busy || switchingFloor ? null
-                    : () => Navigator.pop(context, e.key),
-                child: Text(context.strings.switchFloor))),
-            if (others.isEmpty) Padding(padding: const EdgeInsets.only(top: 4),
-              child: Text(context.strings.floorsHelp,
-                style: TextStyle(color: context.muted))),
-          ])));
-      }));
+    final target = await pickFloor(context, placeBook, canLoad: loader != null, busy: navState == NavState.active,
+        switching: switchingFloor, onNameFloor: _nameFloor);
     if (target != null && loader != null && mounted) await switchFloor(target, loader);
   }
 
@@ -389,72 +359,21 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
   /// After a floor change localization does not know where the robot is: a saved place, or the map.
   Future<void> _whereNow(String floor) async {
     final places = [for (final p in placeBook.usable) if (p.frame == mapFrame) p];
-    final chosen = await showModalBottomSheet<Object>(context: context, showDragHandle: true,
-      builder: (context) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(context.strings.onFloorWhere(floor), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-          const SizedBox(height: 4),
-          Text(context.strings.localizeHint, style: TextStyle(color: context.muted)),
-          const SizedBox(height: 8),
-          for (final p in places) ListTile(key: Key('where-${p.name}'), contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.place_outlined, color: Color(0xFF6A1B9A)), title: Text(context.strings.atPlace(p.name)),
-            onTap: () => Navigator.pop(context, p)),
-          // Matches the laser against the new floor's map; the result is shown to check before it is set.
-          if (scanTopic != null) ListTile(key: const Key('where-find'), contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.travel_explore), title: Text(context.strings.findAutomatically),
-            subtitle: Text(context.strings.findAutoHint),
-            onTap: () => Navigator.pop(context, 'find')),
-          ListTile(key: const Key('where-on-map'), contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.my_location), title: Text(context.strings.showOnMap),
-            onTap: () => Navigator.pop(context, 'map')),
-        ]))));
+    final chosen = await askWhereNow(context, floor, places, canSearch: scanTopic != null);
     if (!mounted) return;
-    if (chosen is Place) {
-      _setInitialPose(chosen.pose);
-    } else if (chosen == 'map' || chosen == 'find') {
-      setState(() { tool = MapTool.setPose; pendingPose = robotPose; guess = null; searchProblem = null; });
-      // Where the robot was on the old floor says nothing about this one: search the whole map.
-      if (chosen == 'find') await findPosition(anywhere: true);
+    switch (chosen) {
+      case AtPlace(:final place):
+        _setInitialPose(place.pose);
+      case OnMap(:final search):
+        setState(() { tool = MapTool.setPose; pendingPose = robotPose; guess = null; searchProblem = null; });
+        // Where the robot was on the old floor says nothing about this one: search the whole map.
+        if (search) await findPosition(anywhere: true);
+      case null:
     }
   }
 
   Future<void> showPlaces() async {
-    final chosen = await showModalBottomSheet<Place>(context: context, showDragHandle: true,
-      builder: (context) => ListenableBuilder(listenable: placeBook, builder: (context, _) {
-        final places = placeBook.usable;
-        final floor = placeBook.floor;
-        return SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(child: Text(context.strings.places, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
-              // A building's floors each have their own map: name this one to keep its places apart.
-              if (placeBook.currentMap != null) ActionChip(key: const Key('floor-name'),
-                avatar: const Icon(Icons.layers_outlined, size: 18),
-                label: Text(floor ?? context.strings.nameThisFloor), onPressed: () {
-                  Navigator.pop(context); // one sheet at a time
-                  showFloors();
-                }),
-            ]),
-            if (placeBook.elsewhere > 0) Text(context.strings.placesOnOtherFloors(placeBook.elsewhere),
-              key: const Key('places-elsewhere'), style: TextStyle(color: context.muted)),
-            const SizedBox(height: 4),
-            Text(places.isEmpty
-                ? context.strings.noPlacesYet
-                : context.strings.tapPlacePreview,
-              style: TextStyle(color: context.muted)),
-            const SizedBox(height: 8),
-            for (final place in places) ListTile(
-              key: Key('place-${place.name}'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.place_outlined, color: Color(0xFF6A1B9A)),
-              title: Text(place.name),
-              subtitle: Text('x ${place.x.toStringAsFixed(2)} · y ${place.y.toStringAsFixed(2)}'),
-              onTap: () => Navigator.pop(context, place),
-              trailing: IconButton(tooltip: context.strings.deleteNamed(place.name), icon: const Icon(Icons.delete_outline),
-                onPressed: () => placeBook.remove(place.name)),
-            ),
-          ])));
-      }));
+    final chosen = await pickPlace(context, placeBook, onFloors: showFloors);
     if (chosen == null || !mounted) return;
     _place(chosen.pose);
   }
@@ -979,99 +898,6 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
     });
   }
 
-  void _mappingTips() => showModalBottomSheet<void>(context: context, showDragHandle: true,
-    builder: (context) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(context.strings.makingGoodMap, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 12),
-        for (final tip in [
-          context.strings.mapTip1,
-          if (nav?.configured == true) context.strings.mapTip2,
-          context.strings.mapTip3,
-          context.strings.mapTip4,
-        ]) Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(crossAxisAlignment: CrossAxisAlignment.start,
-          children: [const Text('•  '), Expanded(child: Text(tip))])),
-      ]))));
-
-  Widget _mappingCard(TextStyle title, TextStyle sub) {
-    final setup = mappingSetup, cs = Theme.of(context).colorScheme;
-    final area = mappedArea(mapData, resolution);
-    final drives = _canDrive;
-    // One line; the details are behind the (?) when someone wants them.
-    final hint = drives ? context.strings.mapHintDrive : context.strings.mapHintAround;
-    final info = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Row(children: [
-        Icon(setup?.mapping == false ? Icons.warning_amber_rounded : Icons.radar, size: 18,
-          color: setup?.mapping == false ? const Color(0xFFB26A00) : cs.primary),
-        const SizedBox(width: 6),
-        Expanded(child: Text(setup == null ? context.strings.checkingMapping
-            : setup.mapping ? context.strings.makingMap : context.strings.notMapping, style: title)),
-      ]),
-      const SizedBox(height: 2),
-      Text('${context.strings.areaMapped(area.toStringAsFixed(area < 10 ? 1 : 0))}${setup?.mapper == null ? '' : ' · ${setup!.mapper}'}',
-        key: const Key('map-area'), style: sub.copyWith(fontWeight: FontWeight.w600, color: context.ink)),
-      const SizedBox(height: 4),
-      Row(children: [
-        Expanded(child: Text(setup?.mapping == false ? context.strings.slamNotRunning : hint,
-          style: sub)),
-        IconButton(key: const Key('mapping-tips'), tooltip: context.strings.tips, visualDensity: VisualDensity.compact,
-          icon: Icon(Icons.help_outline, size: 18, color: context.muted), onPressed: _mappingTips),
-      ]),
-      if (mapSaveNote != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(mapSaveNote!,
-        key: const Key('map-save-note'),
-        style: sub.copyWith(color: mapSaveFailed ? cs.error : const Color(0xFF2E7D32), fontWeight: FontWeight.w600))),
-      const SizedBox(height: 8),
-      Align(alignment: Alignment.centerRight, child: FilledButton.icon(key: const Key('save-map'),
-        onPressed: savingMap ? null : saveMap,
-        icon: savingMap
-            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-            : const Icon(Icons.save_alt, size: 18),
-        label: Text(savingMap ? context.strings.saving : context.strings.saveMap))),
-    ]);
-    if (!drives) return info;
-    return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-      ControlStick(key: const Key('mapping-stick'), size: 116, onChanged: (o) {
-        _stick = o;
-        widget.drive?.tick();
-      }),
-      const SizedBox(width: 14),
-      Expanded(child: info),
-    ]);
-  }
-
-  Widget _mappingHelp() {
-    final cs = Theme.of(context).colorScheme;
-    return Container(color: context.page, child: SafeArea(child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 140, 20, 16),
-      child: Center(child: SingleChildScrollView(child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.radar, size: 40, color: cs.primary),
-          const SizedBox(height: 12),
-          Text(context.strings.startMappingTitle, key: const Key('mapping-help-title'),
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: context.ink)),
-          const SizedBox(height: 6),
-          Text(context.strings.startMappingHelp, style: TextStyle(color: context.muted)),
-          const SizedBox(height: 12),
-          for (final (label, command) in mappingStartHelp) Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Material(color: context.card, borderRadius: BorderRadius.circular(12),
-              child: ListTile(
-                title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text(command, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
-                trailing: IconButton(tooltip: context.strings.copy, icon: const Icon(Icons.copy, size: 18),
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: command));
-                    if (mounted) {
-                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.strings.copied)));
-                    }
-                  })))),
-          const SizedBox(height: 8),
-          FilledButton.icon(key: const Key('mapping-recheck'), onPressed: recheckMapping,
-            icon: const Icon(Icons.refresh, size: 18), label: Text(context.strings.checkAgain)),
-        ]))))))) ;
-  }
-
   /// The latest laser scan in the robot's base frame (for matching it against the map anywhere).
   List<math.Point<double>> scanLocal = [];
 
@@ -1283,7 +1109,7 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
               if (!_fitted || !preserve) { fitToMap(); } else if (center != null && !view3d) { _frame(center, scale); }
             });
           }
-          if (mapData.isEmpty && mapping && mappingSetup?.mapping == false) return _mappingHelp();
+          if (mapData.isEmpty && mapping && mappingSetup?.mapping == false) return MappingHelp(onRecheck: recheckMapping);
           if (mapData.isEmpty) return _waiting();
           return view3d ? KeyedSubtree(key: const Key('map-3d'), child: Map3DView(key: _map3dKey,
               image: mapImage, cells: mapData, width: mapWidth,
@@ -1530,9 +1356,15 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
     final g = goal, robot = robotPose;
     final title = TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: context.ink);
     final sub = TextStyle(color: context.muted, fontSize: 12);
+    final online = rosVersion != null && connection?.isClosed == false;
     Widget content;
     if (tool == MapTool.setPose) {
-      content = _setPoseCard(title, sub);
+      final p = pendingPose;
+      content = SetPoseCard(pose: p, title: title, sub: sub, searching: searching, match: previewMatch, guess: guess,
+        searchProblem: searchProblem, onFind: mapData.isEmpty ? null : findPosition,
+        onHeading: (yaw) => setState(() => pendingPose = Pose2D(p!.x, p.y, yaw)),
+        onCancel: () => setState(() { pendingPose = null; guess = null; }),
+        onConfirm: online && p != null ? () => _setInitialPose(p) : null);
     } else if (patrol != null && patrol!.status != PatrolStatus.idle) {
       content = PatrolCard(patrol: patrol!, title: title, sub: sub);
     } else if (dock != null && dock!.status != DockStatus.idle) {
@@ -1540,53 +1372,23 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
     } else {
       switch (navState) {
         case NavState.idle when mapping:
-          content = _mappingCard(title, sub);
+          content = MappingCard(setup: mappingSetup, area: mappedArea(mapData, resolution), title: title, sub: sub,
+            saving: savingMap, onSave: saveMap, saveNote: mapSaveNote, saveFailed: mapSaveFailed,
+            navigationConfigured: nav?.configured == true,
+            onStick: _canDrive ? (o) { _stick = o; widget.drive?.tick(); } : null);
         case NavState.idle:
-          content = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(view3d ? context.strings.tapFloor : context.strings.tapMap, style: title),
-            if (robot == null) Padding(padding: const EdgeInsets.only(top: 4),
-              child: Text(context.strings.robotPositionUnknown, key: const Key('robot-unknown'),
-                style: TextStyle(color: Colors.orange.shade800, fontSize: 12))),
-            Wrap(alignment: WrapAlignment.end, children: [
-              if (patrol?.available == true && placeBook.usable.where((p) => p.frame == mapFrame).length >= 2)
-                TextButton.icon(key: const Key('patrol-open'),
-                  icon: const Icon(Icons.route, size: 18), label: Text(context.strings.patrol), onPressed: _openPatrolSetup),
-              if (dock?.canDock == true)
-                TextButton.icon(key: const Key('dock-open'), icon: const Icon(Icons.battery_charging_full, size: 18),
-                  label: Text(context.strings.dockAtCharger), onPressed: _openDock),
-              if (dock?.canUndock == true)
-                TextButton.icon(key: const Key('undock-open'), icon: const Icon(Icons.logout, size: 18),
-                  label: Text(context.strings.undockFromCharger), onPressed: _undock),
-            ]),
-          ]);
+          content = NavIdleCard(title: title, view3d: view3d, robotKnown: robot != null,
+            onPatrol: patrol?.available == true && placeBook.usable.where((p) => p.frame == mapFrame).length >= 2
+                ? _openPatrolSetup : null,
+            onDock: dock?.canDock == true ? _openDock : null,
+            onUndock: dock?.canUndock == true ? _undock : null);
         case NavState.preview:
-          content = Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [
-              Container(padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(14)),
-                child: Icon(Icons.location_on_outlined, color: Theme.of(context).colorScheme.onPrimaryContainer)),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(context.strings.selectedDestination, style: title),
-                if (robot != null) Text(context.strings.goalDistanceAway(_meters(robot.distanceTo(g!))), style: sub),
-              ])),
-              IconButton(key: const Key('goal-clear'), tooltip: context.strings.clearDestination,
-                onPressed: () => setState(() { goal = null; navState = NavState.idle; }),
-                icon: const Icon(Icons.close)),
-            ]),
-            const SizedBox(height: 10),
-            _headingControl(g!, robot),
-            const SizedBox(height: 14),
-            Wrap(alignment: WrapAlignment.end, spacing: 10, runSpacing: 8, children: [
-              OutlinedButton.icon(key: const Key('goal-save-place'),
-                icon: const Icon(Icons.bookmark_add_outlined, size: 18), label: Text(context.strings.savePlace),
-                onPressed: () => savePlace(g)),
-              FilledButton.icon(key: const Key('goal-go'),
-                onPressed: rosVersion != null && connection?.isClosed == false ? sendGoal : null,
-                icon: const Icon(Icons.navigation_outlined, size: 18), label: Text(context.strings.go)),
-            ]),
-          ]);
+          content = GoalPreviewCard(goal: g!, robot: robot, title: title, sub: sub,
+            distance: robot == null ? null : _meters(robot.distanceTo(g)),
+            onClear: () => setState(() { goal = null; navState = NavState.idle; }),
+            onHeading: (yaw) => setState(() => goal = Pose2D(g.x, g.y, yaw)),
+            onSavePlace: () => savePlace(g),
+            onGo: online ? sendGoal : null);
         case NavState.active:
           final eta = etaSeconds, start = _startDistance, left = distanceRemaining;
           // Nav2 reports 0 m left while it plans or recovers; that is not "arrived", so say what is happening
@@ -1595,184 +1397,37 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
           final activity = navActivity;
           final recovering = activity != null && isRecovery(activity);
           final planning = !recovering && (left == null || (left <= 0.01 && farFromGoal));
-          final progress = planning || recovering || start == null || start <= 0 ? null : (1 - left! / start).clamp(0.0, 1.0);
-          final notes = [
-            // What Nav2 is doing (from its behavior tree), unless it is the plain "following the route".
-            if (activity != null && activity != NavActivity.following && !planning && !recovering) navActivityText(context.strings, activity),
-            if (eta != null && eta > 0 && !planning && !recovering) context.strings.navAboutSeconds(eta.round()),
-            if (recoveries > 0) context.strings.navRecoveryCount(recoveries),
-            if (navMode != NavMode.action) context.strings.navEstimatedFromPosition,
-          ];
-          content = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(context.strings.navigating, style: TextStyle(fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700,
-                  color: context.muted)),
-                Text(planning ? context.strings.planningRoute : context.strings.distanceLeft(_meters(left)), key: const Key('nav-progress'), style: title),
-                if (recovering) Text(navActivityText(context.strings, activity), key: const Key('nav-activity'),
-                  style: sub.copyWith(color: const Color(0xFFB26A00), fontWeight: FontWeight.w700)),
-                if (notes.isNotEmpty) Text(notes.join(' · '), style: sub, maxLines: 1, overflow: TextOverflow.ellipsis),
-              ])),
-              FilledButton.icon(key: const Key('nav-cancel'),
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB3261E), foregroundColor: Colors.white,
-                  visualDensity: VisualDensity.compact),
-                onPressed: cancelGoal, icon: const Icon(Icons.stop, size: 18), label: Text(context.strings.cancel)),
-            ]),
-            const SizedBox(height: 10),
-            ClipRRect(borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(value: progress, minHeight: 6)),
+          content = NavProgressCard(title: title, sub: sub, onCancel: cancelGoal,
+            headline: planning ? context.strings.planningRoute : context.strings.distanceLeft(_meters(left)),
+            recovery: recovering ? navActivityText(context.strings, activity) : null,
+            progress: planning || recovering || start == null || start <= 0 ? null : (1 - left! / start).clamp(0.0, 1.0),
+            notes: [
+              // What Nav2 is doing (from its behavior tree), unless it is the plain "following the route".
+              if (activity != null && activity != NavActivity.following && !planning && !recovering) navActivityText(context.strings, activity),
+              if (eta != null && eta > 0 && !planning && !recovering) context.strings.navAboutSeconds(eta.round()),
+              if (recoveries > 0) context.strings.navRecoveryCount(recoveries),
+              if (navMode != NavMode.action) context.strings.navEstimatedFromPosition,
+            ],
             // Repeated recoveries usually mean the robot is stuck or does not know where it is.
-            if (recoveries >= 3) Padding(padding: const EdgeInsets.only(top: 8), child: Text(
-              mapping ? context.strings.mappingFailHint : context.strings.lostHint,
-              key: const Key('nav-stuck-hint'), style: sub)),
+            stuckHint: recoveries >= 3 ? (mapping ? context.strings.mappingFailHint : context.strings.lostHint) : null,
             // Something remembered in a costmap can be what blocks the way: offered once it keeps recovering.
-            if ((recovering || recoveries >= 1) && navTools.canClearCostmaps) Align(alignment: Alignment.centerRight,
-              child: _clearCostmapsButton()),
-          ]);
+            clearCostmaps: (recovering || recoveries >= 1) && navTools.canClearCostmaps ? _clearCostmapsButton() : null);
         case NavState.succeeded:
         case NavState.canceled:
         case NavState.failed:
-          final (icon, color, text) = switch (navState) {
-            NavState.succeeded => (Icons.check_circle, const Color(0xFF2E7D32), context.strings.arrived),
-            NavState.canceled => (Icons.cancel_outlined, Colors.blueGrey, context.strings.navigationCanceled),
-            _ => (Icons.error, const Color(0xFFB3261E), context.strings.navigationFailed),
-          };
-          content = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [Row(children: [
-            Icon(icon, color: color),
-            const SizedBox(width: 10),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(text, key: const Key('nav-result'), style: title),
-              if (resultDetail != null) Text(resultDetail!, style: sub),
-              if (navState == NavState.failed) Text(mapping ? context.strings.mappingFailHint : context.strings.lostHint,
-                key: const Key('nav-failed-hint'), style: sub),
-            ])),
-          ]), const SizedBox(height: 8), Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
-            if (navState == NavState.failed && widget.robotLog != null) TextButton.icon(
-              key: const Key('nav-open-log'), icon: const Icon(Icons.receipt_long_outlined), label: Text(context.strings.robotLog),
-              onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => RobotLogPage(log: widget.robotLog!)))),
-            if (navState == NavState.failed && navTools.canClearCostmaps) _clearCostmapsButton(),
-            TextButton(key: const Key('nav-dismiss'),
-              onPressed: () { nav?.reset(); setState(() { navState = NavState.idle; goal = null; }); },
-              child: Text(context.strings.ok)),
-            if (navState == NavState.failed || navState == NavState.canceled) FilledButton.tonal(
-              key: const Key('nav-retry'), onPressed: sendGoal, child: Text(context.strings.retry)),
-          ])]);
+          final failed = navState == NavState.failed;
+          content = NavResultCard(state: navState, title: title, sub: sub, detail: resultDetail,
+            failHint: failed ? (mapping ? context.strings.mappingFailHint : context.strings.lostHint) : null,
+            onOpenLog: failed && widget.robotLog != null
+                ? () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => RobotLogPage(log: widget.robotLog!)))
+                : null,
+            clearCostmaps: failed && navTools.canClearCostmaps ? _clearCostmapsButton() : null,
+            onDismiss: () { nav?.reset(); setState(() { navState = NavState.idle; goal = null; }); },
+            onRetry: failed || navState == NavState.canceled ? sendGoal : null);
       }
     }
     return ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560),
       child: SizedBox(width: double.infinity, child: _glass(padding: const EdgeInsets.all(14), child: content)));
   }
-
-  Widget _setPoseCard(TextStyle title, TextStyle sub) {
-    final p = pendingPose, cs = Theme.of(context).colorScheme;
-    final online = rosVersion != null && connection?.isClosed == false;
-    final match = previewMatch, g = guess;
-    final fromSearch = g != null && p != null && identical(p, g.pose);
-    final header = Row(children: [
-      Expanded(child: Text(context.strings.setRobotPosition, style: title)),
-      if (searching)
-        const Padding(padding: EdgeInsets.all(12),
-          child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
-      else
-        TextButton.icon(key: const Key('pose-auto'), onPressed: mapData.isEmpty ? null : findPosition,
-          icon: const Icon(Icons.travel_explore, size: 18), label: Text(context.strings.findAuto)),
-    ]);
-    final good = match != null && match >= PoseGuess.goodMatch;
-    final fitLine = match == null ? null : Row(children: [
-      Icon(good ? Icons.check_circle : Icons.warning_amber_rounded, size: 16,
-        color: good ? const Color(0xFF2E7D32) : const Color(0xFFB26A00)),
-      const SizedBox(width: 6),
-      Expanded(child: Text(
-        good ? context.strings.laserFits((match * 100).round())
-            : context.strings.laserNotFits((match * 100).round()),
-        key: const Key('pose-match'), style: sub.copyWith(color: context.ink))),
-    ]);
-
-    String? note;
-    if (searching) {
-      note = context.strings.comparingLaser;
-    } else if (searchProblem != null) {
-      note = searchProblem;
-    } else if (fromSearch) {
-      note = !g.good
-          ? context.strings.noSpotFits
-          : g.lookalikes > 0
-              ? context.strings.foundLookalike(g.lookalikes + 1)
-              : context.strings.foundIt;
-    }
-
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      header,
-      Text(note ?? (p == null ? context.strings.tapWhereRobot : context.strings.tapAndTurn),
-        key: const Key('pose-note'),
-        style: searchProblem != null && !searching ? sub.copyWith(color: cs.error) : sub),
-      if (p != null) ...[
-        if (fitLine != null) Padding(padding: const EdgeInsets.only(top: 6), child: fitLine),
-        const SizedBox(height: 10),
-        _headingControl(p, null, onChanged: (yaw) => setState(() => pendingPose = Pose2D(p.x, p.y, yaw)),
-          label: context.strings.faces, keyPrefix: 'pose'),
-        const SizedBox(height: 8),
-        Align(alignment: Alignment.centerRight, child: Wrap(alignment: WrapAlignment.end, spacing: 10, runSpacing: 8, children: [
-          TextButton(key: const Key('pose-cancel'),
-            onPressed: () => setState(() { pendingPose = null; guess = null; }),
-            child: Text(context.strings.cancel)),
-          FilledButton.icon(key: const Key('pose-confirm'),
-            onPressed: online ? () => _setInitialPose(p) : null,
-            icon: const Icon(Icons.my_location, size: 18), label: Text(context.strings.setPosition)),
-        ])),
-      ],
-    ]);
-  }
-
-  /// Which way the robot faces on arrival: a dial to drag (it turns the arrow on the map too), 45° steps,
-  /// and back to the direction of travel. Pressing and dragging on the map still works as well.
-  Widget _headingControl(Pose2D g, Pose2D? robot,
-      {ValueChanged<double>? onChanged, String? label, String keyPrefix = 'goal'}) {
-    final cs = Theme.of(context).colorScheme;
-    // Shown 0..359 (people read "270°" more easily than "-90°"); the 45° steps work from the same value.
-    final degrees = ((g.yaw * 180 / math.pi).round() % 360 + 360) % 360;
-    void setYaw(double yaw) {
-      final y = math.atan2(math.sin(yaw), math.cos(yaw));
-      if (onChanged != null) {
-        onChanged(y);
-      } else {
-        setState(() => goal = Pose2D(g.x, g.y, y));
-      }
-    }
-    void step(int deg) {
-      final snapped = ((degrees + deg) / 45).round() * 45;
-      setYaw(snapped * math.pi / 180);
-    }
-    final travel = robot == null ? null : math.atan2(g.y - robot.y, g.x - robot.x);
-    const dense = VisualDensity(horizontal: -2, vertical: -2);
-    final small = TextStyle(fontSize: 12, color: context.muted);
-    return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-      Tooltip(message: context.strings.dragHeading,
-        child: HeadingDial(key: Key('$keyPrefix-heading-dial'), yaw: g.yaw, onChanged: setYaw, size: 56)),
-      const SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text(keyPrefix == 'goal' ? context.strings.goalFacesOnArrival('$degrees') : '${label ?? context.strings.faces} $degrees°', key: Key('$keyPrefix-heading'),
-          style: TextStyle(fontWeight: FontWeight.w700, color: context.ink)),
-        Wrap(spacing: 10, children: [
-          Text('X ${g.x.toStringAsFixed(2)} m', key: Key('$keyPrefix-metric-X'), style: small),
-          Text('Y ${g.y.toStringAsFixed(2)} m', key: Key('$keyPrefix-metric-Y'), style: small),
-        ]),
-        Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-          IconButton(key: Key('$keyPrefix-heading-left'), tooltip: context.strings.turnLeft45, visualDensity: dense,
-            onPressed: () => step(45), icon: const Icon(Icons.rotate_left)),
-          IconButton(key: Key('$keyPrefix-heading-right'), tooltip: context.strings.turnRight45, visualDensity: dense,
-            onPressed: () => step(-45), icon: const Icon(Icons.rotate_right)),
-          if (travel != null)
-            TextButton(key: const Key('goal-heading-travel'), onPressed: () => setYaw(travel),
-              style: TextButton.styleFrom(foregroundColor: cs.primary, visualDensity: dense),
-              child: Text(context.strings.travelDirection)),
-        ]),
-      ])),
-    ]);
-  }
-
-
-
-
 
 }

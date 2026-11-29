@@ -3128,5 +3128,6 @@
   "lidarNone": "LiDAR (none)",
   "plotNow": "now",
   "scanWrongCode": "That is not a Mobile ROS robot code. Scan the code on the robot computer.",
-  "scanPointCamera": "Point the camera at the QR code in the robot computer’s terminal."
+  "scanPointCamera": "Point the camera at the QR code in the robot computer’s terminal.",
+  "edit": "Edit"
 }

@@ -1233,5 +1233,6 @@
   "lidarNone": "라이다 (없음)",
   "plotNow": "지금",
   "scanWrongCode": "Mobile ROS 로봇 코드가 아니에요. 로봇 컴퓨터에 표시된 코드를 찍어 주세요.",
-  "scanPointCamera": "로봇 컴퓨터 터미널에 나온 QR 코드에 카메라를 대세요."
+  "scanPointCamera": "로봇 컴퓨터 터미널에 나온 QR 코드에 카메라를 대세요.",
+  "edit": "수정"
 }

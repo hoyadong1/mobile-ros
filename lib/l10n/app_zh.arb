@@ -1233,5 +1233,6 @@
   "lidarNone": "激光雷达 (无)",
   "plotNow": "现在",
   "scanWrongCode": "这不是 Mobile ROS 机器人代码。请扫描机器人电脑上显示的代码。",
-  "scanPointCamera": "将相机对准机器人电脑终端中的二维码。"
+  "scanPointCamera": "将相机对准机器人电脑终端中的二维码。",
+  "edit": "编辑"
 }

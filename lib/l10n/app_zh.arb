@@ -1238,5 +1238,6 @@
   "cameraRtspStream": "RTSP 流",
   "cameraMjpegStream": "MJPEG 流",
   "cameraBadMjpegUrl": "MJPEG 地址无效：{url}",
-  "cameraRetrying": "{error}（正在重试）"
+  "cameraRetrying": "{error}（正在重试）",
+  "customTypeExists": "{name} 已存在。请换一个名称。"
 }

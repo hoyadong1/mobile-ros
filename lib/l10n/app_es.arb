@@ -1238,5 +1238,6 @@
   "cameraRtspStream": "la transmisión RTSP",
   "cameraMjpegStream": "la transmisión MJPEG",
   "cameraBadMjpegUrl": "Dirección MJPEG no válida: {url}",
-  "cameraRetrying": "{error} (reintentando)"
+  "cameraRetrying": "{error} (reintentando)",
+  "customTypeExists": "{name} ya existe. Elige otro nombre."
 }

@@ -3,17 +3,16 @@ import 'relay_messages.dart';
 import 'dart:async';
 import 'app_theme.dart';
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
 
-import 'message_codec.dart' show validateMessageFields;
 import 'message_schema.dart';
 import 'ros_connection.dart';
 import 'widgets/status_panel.dart';
+import 'publish/connection_banner.dart';
+import 'publish/custom_types.dart';
+import 'publish/message_form.dart';
 
 typedef PublishConnectionFactory =
     RosConnection Function(String host, String port);
@@ -39,7 +38,7 @@ class _PublishPageState extends State<PublishPage> {
   final _topicController = TextEditingController();
   final _topicFocus = FocusNode();
   final _jsonController = TextEditingController();
-  final Map<String, TextEditingController> _fieldControllers = {};
+  final _fields = MessageForm();
   final List<({String topic, String type, String preview})> _recent = [];
 
   RosConnection? _connection;
@@ -79,25 +78,10 @@ class _PublishPageState extends State<PublishPage> {
             as Map,
       );
       var saved = <String, dynamic>{};
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/message_types.json');
-      if (await file.exists()) {
-        try {
-          saved = Map<String, dynamic>.from(
-            jsonDecode(await file.readAsString()) as Map,
-          );
-          for (final value in saved.values) {
-            if (value is! Map || value['fields'] is! Map) {
-              throw const FormatException('Invalid saved message definitions');
-            }
-            validateMessageFields(
-              Map<String, dynamic>.from(value['fields'] as Map),
-            );
-          }
-        } catch (_) {
-          saved = {};
-          if (mounted) _showStatus(context.strings.savedTypesInvalid, error: true);
-        }
+      try {
+        saved = await CustomTypeStore.load();
+      } catch (_) {
+        if (mounted) _showStatus(context.strings.savedTypesInvalid, error: true);
       }
       if (!mounted) return;
       setState(() {
@@ -221,7 +205,7 @@ class _PublishPageState extends State<PublishPage> {
     _stopRepeating(publishStop: true);
     _releasePublisher();
     final request = ++_schemaRequest;
-    _disposeFieldControllers();
+    _fields.clear();
     setState(() {
       _selectedType = type;
       _schema = null;
@@ -272,258 +256,21 @@ class _PublishPageState extends State<PublishPage> {
     setState(() {
       _schema = resolved;
       _loadingSchema = false;
-      _seedForm(resolved, resolved.defaults());
+      _fields.seed(resolved, resolved.defaults());
       _jsonController.text = _pretty(resolved.defaults());
     });
   }
 
-  void _seedForm(MessageSchema schema, Map<String, dynamic> message) {
-    _disposeFieldControllers();
-    void visit(String type, Map<String, dynamic> values, String prefix) {
-      final definition = schema.def(type);
-      if (definition == null) return;
-      for (final field in definition.fields) {
-        final path = _path(prefix, field.name);
-        final value = values[field.name] ?? schema.defaultField(field);
-        if (!field.isArray && schema.isMessage(field.type) && value is Map) {
-          visit(field.type, Map<String, dynamic>.from(value), path);
-        } else {
-          _fieldControllers[path] = TextEditingController(
-            text: _fieldText(field, value),
-          );
-        }
-      }
-    }
-
-    visit(schema.root, message, '');
-  }
-
-  String _fieldText(FieldDef field, Object? value) =>
-      field.isArray && value is! String
-      ? const JsonEncoder.withIndent('  ').convert(value)
-      : formatPrimitive(value);
-
-  String _path(String prefix, String key) =>
-      prefix.isEmpty ? key : '$prefix/$key';
-
-  dynamic _rawField(FieldDef field, String path) {
-    final text = _fieldControllers[path]?.text ?? '';
-    if (!field.isArray) return text;
-    if ((field.type == 'uint8' ||
-            field.type == 'byte' ||
-            field.type == 'octet') &&
-        text.isNotEmpty &&
-        !text.trimLeft().startsWith('[')) {
-      return text;
-    }
-    if (text.trim().isEmpty) return <dynamic>[];
-    return jsonDecode(text);
-  }
-
-  Map<String, dynamic> _rawForm([String type = '', String prefix = '']) {
-    final schema = _schema!;
-    final currentType = type.isEmpty ? schema.root : type;
-    final definition = schema.def(currentType)!;
-    return {
-      for (final field in definition.fields)
-        field.name: !field.isArray && schema.isMessage(field.type)
-            ? _rawForm(field.type, _path(prefix, field.name))
-            : _rawField(field, _path(prefix, field.name)),
-    };
-  }
-
-  Map<String, dynamic> _messageFromForm() => _schema!.coerce(_rawForm());
-
   /// Error text for people: no "FormatException:" / "Bad state:" prefixes.
   static String _plain(Object error) => error is FormatException ? error.message
       : '$error'.replaceFirst(RegExp(r'^(Bad state|StateError|Exception): '), '');
-
-  String? _validateField(FieldDef field, String path, String? value) {
-    try {
-      final schema = _schema!;
-      dynamic raw = value ?? '';
-      if (field.isArray) {
-        if ((field.type == 'uint8' ||
-                field.type == 'byte' ||
-                field.type == 'octet') &&
-            (value ?? '').isNotEmpty &&
-            !(value ?? '').trimLeft().startsWith('[')) {
-          raw = value;
-        } else {
-          raw = (value ?? '').trim().isEmpty ? <dynamic>[] : jsonDecode(value!);
-        }
-      }
-      schema.coerceField(field, raw, path);
-      return null;
-    } catch (error) {
-      // The field already shows which field this is, so drop the "linear/x: " prefix.
-      return error is FormatException
-          ? error.message.toString().replaceFirst('$path: ', '')
-          : context.strings.enterValidValue;
-    }
-  }
-
-  Widget _buildFields(
-    String type, {
-    String prefix = '',
-    int depth = 0,
-    Set<String> parents = const {},
-  }) {
-    final schema = _schema!;
-    final definition = schema.def(type);
-    if (definition == null || parents.contains(type)) {
-      return Text(
-        context.strings.recursiveField,
-      );
-    }
-    final nextParents = {...parents, type};
-    final compact = definition.fields.isNotEmpty && definition.fields.length <= 4 &&
-        definition.fields.every((f) => !f.isArray && (isIntType(f.type) || isFloatType(f.type)));
-    if (compact) {
-      // x / y / z (/ w) side by side instead of one tall field per line.
-      return Padding(padding: const EdgeInsets.only(top: 4), child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < definition.fields.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(child: _buildField(definition.fields[i], prefix, definition, compact: true)),
-          ],
-        ],
-      ));
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final field in definition.fields)
-          if (!field.isArray && schema.isMessage(field.type))
-            Padding(
-              padding: EdgeInsets.only(left: depth == 0 ? 0 : 12, bottom: 10),
-              child: Card(
-                margin: EdgeInsets.zero,
-                child: ExpansionTile(
-                  initiallyExpanded: depth == 0,
-                  title: Text(
-                    field.name,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: Text(
-                    normalizeType(field.type),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  childrenPadding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
-                  children: [
-                    _buildFields(
-                      field.type,
-                      prefix: _path(prefix, field.name),
-                      depth: depth + 1,
-                      parents: nextParents,
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            _buildField(field, prefix, definition),
-      ],
-    );
-  }
-
-  Widget _buildField(FieldDef field, String prefix, TypeDef parent, {bool compact = false}) {
-    final path = _path(prefix, field.name);
-    final controller = _fieldControllers[path]!;
-    final boolType = isBoolType(field.type);
-    final hint = field.isArray
-        ? (field.arrayLen > 0 ? context.strings.exactlyItems(field.arrayLen) : context.strings.jsonArray)
-        : null; // scalar types are in the label
-    final label = compact ? field.name : '${field.name}  ·  ${field.type}';
-    final constants = parent.constants.entries.where((entry) {
-      final name = field.name.toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
-      final constant = entry.key.toUpperCase().replaceAll(
-        RegExp('[^A-Z0-9]'),
-        '',
-      );
-      return name.isNotEmpty && constant.contains(name);
-    }).toList();
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: compact ? 4 : 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (boolType)
-            DropdownButtonFormField<String>(
-              key: ValueKey('field:$path:${_selectedType ?? ''}'),
-              initialValue:
-                  controller.text == 'true' || controller.text == 'false'
-                  ? controller.text
-                  : null,
-              decoration: InputDecoration(labelText: label, helperText: hint),
-              items: [
-                DropdownMenuItem(value: 'true', child: Text(context.strings.trueLabel)),
-                DropdownMenuItem(value: 'false', child: Text(context.strings.falseLabel)),
-              ],
-              validator: (value) =>
-                  value == null ? context.strings.chooseTrueFalse : null,
-              onChanged: _repeating
-                  ? null
-                  : (value) {
-                      if (value != null) controller.text = value;
-                    },
-            )
-          else
-            TextFormField(
-              key: ValueKey('field:$path:${_selectedType ?? ''}'),
-              controller: controller,
-              enabled: !_repeating,
-              minLines: field.isArray ? 2 : 1,
-              maxLines: field.isArray ? 5 : 1,
-              keyboardType: field.isArray || isStringType(field.type)
-                  ? (field.isArray
-                        ? TextInputType.multiline
-                        : TextInputType.text)
-                  : TextInputType.numberWithOptions(
-                      decimal: isFloatType(field.type),
-                      signed: !field.type.startsWith('u'),
-                    ),
-              decoration: InputDecoration(
-                labelText: label,
-                helperText: hint,
-                isDense: compact,
-                errorMaxLines: 2,
-                alignLabelWithHint: field.isArray,
-              ),
-              // Re-check while typing, so a corrected value clears its error at once.
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              validator: (value) => _validateField(field, path, value),
-            ),
-          if (constants.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  for (final constant in constants)
-                    ActionChip(
-                      label: Text(constant.key),
-                      onPressed: _repeating
-                          ? null
-                          : () => controller.text = constant.value,
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 
   Future<void> _toggleJsonMode() async {
     final schema = _schema;
     if (schema == null || _repeating) return;
     if (!_jsonMode) {
       try {
-        _jsonController.text = _pretty(_messageFromForm());
+        _jsonController.text = _pretty(_fields.message(_schema!));
       } catch (_) {
         // Keep the last valid JSON visible; the form keeps its inline validation errors.
       }
@@ -534,7 +281,7 @@ class _PublishPageState extends State<PublishPage> {
       final parsed = jsonDecode(_jsonController.text);
       final typed = schema.coerce(parsed);
       setState(() {
-        _seedForm(schema, typed);
+        _fields.seed(schema, typed);
         _jsonMode = false;
       });
     } catch (error) {
@@ -556,7 +303,7 @@ class _PublishPageState extends State<PublishPage> {
     if (!_formKey.currentState!.validate()) {
       throw FormatException(context.strings.checkHighlighted);
     }
-    return _messageFromForm();
+    return _fields.message(_schema!);
   }
 
   void _publishOnce() {
@@ -709,75 +456,7 @@ class _PublishPageState extends State<PublishPage> {
   }
 
   Future<void> _addCustomType() async {
-    final typeController = TextEditingController();
-    final fieldsController = TextEditingController(
-      text: '{\n  "data": "string"\n}',
-    );
-    final result = await showDialog<(String, Map<String, dynamic>)>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.strings.addCustomType),
-        content: SizedBox(
-          width: 520,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: typeController,
-                decoration: InputDecoration(
-                  labelText: context.strings.typeName,
-                  hintText: 'my_msgs/Status',
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: fieldsController,
-                minLines: 5,
-                maxLines: 12,
-                keyboardType: TextInputType.multiline,
-                decoration: InputDecoration(
-                  labelText: context.strings.fieldsAsJson,
-                  alignLabelWithHint: true,
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.strings.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              try {
-                final name = typeController.text.trim();
-                final fields = jsonDecode(fieldsController.text);
-                if (name.isEmpty || fields is! Map<String, dynamic>) {
-                  throw FormatException(
-                    context.strings.enterTypeAndJson,
-                  );
-                }
-                if (_localDefinitions.containsKey(name)) {
-                  throw FormatException(
-                    '$name is already available. Choose a different name.',
-                  );
-                }
-                validateMessageFields(fields);
-                Navigator.pop(context, (name, fields));
-              } catch (error) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(context.strings.invalidCustomType('$error'))),
-                );
-              }
-            },
-            child: Text(context.strings.addType),
-          ),
-        ],
-      ),
-    );
-    typeController.dispose();
-    fieldsController.dispose();
+    final result = await askCustomType(context, taken: _localDefinitions.keys.toSet());
     if (result == null || !mounted) return;
     setState(() {
       _localDefinitions[result.$1] = {'fields': result.$2};
@@ -792,81 +471,32 @@ class _PublishPageState extends State<PublishPage> {
     }
   }
 
-  Future<void> _manageCustomTypes() async {
-    final custom =
-        _localDefinitions.keys
-            .where((key) => !_builtInTypes.contains(key))
-            .toList()
-          ..sort();
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.strings.customTypes),
-        content: SizedBox(
-          width: 480,
-          child: custom.isEmpty
-              ? Text(context.strings.noCustomTypes)
-              : ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: custom.length,
-                  itemBuilder: (context, index) {
-                    final type = custom[index];
-                    return ListTile(
-                      title: Text(type),
-                      trailing: IconButton(
-                        tooltip: context.strings.deleteNamed(type),
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () async {
-                          setState(() {
-                            _localDefinitions.remove(type);
-                            _refreshTypeChoices();
-                          });
-                          if (_selectedType == type) {
-                            setState(() {
-                              _selectedType = null;
-                              _schema = null;
-                            });
-                            _disposeFieldControllers();
-                          }
-                          try {
-                            await _saveCustomTypes();
-                            if (!context.mounted) return;
-                            Navigator.pop(context);
-                            _showStatus(context.strings.removedTypeShort(type), error: false);
-                          } catch (error) {
-                            _showStatus(
-                              context.strings.customTypesSaveError('$error'),
-                              error: true,
-                            );
-                          }
-                        },
-                      ),
-                    );
-                  },
-                ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.strings.close),
-          ),
-        ],
-      ),
-    );
+  Future<void> _manageCustomTypes() => showCustomTypes(context,
+      _localDefinitions.keys.where((key) => !_builtInTypes.contains(key)).toList()..sort(), onRemove: _removeCustomType);
+
+  /// Removes the person's type [type] (and its form, if it is the one shown). False when saving failed.
+  Future<bool> _removeCustomType(String type) async {
+    setState(() {
+      _localDefinitions.remove(type);
+      _refreshTypeChoices();
+      if (_selectedType == type) {
+        _selectedType = null;
+        _schema = null;
+        _fields.clear();
+      }
+    });
+    try {
+      await _saveCustomTypes();
+      if (mounted) _showStatus(context.strings.removedTypeShort(type), error: false);
+      return true;
+    } catch (error) {
+      if (mounted) _showStatus(context.strings.customTypesSaveError('$error'), error: true);
+      return false;
+    }
   }
 
-  Future<void> _saveCustomTypes() async {
-    final custom = Map<String, dynamic>.fromEntries(
-      _localDefinitions.entries.where(
-        (entry) => !_builtInTypes.contains(entry.key),
-      ),
-    );
-    if (kIsWeb) return; // no app documents folder in a browser: custom types last for this session
-    final dir = await getApplicationDocumentsDirectory();
-    await File(
-      '${dir.path}/message_types.json',
-    ).writeAsString(jsonEncode(custom));
-  }
+  Future<void> _saveCustomTypes() => CustomTypeStore.save(Map<String, dynamic>.fromEntries(
+      _localDefinitions.entries.where((entry) => !_builtInTypes.contains(entry.key))));
 
   void _showStatus(String message, {required bool error}) {
     if (!mounted) return;
@@ -876,20 +506,13 @@ class _PublishPageState extends State<PublishPage> {
     });
   }
 
-  void _disposeFieldControllers() {
-    for (final controller in _fieldControllers.values) {
-      controller.dispose();
-    }
-    _fieldControllers.clear();
-  }
-
   @override
   void dispose() {
     _stopRepeating(publishStop: true, leaving: true);
     _releasePublisher();
     _subscription?.cancel();
     _connection?.close();
-    _disposeFieldControllers();
+    _fields.clear();
     _topicController.dispose();
     _topicFocus.dispose();
     _jsonController.dispose();
@@ -997,7 +620,7 @@ class _PublishPageState extends State<PublishPage> {
                   children: [
                     // Only worth a banner while it is not simply connected and ready.
                     if (!_connected || _loadingTopics) ...[
-                      _ConnectionBanner(
+                      ConnectionBanner(
                         connected: _connected,
                         loadingTopics: _loadingTopics,
                       ),
@@ -1183,7 +806,7 @@ class _PublishPageState extends State<PublishPage> {
                           },
                         )
                       else
-                        _buildFields(_schema!.root),
+                        MessageFields(schema: _schema!, form: _fields, enabled: !_repeating, selectedType: _selectedType ?? ''),
                     ],
                     if (_status != null) ...[
                       const SizedBox(height: 18),
@@ -1236,50 +859,6 @@ class _PublishPageState extends State<PublishPage> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ConnectionBanner extends StatelessWidget {
-  const _ConnectionBanner({
-    required this.connected,
-    required this.loadingTopics,
-  });
-  final bool connected;
-  final bool loadingTopics;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = connected
-        ? const Color(0xFF18865B)
-        : Theme.of(context).colorScheme.error;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Icon(connected ? Icons.wifi : Icons.wifi_off, size: 18, color: color),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              connected
-                  ? (loadingTopics
-                        ? context.strings.connectedLoadingTopics
-                        : context.strings.connectedToRobot)
-                  : context.strings.connectingToRobot,
-              style: TextStyle(color: color, fontWeight: FontWeight.w700),
-            ),
-          ),
-          if (loadingTopics)
-            SizedBox.square(
-              dimension: 16,
-              child: CircularProgressIndicator(strokeWidth: 2, color: color),
-            ),
-        ],
       ),
     );
   }

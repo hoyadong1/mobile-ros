@@ -3147,5 +3147,13 @@
         "type": "String"
       }
     }
+  },
+  "customTypeExists": "{name} is already available. Choose a different name.",
+  "@customTypeExists": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

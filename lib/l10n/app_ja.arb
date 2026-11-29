@@ -1238,5 +1238,6 @@
   "cameraRtspStream": "RTSP ストリーム",
   "cameraMjpegStream": "MJPEG ストリーム",
   "cameraBadMjpegUrl": "MJPEG のアドレスが正しくありません: {url}",
-  "cameraRetrying": "{error}（再試行中）"
+  "cameraRetrying": "{error}（再試行中）",
+  "customTypeExists": "{name} はすでにあります。別の名前にしてください。"
 }

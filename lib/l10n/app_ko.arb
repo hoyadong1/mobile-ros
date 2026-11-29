@@ -1238,5 +1238,6 @@
   "cameraRtspStream": "RTSP 스트림",
   "cameraMjpegStream": "MJPEG 스트림",
   "cameraBadMjpegUrl": "MJPEG 주소가 올바르지 않아요: {url}",
-  "cameraRetrying": "{error} (다시 시도하는 중)"
+  "cameraRetrying": "{error} (다시 시도하는 중)",
+  "customTypeExists": "{name}은(는) 이미 있어요. 다른 이름을 고르세요."
 }

@@ -1203,5 +1203,11 @@
   "collisionHelpApproach": "碰撞监测正在限速,以便机器人能在“{zone}”区域的障碍物前及时停下。",
   "collisionHelpLimit": "碰撞监测因“{zone}”限制了机器人的速度。",
   "fitMap": "显示整张地图",
-  "goalDistanceAway": "距离 {distance}"
+  "goalDistanceAway": "距离 {distance}",
+  "checkSpam": "没收到？请查看垃圾邮件或推广邮件文件夹。邮件来自 noreply@mobile-ros.com，可能需要几分钟。",
+  "resendConfirmation": "重新发送邮件",
+  "confirmationResent": "如果 {email} 正在等待验证，新的链接已发出。",
+  "emailNotConfirmedHelp": "此账号尚未验证邮箱。请打开我们发送的邮件中的链接，或重新发送。",
+  "remoteNeeds": "需要：运行 ROS 2 的机器人 Linux 电脑、sudo 权限和互联网连接。在该电脑上运行一次下面的命令。",
+  "noRobotHint": "还没有机器人？在运行 ROS 2 仿真的电脑上也可以使用同一命令。同一 Wi-Fi 下的机器人无需账号：使用“连接附近”。"
 }

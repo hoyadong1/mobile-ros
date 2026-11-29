@@ -15,6 +15,8 @@ class CloudFailure implements Exception {
   /// The message as written here or sent by the server (English for fixed messages).
   final String text;
   final bool signInRequired;
+  /// The account exists but its sign-up email link was never opened.
+  bool get emailNotConfirmed => text == 'Check your email to verify your account, then sign in.';
   /// [text] in the app's language.
   String get message => relayMessageIn(text, appStrings);
   @override
@@ -249,6 +251,11 @@ class CloudSession extends ChangeNotifier with WidgetsBindingObserver {
     await configure();
     // Confirmation stays on. The person verifies the email, then signs in from this screen.
     await _request('POST', base.resolve('/api/auth/signup'), body: {'email': email.trim(), 'password': password});
+  }
+  /// Sends the sign-up confirmation email again; the answer is the same whether or not the account waits for it.
+  Future<void> resendConfirmation(String email) async {
+    await configure();
+    await _request('POST', base.resolve('/api/auth/resend'), body: {'email': email.trim()});
   }
   /// Emails a reset link when the account exists; the answer is the same either way.
   Future<void> requestPasswordReset(String email) async {

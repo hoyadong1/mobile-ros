@@ -3054,5 +3054,18 @@
         "type": "String"
       }
     }
+  },
+  "checkSpam": "Not there? Check your spam or promotions folder. The email comes from noreply@mobile-ros.com and can take a few minutes.",
+  "resendConfirmation": "Send the email again",
+  "confirmationResent": "If {email} is waiting for confirmation, a new link is on its way.",
+  "emailNotConfirmedHelp": "This account is not confirmed yet. Open the link in the email we sent, or send it again.",
+  "remoteNeeds": "What you need: the robot's Linux computer running ROS 2, with sudo and an internet connection. Run the command below on it once.",
+  "noRobotHint": "No robot yet? The same command works on a PC running a ROS 2 simulation. Robots on the same Wi-Fi need no account: use Connect nearby.",
+  "@confirmationResent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
   }
 }

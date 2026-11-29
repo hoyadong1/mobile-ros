@@ -1203,5 +1203,11 @@
   "collisionHelpApproach": "衝突監視が「{zone}」エリアの障害物の手前で止まれるよう速度を制限しています。",
   "collisionHelpLimit": "衝突監視が「{zone}」のためロボットの速度を制限しています。",
   "fitMap": "地図全体を表示",
-  "goalDistanceAway": "{distance} 先"
+  "goalDistanceAway": "{distance} 先",
+  "checkSpam": "見つからない場合は迷惑メールやプロモーションのフォルダを確認してください。noreply@mobile-ros.com から送信され、数分かかることがあります。",
+  "resendConfirmation": "確認メールを再送",
+  "confirmationResent": "{email} が確認待ちのアカウントなら、新しいリンクを送りました。",
+  "emailNotConfirmedHelp": "このアカウントはまだメール確認が済んでいません。送信したメールのリンクを開くか、もう一度送ってください。",
+  "remoteNeeds": "必要なもの: ROS 2 が動くロボットの Linux コンピューター、sudo 権限、インターネット接続。そのコンピューターで下のコマンドを一度実行してください。",
+  "noRobotHint": "ロボットがまだない場合: ROS 2 シミュレーションを動かす PC でも同じコマンドが使えます。同じ Wi-Fi のロボットはアカウント不要で「近くに接続」から使えます。"
 }

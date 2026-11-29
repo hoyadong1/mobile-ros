@@ -1203,5 +1203,11 @@
   "collisionHelpApproach": "El monitor de colisiones limita la velocidad para que el robot pueda parar a tiempo ante el obstáculo en \"{zone}\".",
   "collisionHelpLimit": "El monitor de colisiones limita la velocidad del robot por \"{zone}\".",
   "fitMap": "Ver todo el mapa",
-  "goalDistanceAway": "a {distance}"
+  "goalDistanceAway": "a {distance}",
+  "checkSpam": "¿No lo ves? Revisa la carpeta de spam o promociones. El correo llega de noreply@mobile-ros.com y puede tardar unos minutos.",
+  "resendConfirmation": "Enviar el correo de nuevo",
+  "confirmationResent": "Si {email} está pendiente de confirmar, te enviamos un enlace nuevo.",
+  "emailNotConfirmedHelp": "Esta cuenta aún no está confirmada. Abre el enlace del correo que te enviamos o pide que lo enviemos de nuevo.",
+  "remoteNeeds": "Necesitas: el ordenador Linux del robot con ROS 2, permisos sudo y conexión a internet. Ejecuta una vez en él el comando de abajo.",
+  "noRobotHint": "¿Aún sin robot? El mismo comando funciona en un PC con una simulación de ROS 2. Los robots en la misma Wi-Fi no necesitan cuenta: usa Conectar cerca."
 }

@@ -294,6 +294,72 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('an unconfirmed account sees spam help and can get the email again, from sign-up and from sign-in', (tester) async {
+    final session = FakeCloudSession()..unconfirmed.add('new@example.com');
+    addTearDown(session.dispose);
+    await tester.binding.setSurfaceSize(const Size(500, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(home: CloudRobotsPage(session: session)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cloud-switch-mode')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('cloud-email')), 'new@example.com');
+    await tester.enterText(find.byKey(const Key('cloud-password')), 'twelve-characters');
+    await tester.enterText(find.byKey(const Key('cloud-confirm-password')), 'twelve-characters');
+    await tester.tap(find.byKey(const Key('cloud-signin')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cloud-spam-help')), findsOneWidget, reason: 'right after sign-up');
+    await tester.tap(find.byKey(const Key('cloud-resend')));
+    await tester.pumpAndSettle();
+    expect(session.resent, ['new@example.com']);
+    expect(find.text('If new@example.com is waiting for confirmation, a new link is on its way.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('cloud-email-confirmed')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cloud-unconfirmed')), findsNothing);
+    await tester.enterText(find.byKey(const Key('cloud-password')), 'twelve-characters');
+    await tester.tap(find.byKey(const Key('cloud-signin')));
+    await tester.pumpAndSettle();
+    expect(session.signedIn, isFalse);
+    expect(find.byKey(const Key('cloud-unconfirmed')), findsOneWidget, reason: 'signing in before confirming explains why');
+    await tester.tap(find.byKey(const Key('cloud-resend')));
+    await tester.pumpAndSettle();
+    expect(session.resent, ['new@example.com', 'new@example.com']);
+    expect(find.byKey(const Key('cloud-unconfirmed')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+  testWidgets('a new account without robots sees what it needs and the install command at once', (tester) async {
+    final session = FakeCloudSession(signedIn: true)..ownRobots = [];
+    addTearDown(session.dispose);
+    await tester.binding.setSurfaceSize(const Size(500, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(home: CloudRobotsPage(session: session)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cloud-getting-started')), findsOneWidget);
+    expect(find.textContaining('sudo and an internet connection'), findsOneWidget);
+    expect(find.text('curl -fsSL https://relay.example/i | sudo bash'), findsOneWidget, reason: 'no extra tap to find it');
+    expect(find.byKey(const Key('cloud-add')), findsNothing);
+    expect(find.text('Cancel'), findsNothing, reason: 'nothing to go back to');
+    await tester.enterText(find.byKey(const Key('cloud-claim-code')), 'k7qm 4xtd');
+    await tester.tap(find.byKey(const Key('cloud-register')));
+    await tester.pumpAndSettle();
+    expect(session.claimedCode, 'K7QM-4XTD');
+    await tester.pumpWidget(const SizedBox());
+  });
+  test('the confirmation email is asked for through the HTTPS gateway', () async {
+    final seen = <String>[];
+    final client = CloudSession(server: 'https://relay.example', vault: MemorySessionVault(), client: MockClient((request) async {
+      if (request.url.path == '/api/config') return response({'available': true, 'auth': {'provider': 'supabase'}});
+      seen.add('${request.method} ${request.url.path} ${request.body}');
+      return response({'ok': true});
+    }));
+    addTearDown(client.dispose);
+    await client.resendConfirmation(' new@example.com ');
+    expect(seen, ['POST /api/auth/resend {"email":"new@example.com"}']);
+    expect(const CloudFailure('Check your email to verify your account, then sign in.').emailNotConfirmed, isTrue);
+    expect(const CloudFailure('Sign in again. Check your email and password.').emailNotConfirmed, isFalse);
+  });
+
   test('password reset, new password and account deletion go through the HTTPS gateway; deletion clears the saved sign-in', () async {
     final vault = MemorySessionVault();
     final seen = <String>[];

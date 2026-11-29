@@ -35,7 +35,7 @@ class _CloudRobotsPageState extends State<CloudRobotsPage> {
       _confirmPassword = TextEditingController(), _code = TextEditingController();
   List<CloudRobot> _robots = [];
   CloudUsage? _usage;
-  bool _busy = true, _signup = false, _awaitingEmail = false, _adding = false;
+  bool _busy = true, _signup = false, _awaitingEmail = false, _adding = false, _unconfirmed = false;
   String? _error, _notice;
   Timer? _poll;
   int _version = 0;
@@ -115,6 +115,7 @@ class _CloudRobotsPageState extends State<CloudRobotsPage> {
   Future<void> _authenticate() async {
     if (_form.currentState?.validate() != true) return;
     FocusScope.of(context).unfocus();
+    setState(() => _unconfirmed = false);
     await _run(() async {
       if (_signup) {
         await session.signUp(_email.text, _password.text);
@@ -125,7 +126,11 @@ class _CloudRobotsPageState extends State<CloudRobotsPage> {
           });
         }
       } else {
-        await session.signIn(_email.text, _password.text);
+        try { await session.signIn(_email.text, _password.text); }
+        on CloudFailure catch (error) {
+          if (error.emailNotConfirmed && mounted) setState(() => _unconfirmed = true);
+          rethrow;
+        }
         _password.clear();
         if (widget.signInOnly) {
           if (mounted) Navigator.pop(context, true);
@@ -282,6 +287,19 @@ class _CloudRobotsPageState extends State<CloudRobotsPage> {
       if (mounted) setState(() => _robots = robots);
     });
   }
+  /// The sign-up email again (it often lands in spam, or the first link was never opened).
+  Future<void> _resendConfirmation() async {
+    final email = _email.text.trim();
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
+      setState(() => _error = context.strings.enterEmail);
+      return;
+    }
+    await _run(() async {
+      await session.resendConfirmation(email);
+      if (mounted) setState(() { _unconfirmed = false; _notice = context.strings.confirmationResent(email); });
+    });
+  }
+  Widget _spamHelp() => Text(context.strings.checkSpam, key: const Key('cloud-spam-help'), style: TextStyle(color: context.muted));
   Future<void> _forgotPassword() async {
     final email = await showDialog<String>(context: context,
         builder: (_) => _ResetRequestDialog(initial: _email.text.trim()));
@@ -343,12 +361,12 @@ class _CloudRobotsPageState extends State<CloudRobotsPage> {
     ));
   }
   void _showSignIn() => setState(() {
-      _signup = false; _awaitingEmail = false; _resetToken = null; _error = null; _notice = null;
+      _signup = false; _awaitingEmail = false; _unconfirmed = false; _resetToken = null; _error = null; _notice = null;
     _password.clear(); _confirmPassword.clear();
     if (_scroll.hasClients) _scroll.jumpTo(0);
   });
   void _createAccount() => setState(() {
-    _signup = true; _awaitingEmail = false; _error = null; _notice = null;
+    _signup = true; _awaitingEmail = false; _unconfirmed = false; _error = null; _notice = null;
     _password.clear(); _confirmPassword.clear();
     if (_scroll.hasClients) _scroll.jumpTo(0);
   });
@@ -420,13 +438,26 @@ class _CloudRobotsPageState extends State<CloudRobotsPage> {
           Text(_email.text.trim(), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 16),
           Text(context.strings.afterConfirm, style: TextStyle(color: context.muted)),
+          const SizedBox(height: 12),
+          _spamHelp(),
           const SizedBox(height: 28),
           FilledButton(key: const Key('cloud-email-confirmed'), onPressed: () {
             _showSignIn();
             setState(() => _notice = context.strings.signInToFinish);
           }, child: Text(context.strings.iConfirmed)),
+          OutlinedButton.icon(key: const Key('cloud-resend'), onPressed: _busy ? null : _resendConfirmation,
+            icon: const Icon(Icons.forward_to_inbox_outlined), label: Text(context.strings.resendConfirmation)),
           TextButton(onPressed: _createAccount, child: Text(context.strings.differentEmail)),
         ] else if (!session.signedIn) ...[
+          if (_unconfirmed && !_signup) Card(key: const Key('cloud-unconfirmed'), child: Padding(padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(context.strings.emailNotConfirmedHelp),
+              const SizedBox(height: 8),
+              _spamHelp(),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(key: const Key('cloud-resend'), onPressed: _busy ? null : _resendConfirmation,
+                icon: const Icon(Icons.forward_to_inbox_outlined), label: Text(context.strings.resendConfirmation)),
+            ]))),
           const SizedBox(height: 16),
           if (_signup) ...[
             Text(context.strings.step1Account, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
@@ -478,7 +509,14 @@ class _CloudRobotsPageState extends State<CloudRobotsPage> {
         ] else ...[
           const SizedBox(height: 16),
           Text(session.email ?? context.strings.signedIn, style: TextStyle(color: context.muted)),
-          if (_robots.isEmpty && !_busy) Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text(context.strings.noRobotsYet)),
+          if (_robots.isEmpty && !_busy) Card(key: const Key('cloud-getting-started'), child: Padding(padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(context.strings.noRobotsYet, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Text(context.strings.remoteNeeds),
+              const SizedBox(height: 8),
+              Text(context.strings.noRobotHint, style: TextStyle(color: context.muted)),
+            ]))),
           for (final robot in _robots) Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [Icon(robot.online ? Icons.cloud_done_outlined : Icons.cloud_off_outlined),
@@ -505,7 +543,7 @@ class _CloudRobotsPageState extends State<CloudRobotsPage> {
               FilledButton(onPressed: !_busy && robot.online && _usage?.exhausted != true ? () => _connect(robot) : null, child: Text(context.strings.connect)),
           ]))),
           const SizedBox(height: 16),
-          if (_adding) ...[
+          if (_adding || (_robots.isEmpty && !_busy)) ...[
             Text(context.strings.registerRobot, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
             Text(context.strings.step1Terminal),
@@ -535,7 +573,8 @@ class _CloudRobotsPageState extends State<CloudRobotsPage> {
               decoration: InputDecoration(labelText: context.strings.registrationCode, hintText: 'XXXX-XXXX')),
             const SizedBox(height: 16),
             FilledButton(key: const Key('cloud-register'), onPressed: _busy ? null : _claim, child: Text(context.strings.registerRobotShort)),
-            TextButton(onPressed: _busy ? null : () => setState(() { _adding = false; _code.clear(); }), child: Text(context.strings.cancel)),
+            if (_robots.isNotEmpty) TextButton(onPressed: _busy ? null : () => setState(() { _adding = false; _code.clear(); }),
+              child: Text(context.strings.cancel)),
           ] else OutlinedButton.icon(key: const Key('cloud-add'), onPressed: _busy ? null : () => setState(() => _adding = true),
             icon: const Icon(Icons.add), label: Text(context.strings.registerRobot)),
           TextButton(onPressed: _busy ? null : () => _run(() async {

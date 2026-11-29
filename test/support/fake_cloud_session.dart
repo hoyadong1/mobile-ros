@@ -10,14 +10,24 @@ class FakeCloudSession extends CloudSession {
   bool signedIn;
   @override
   Future<void> restore() async {}
+  /// Accounts whose sign-up email link was never opened: signing in fails like on the server.
+  final unconfirmed = <String>{};
+  final resent = <String>[];
   @override
-  Future<void> signIn(String email, String password) async { signedIn = true; this.email = email; }
+  Future<void> signIn(String email, String password) async {
+    if (unconfirmed.contains(email)) throw const CloudFailure('Check your email to verify your account, then sign in.');
+    signedIn = true; this.email = email;
+  }
+  @override
+  Future<void> resendConfirmation(String email) async { resent.add(email); }
+  /// Robots of the account; null keeps the default list.
+  List<CloudRobot>? ownRobots;
   @override
   Future<void> signUp(String email, String password) async {}
   @override
   Future<void> signOut() async { signedIn = false; }
   @override
-  Future<List<CloudRobot>> robots() async => [const CloudRobot('r-existing', 'Warehouse robot', false),
+  Future<List<CloudRobot>> robots() async => [...?ownRobots, if (ownRobots == null) const CloudRobot('r-existing', 'Warehouse robot', false),
     if (claimed) const CloudRobot('r-new', 'New robot', true), ...sharedWithMe];
   @override
   Future<void> claim(String code) async { claimed = true; claimedCode = code; }

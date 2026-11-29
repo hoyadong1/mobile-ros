@@ -249,7 +249,7 @@ class _FleetServerDashboardState extends State<FleetServerDashboard> {
     final battery = robot['battery'];
     return Card(key: Key('server-robot-${robot['id']}'), child: Padding(padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${robot['id']} · ${robot['status'] == 'stale' ? 'no recent data' : robot['status']}'
+        Text('${robot['id']} · ${robot['status'] == 'stale' ? context.strings.fleetNoRecentData : robot['status']}'
             '${robot['floor'] != null ? ' · ${robot['floor']}' : ''}',
           style: Theme.of(context).textTheme.titleMedium),
         Text(context.strings.batteryLine(battery is num ? '${(battery * 100).round()}%' : context.strings.unknown)),

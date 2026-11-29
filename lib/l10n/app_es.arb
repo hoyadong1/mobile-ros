@@ -1209,5 +1209,10 @@
   "confirmationResent": "Si {email} está pendiente de confirmar, te enviamos un enlace nuevo.",
   "emailNotConfirmedHelp": "Esta cuenta aún no está confirmada. Abre el enlace del correo que te enviamos o pide que lo enviemos de nuevo.",
   "remoteNeeds": "Necesitas: el ordenador Linux del robot con ROS 2, permisos sudo y conexión a internet. Ejecuta una vez en él el comando de abajo.",
-  "noRobotHint": "¿Aún sin robot? El mismo comando funciona en un PC con una simulación de ROS 2. Los robots en la misma Wi-Fi no necesitan cuenta: usa Conectar cerca."
+  "noRobotHint": "¿Aún sin robot? El mismo comando funciona en un PC con una simulación de ROS 2. Los robots en la misma Wi-Fi no necesitan cuenta: usa Conectar cerca.",
+  "placesOnOtherFloors": "{count} más en otras plantas",
+  "areaMapped": "{area} m² mapeados",
+  "paramNotType": "\"{value}\" no es un {type}.",
+  "plotStats": "mín {min} · máx {max} · media {avg}",
+  "fleetNoRecentData": "sin datos recientes"
 }

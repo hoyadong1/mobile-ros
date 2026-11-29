@@ -188,7 +188,7 @@ class PlotPageState extends State<PlotPage> {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(f.label, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: TextStyle(fontWeight: FontWeight.w700, color: off ? context.muted : context.ink)),
-          if (st != null) Text('min ${_fmt(st.min)} · max ${_fmt(st.max)} · avg ${_fmt(st.mean)}$unit',
+          if (st != null) Text('${context.strings.plotStats(_fmt(st.min), _fmt(st.max), _fmt(st.mean))}$unit',
             style: TextStyle(fontSize: 12, color: context.muted)),
         ])),
         Text(st == null ? '—' : '${_fmt(st.last)}$unit', key: Key('plot-value-${f.label}'),

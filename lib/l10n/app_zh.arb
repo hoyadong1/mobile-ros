@@ -1209,5 +1209,10 @@
   "confirmationResent": "如果 {email} 正在等待验证，新的链接已发出。",
   "emailNotConfirmedHelp": "此账号尚未验证邮箱。请打开我们发送的邮件中的链接，或重新发送。",
   "remoteNeeds": "需要：运行 ROS 2 的机器人 Linux 电脑、sudo 权限和互联网连接。在该电脑上运行一次下面的命令。",
-  "noRobotHint": "还没有机器人？在运行 ROS 2 仿真的电脑上也可以使用同一命令。同一 Wi-Fi 下的机器人无需账号：使用“连接附近”。"
+  "noRobotHint": "还没有机器人？在运行 ROS 2 仿真的电脑上也可以使用同一命令。同一 Wi-Fi 下的机器人无需账号：使用“连接附近”。",
+  "placesOnOtherFloors": "其他楼层还有 {count} 个",
+  "areaMapped": "已建图 {area} m²",
+  "paramNotType": "\"{value}\" 不是 {type}。",
+  "plotStats": "最小 {min} · 最大 {max} · 平均 {avg}",
+  "fleetNoRecentData": "没有最近数据"
 }

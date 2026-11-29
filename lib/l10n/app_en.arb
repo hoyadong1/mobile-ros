@@ -3067,5 +3067,47 @@
         "type": "String"
       }
     }
+  },
+  "placesOnOtherFloors": "{count} more on other floors",
+  "areaMapped": "{area} m² mapped",
+  "paramNotType": "\"{value}\" is not a {type}.",
+  "plotStats": "min {min} · max {max} · avg {avg}",
+  "fleetNoRecentData": "no recent data",
+  "@placesOnOtherFloors": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@areaMapped": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "@paramNotType": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "@plotStats": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      },
+      "avg": {
+        "type": "String"
+      }
+    }
   }
 }

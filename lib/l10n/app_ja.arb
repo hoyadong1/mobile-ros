@@ -1209,5 +1209,10 @@
   "confirmationResent": "{email} が確認待ちのアカウントなら、新しいリンクを送りました。",
   "emailNotConfirmedHelp": "このアカウントはまだメール確認が済んでいません。送信したメールのリンクを開くか、もう一度送ってください。",
   "remoteNeeds": "必要なもの: ROS 2 が動くロボットの Linux コンピューター、sudo 権限、インターネット接続。そのコンピューターで下のコマンドを一度実行してください。",
-  "noRobotHint": "ロボットがまだない場合: ROS 2 シミュレーションを動かす PC でも同じコマンドが使えます。同じ Wi-Fi のロボットはアカウント不要で「近くに接続」から使えます。"
+  "noRobotHint": "ロボットがまだない場合: ROS 2 シミュレーションを動かす PC でも同じコマンドが使えます。同じ Wi-Fi のロボットはアカウント不要で「近くに接続」から使えます。",
+  "placesOnOtherFloors": "ほかの階にあと {count} 件",
+  "areaMapped": "{area} m² 作成済み",
+  "paramNotType": "\"{value}\" は {type} ではありません。",
+  "plotStats": "最小 {min} · 最大 {max} · 平均 {avg}",
+  "fleetNoRecentData": "最近のデータなし"
 }

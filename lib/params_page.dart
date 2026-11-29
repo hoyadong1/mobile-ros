@@ -372,7 +372,7 @@ Future<ParamValue?> editParam(BuildContext context, ParamClient client, String n
     next = _parse(v, text);
     if (next == null) {
       if (context.mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('"$text" is not a ${v.typeName}.')));
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.strings.paramNotType(text, v.typeName))));
       }
       return null;
     }

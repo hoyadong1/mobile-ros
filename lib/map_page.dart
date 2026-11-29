@@ -555,7 +555,7 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
                   showFloors();
                 }),
             ]),
-            if (placeBook.elsewhere > 0) Text('${placeBook.elsewhere} more on other floors',
+            if (placeBook.elsewhere > 0) Text(context.strings.placesOnOtherFloors(placeBook.elsewhere),
               key: const Key('places-elsewhere'), style: TextStyle(color: context.muted)),
             const SizedBox(height: 4),
             Text(places.isEmpty
@@ -1127,7 +1127,7 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
             : setup.mapping ? context.strings.makingMap : context.strings.notMapping, style: title)),
       ]),
       const SizedBox(height: 2),
-      Text('${area.toStringAsFixed(area < 10 ? 1 : 0)} m² mapped${setup?.mapper == null ? '' : ' · ${setup!.mapper}'}',
+      Text('${context.strings.areaMapped(area.toStringAsFixed(area < 10 ? 1 : 0))}${setup?.mapper == null ? '' : ' · ${setup!.mapper}'}',
         key: const Key('map-area'), style: sub.copyWith(fontWeight: FontWeight.w600, color: context.ink)),
       const SizedBox(height: 4),
       Row(children: [

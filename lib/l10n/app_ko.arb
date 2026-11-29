@@ -1209,5 +1209,10 @@
   "confirmationResent": "{email} 계정이 인증을 기다리고 있다면 새 링크를 보냈어요.",
   "emailNotConfirmedHelp": "아직 이메일 인증이 안 된 계정이에요. 보내 드린 메일의 링크를 열거나, 메일을 다시 받으세요.",
   "remoteNeeds": "필요한 것: ROS 2가 돌아가는 로봇의 리눅스 컴퓨터, sudo 권한, 인터넷 연결. 그 컴퓨터에서 아래 명령을 한 번 실행하세요.",
-  "noRobotHint": "아직 로봇이 없나요? ROS 2 시뮬레이션을 돌리는 PC에서도 같은 명령이 돼요. 같은 Wi-Fi의 로봇은 계정 없이 '가까운 로봇 연결'로 바로 쓸 수 있어요."
+  "noRobotHint": "아직 로봇이 없나요? ROS 2 시뮬레이션을 돌리는 PC에서도 같은 명령이 돼요. 같은 Wi-Fi의 로봇은 계정 없이 '가까운 로봇 연결'로 바로 쓸 수 있어요.",
+  "placesOnOtherFloors": "다른 층에 {count}곳 더",
+  "areaMapped": "{area} m² 만듦",
+  "paramNotType": "\"{value}\"은(는) {type} 값이 아니에요.",
+  "plotStats": "최소 {min} · 최대 {max} · 평균 {avg}",
+  "fleetNoRecentData": "최근 데이터 없음"
 }

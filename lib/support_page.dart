@@ -159,7 +159,7 @@ class _SupportPageState extends State<SupportPage> {
     final details = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: context.ink)),
       if (o.remoteBenefitLabel != null) Text(o.remoteBenefitLabel!, style: TextStyle(fontSize: 12, color: context.muted)),
-      if (o.remoteRobots != null) Text('${o.remoteRobots} remote robot${o.remoteRobots == 1 ? '' : 's'} at a time', style: TextStyle(fontSize: 12, color: context.muted)),
+      if (o.remoteRobots != null) Text(context.strings.remoteRobotsAtATime(o.remoteRobots!), style: TextStyle(fontSize: 12, color: context.muted)),
     ]);
     final button = FilledButton(onPressed: busy != null ? null : () => _buy(o),
       child: loading ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))

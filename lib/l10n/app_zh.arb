@@ -1201,5 +1201,7 @@
   "collisionHelpStop": "机器人的碰撞监测让它停了下来:“{zone}”区域内有东西。请移开障碍物,或向远离它的方向行驶。",
   "collisionHelpSlow": "碰撞监测正在让机器人减速:“{zone}”区域附近有东西。",
   "collisionHelpApproach": "碰撞监测正在限速,以便机器人能在“{zone}”区域的障碍物前及时停下。",
-  "collisionHelpLimit": "碰撞监测因“{zone}”限制了机器人的速度。"
+  "collisionHelpLimit": "碰撞监测因“{zone}”限制了机器人的速度。",
+  "fitMap": "显示整张地图",
+  "goalDistanceAway": "距离 {distance}"
 }

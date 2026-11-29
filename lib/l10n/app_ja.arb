@@ -1201,5 +1201,7 @@
   "collisionHelpStop": "ロボットの衝突監視が停止させました。「{zone}」エリア内に何かあります。障害物をどかすか、離れる方向に動かしてください。",
   "collisionHelpSlow": "衝突監視がロボットを減速させています。「{zone}」エリアの近くに何かあります。",
   "collisionHelpApproach": "衝突監視が「{zone}」エリアの障害物の手前で止まれるよう速度を制限しています。",
-  "collisionHelpLimit": "衝突監視が「{zone}」のためロボットの速度を制限しています。"
+  "collisionHelpLimit": "衝突監視が「{zone}」のためロボットの速度を制限しています。",
+  "fitMap": "地図全体を表示",
+  "goalDistanceAway": "{distance} 先"
 }

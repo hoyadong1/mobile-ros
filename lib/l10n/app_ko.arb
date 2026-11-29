@@ -1201,5 +1201,7 @@
   "collisionHelpStop": "로봇의 충돌 감시가 멈추게 했어요. \"{zone}\" 구역 안에 무언가 있어요. 장애물을 치우거나 반대로 움직여 보세요.",
   "collisionHelpSlow": "충돌 감시가 로봇을 감속시키고 있어요. \"{zone}\" 구역 가까이에 무언가 있어요.",
   "collisionHelpApproach": "충돌 감시가 \"{zone}\" 구역의 장애물 앞에서 제때 멈출 수 있게 속도를 제한하고 있어요.",
-  "collisionHelpLimit": "충돌 감시가 \"{zone}\" 때문에 로봇의 속도를 제한하고 있어요."
+  "collisionHelpLimit": "충돌 감시가 \"{zone}\" 때문에 로봇의 속도를 제한하고 있어요.",
+  "fitMap": "지도 전체 보기",
+  "goalDistanceAway": "{distance} 떨어짐"
 }

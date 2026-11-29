@@ -3045,5 +3045,14 @@
         "type": "String"
       }
     }
+  },
+  "fitMap": "Fit map",
+  "goalDistanceAway": "{distance} away",
+  "@goalDistanceAway": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
   }
 }

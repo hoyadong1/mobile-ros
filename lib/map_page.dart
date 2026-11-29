@@ -1632,7 +1632,7 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
   ]));
 
   Widget _viewButtons() => Column(mainAxisSize: MainAxisSize.min, children: [
-    _roundButton(Icons.fit_screen_outlined, 'Fit map', fitToMap, const Key('map-fit')),
+    _roundButton(Icons.fit_screen_outlined, context.strings.fitMap, fitToMap, const Key('map-fit')),
     const SizedBox(height: 8),
     _roundButton(Icons.near_me_outlined, context.strings.centerOnRobot, robotPose == null ? null : centerOnRobot,
       const Key('map-center')),
@@ -1688,7 +1688,7 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(context.strings.selectedDestination, style: title),
-                if (robot != null) Text('${_meters(robot.distanceTo(g!))} away', style: sub),
+                if (robot != null) Text(context.strings.goalDistanceAway(_meters(robot.distanceTo(g!))), style: sub),
               ])),
               IconButton(key: const Key('goal-clear'), tooltip: context.strings.clearDestination,
                 onPressed: () => setState(() { goal = null; navState = NavState.idle; }),

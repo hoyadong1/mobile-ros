@@ -61,6 +61,9 @@ class RobotTools {
   final NavigationController? nav;
   /// Finds a thing named in words in a picture (the online assistant's Gemini Robotics-ER); null: none.
   Future<({double x, double y})?> Function(List<int> image, String mime, String query)? pointer;
+  /// Asks the person on screen before the robot drives to something the model found (the Gemini terms
+  /// for robotics models expect human supervision). Null: nobody to ask, so go_to_seen does not move.
+  Future<bool> Function(String what, double x, double y)? confirm;
   ({String depth, String info})? _depth;
 
   final RosClient ros;
@@ -129,6 +132,8 @@ class RobotTools {
       });
     }
     final g = found.goal;
+    final ask = confirm;
+    if (ask == null || !await ask(what, g.x, g.y)) return SkillResult.failed('Not going to $what: the person did not confirm.');
     final status = await navigation.goTo(g);
     return status == NavStatus.succeeded
         ? SkillResult(true, 'Went to $what (stopped short of it at ${g.x.toStringAsFixed(2)}, ${g.y.toStringAsFixed(2)}).',

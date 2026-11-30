@@ -50,6 +50,7 @@ void main() {
         cameraTopic: '/intel_realsense_r200_depth/image_raw'), RosVersion.ros2);
     final agent = RobotAgent.forSession(session, _Plan());
     agent.tools!.pointer = CloudBackend(endpoint: Uri.parse(proxy), token: token).point;
+    agent.tools!.confirm = (what, x, y) async => true; // the person says yes
     await agent.tools!.refresh(force: true);
     final offered = agent.manifest().skill('go_to_seen') != null;
     print('go_to_seen offered: $offered');

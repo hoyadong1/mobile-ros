@@ -1286,5 +1286,6 @@
   "agSeenNotFound": "No encontré {what} en la imagen.",
   "agSeenNoDepth": "Encontré {what}, pero no sé a qué distancia está.",
   "agSeenNotOnMap": "Encontré {what}, pero aún no sé dónde está la cámara en el mapa.",
-  "agSeenNotThere": "Encontré {what}, pero no llegué."
+  "agSeenNotThere": "Encontré {what}, pero no llegué.",
+  "agSeenNotConfirmed": "No voy a {what}: no se confirmó."
 }

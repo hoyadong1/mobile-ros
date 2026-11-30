@@ -125,6 +125,17 @@ class AgentPageState extends State<AgentPage> {
           : (RobotAgent.forSession(widget.session, backend, log: widget.log)..addListener(_onLog));
       // The online assistant's proxy can also find things in a picture (Gemini Robotics-ER): go_to_seen.
       agent?.tools?.pointer = s.cloudConfigured ? CloudBackend(endpoint: Uri.parse(s.proxyUrl), token: s.token).point : null;
+      agent?.tools?.confirm = (what, x, y) async {
+        if (!mounted) return false;
+        final strings = context.strings;
+        return await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+          title: Text(strings.seenGoTitle),
+          content: Text('$what\n${strings.seenGoBody(x.toStringAsFixed(2), y.toStringAsFixed(2))}'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(strings.cancel)),
+            FilledButton(key: const Key('seen-go'), onPressed: () => Navigator.pop(c, true), child: Text(strings.go)),
+          ])) == true;
+      };
     });
     _learnAbilities();
   }

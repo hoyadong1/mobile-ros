@@ -3294,5 +3294,13 @@
         "type": "String"
       }
     }
+  },
+  "agSeenNotConfirmed": "Not going to {what}: the person did not confirm.",
+  "@agSeenNotConfirmed": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
   }
 }

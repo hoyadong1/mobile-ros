@@ -1286,5 +1286,6 @@
   "agSeenNotFound": "在照片中没有找到 {what}。",
   "agSeenNoDepth": "找到了 {what}，但无法判断距离。",
   "agSeenNotOnMap": "找到了 {what}，但还不知道相机在地图上的位置。",
-  "agSeenNotThere": "找到了 {what}，但没能到达。"
+  "agSeenNotThere": "找到了 {what}，但没能到达。",
+  "agSeenNotConfirmed": "不前往 {what}：未获确认。"
 }

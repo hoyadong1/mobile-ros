@@ -1286,5 +1286,6 @@
   "agSeenNotFound": "写真の中に {what} が見つかりませんでした。",
   "agSeenNoDepth": "{what} は見つかりましたが、距離がわかりません。",
   "agSeenNotOnMap": "{what} は見つかりましたが、カメラが地図上のどこにあるかまだわかりません。",
-  "agSeenNotThere": "{what} は見つかりましたが、そこまで行けませんでした。"
+  "agSeenNotThere": "{what} は見つかりましたが、そこまで行けませんでした。",
+  "agSeenNotConfirmed": "{what} へは行きません：確認されませんでした。"
 }

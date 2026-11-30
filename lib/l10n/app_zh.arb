@@ -1263,5 +1263,6 @@
   "agPhraseShort": "短语至少需要两个字。",
   "agPhraseNumber": "数字不能作为短语。",
   "agPhraseMoving": "“{word}”是表示移动的词，不能表示别的意思。",
-  "agPhraseSame": "短语和它的意思相同。"
+  "agPhraseSame": "短语和它的意思相同。",
+  "agNoFreeRobot": "没有空闲的机器人能去那里。"
 }

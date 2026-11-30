@@ -1263,5 +1263,6 @@
   "agPhraseShort": "Una expresión necesita al menos dos letras.",
   "agPhraseNumber": "Un número no puede ser una expresión.",
   "agPhraseMoving": "\"{word}\" es una palabra de movimiento; no puede significar otra cosa.",
-  "agPhraseSame": "La expresión y su significado son iguales."
+  "agPhraseSame": "La expresión y su significado son iguales.",
+  "agNoFreeRobot": "No hay ningún robot libre que pueda ir allí."
 }

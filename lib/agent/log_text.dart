@@ -64,6 +64,7 @@ final _patterns = <(RegExp, String Function(RegExpMatch, AppLocalizations))>[
   (RegExp(r'^Run routine "(.+)"$'), (m, s) => s.logRunRoutine(m[1]!)),
   (RegExp(r'^Routine "(.+)": (\d+) steps\.$'), (m, s) => s.logRoutineSteps(m[1]!, int.parse(m[2]!))),
   // The assistant's own fixed sentences (errors, results of its tools).
+  (RegExp(r'^No free robot can go there\.$'), (m, s) => s.agNoFreeRobot),
   (RegExp(r'^Interrupted by stop\.$'), (m, s) => s.agInterrupted),
   (RegExp(r'^This assistant has closed\.$'), (m, s) => s.agClosed),
   (RegExp(r'^The fleet is still working\.$'), (m, s) => s.agFleetBusy),

@@ -2,7 +2,9 @@ import '../robot_session.dart';
 import '../routines.dart';
 import 'agent.dart';
 import 'local/fleet_local_backend.dart';
+import '../map_geometry.dart';
 import 'manifest.dart';
+import 'nearest_robot.dart';
 import 'skill.dart';
 import 'validator.dart';
 
@@ -147,7 +149,12 @@ class FleetAgent {
     for (final call in calls) {
       final fleetCheck = validateCall(call, tools);
       if (!fleetCheck.ok) return [(call, SkillResult.failed(fleetCheck.rejection!))];
-      final robot = fleetCheck.call!.args['robot'] as String;
+      var robot = fleetCheck.call!.args['robot'] as String;
+      if (robot == nearestRobotValue) {
+        final chosen = await _nearest(fleetCheck.call!, excluding: {for (final p in prepared) p.$1});
+        if (chosen == null) return [(call, SkillResult.failed('No free robot can go there.'))];
+        robot = chosen;
+      }
       final args = Map<String, Object?>.from(fleetCheck.call!.args)..remove('robot');
       final localCall = SkillCall(call.name, args, call.id);
       final localCheck = validateCall(localCall, _agents[robot]!.manifest());
@@ -172,7 +179,9 @@ class FleetAgent {
     if (record) {
       for (var i = 0; i < calls.length; i++) {
         if (output[i]!.ok && !_notSaved.contains(calls[i].name)) {
-          _ranNow.add(SkillCall(calls[i].name, {'robot': prepared[i].$1, ...prepared[i].$2.args}));
+          // "nearest" stays "nearest" in a routine: run again, it picks again.
+          final asked = calls[i].args['robot'] == nearestRobotValue ? nearestRobotValue : prepared[i].$1;
+          _ranNow.add(SkillCall(calls[i].name, {...prepared[i].$2.args, 'robot': asked}));
         }
       }
     }
@@ -219,6 +228,43 @@ class FleetAgent {
 
   /// Runs a saved fleet routine without a model (from the screen): [Routine.repeat] rounds with
   /// [Routine.pauseSeconds] between them; a stop ends it at once, a failed step ends the run.
+  /// The free robot (not on a trip, nor already given one in this batch) nearest the target of [call]
+  /// (`go_to_place` or `navigate_to`), each robot placed by its localization's last pose.
+  Future<String?> _nearest(SkillCall call, {Set<String> excluding = const {}}) async {
+    final candidates = <TripCandidate>[];
+    for (final session in sessions) {
+      final name = session.name;
+      if (excluding.contains(name) || session.nav.isActive) continue;
+      final skill = _agents[name]!.manifest().skill(call.name);
+      if (skill == null) continue;
+      Pose2D? target;
+      if (call.name == 'go_to_place') {
+        final place = session.places.usable.where((p) => p.name == call.args['name']).firstOrNull;
+        if (place != null) target = Pose2D(place.x, place.y, place.yaw);
+      } else {
+        final x = call.args['x'], y = call.args['y'];
+        if (x is num && y is num) target = Pose2D(x.toDouble(), y.toDouble(), 0);
+      }
+      if (target == null) continue;
+      candidates.add((robot: name, at: await _mapPose(session), target: target));
+    }
+    return nearestRobot(candidates);
+  }
+
+  /// Where [session]'s robot is on the map: AMCL's last pose (it arrives at once on subscribing), or null.
+  static Future<Pose2D?> _mapPose(RobotSession session) async {
+    final topic = (await session.support()).localizationPose;
+    if (topic == null) return null;
+    try {
+      final msg = await session.ros.subscribe(topic).first.timeout(const Duration(seconds: 2));
+      final p = (msg['pose'] as Map)['pose'] as Map;
+      return Pose2D((p['position']['x'] as num).toDouble(), (p['position']['y'] as num).toDouble(),
+          yawOf(p['orientation'] as Map));
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<AgentRun> runRoutine(Routine routine) async {
     final text = 'Run fleet routine "${routine.name}"';
     if (busy) return AgentRun(instruction: text, error: 'The fleet is still working.');

@@ -4,6 +4,7 @@ import '../controllers/navigation_controller.dart';
 import '../places.dart';
 import '../robot_profile.dart';
 import 'robot_tools.dart' show RobotAbilities;
+import 'nearest_robot.dart';
 import 'skill.dart';
 
 /// Hard limits the validator enforces on every agent command, whatever the model asks for.
@@ -42,9 +43,12 @@ class AgentManifest {
     }
     final skills = <Skill>[
       for (final entry in bySkill.entries)
-        Skill(entry.key, '${entry.value.first.$2.description} Specify which robot acts.', params: [
+        Skill(entry.key, '${entry.value.first.$2.description} Specify which robot acts.'
+            '${tripSkills.contains(entry.key) && entry.value.length > 1 ? ' Use "$nearestRobotValue" when the person '
+              'wants whichever free robot is closest (the app picks it).' : ''}', params: [
           SkillParam('robot', ParamType.string, 'Robot to perform this action.',
-            values: [for (final item in entry.value) item.$1]),
+            values: [for (final item in entry.value) item.$1,
+              if (tripSkills.contains(entry.key) && entry.value.length > 1) nearestRobotValue]),
           for (final param in entry.value.first.$2.params)
             if (param.values == null) param else SkillParam(param.name, param.type, param.description,
               required: param.required, min: param.min, max: param.max, unit: param.unit,

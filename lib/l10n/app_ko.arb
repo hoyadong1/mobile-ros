@@ -1263,5 +1263,6 @@
   "agPhraseShort": "표현은 두 글자 이상이어야 해요.",
   "agPhraseNumber": "숫자는 표현으로 쓸 수 없어요.",
   "agPhraseMoving": "\"{word}\"는 이동에 쓰는 말이라 다른 뜻으로 바꿀 수 없어요.",
-  "agPhraseSame": "표현과 뜻이 같아요."
+  "agPhraseSame": "표현과 뜻이 같아요.",
+  "agNoFreeRobot": "그곳에 보낼 수 있는 쉬는 로봇이 없어요."
 }

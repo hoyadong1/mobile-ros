@@ -1263,5 +1263,6 @@
   "agPhraseShort": "言い回しは 2 文字以上にしてください。",
   "agPhraseNumber": "数字は言い回しにできません。",
   "agPhraseMoving": "「{word}」は移動の言葉なので、別の意味にはできません。",
-  "agPhraseSame": "言い回しと意味が同じです。"
+  "agPhraseSame": "言い回しと意味が同じです。",
+  "agNoFreeRobot": "そこへ行ける空いているロボットがいません。"
 }

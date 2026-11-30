@@ -1281,5 +1281,10 @@
   "seenNoDepth": "No hay profundidad ahí: demasiado cerca, lejos o vacío. Toca otra cosa.",
   "seenNotOnMap": "Aún no se sabe dónde está la cámara en el mapa (localización).",
   "seenGoTitle": "¿Ir allí?",
-  "seenGoBody": "El robot se detiene justo antes, en x {x} m, y {y} m del mapa."
+  "seenGoBody": "El robot se detiene justo antes, en x {x} m, y {y} m del mapa.",
+  "agSeenWent": "Fui hasta {what} (me detuve antes, en {x}, {y}).",
+  "agSeenNotFound": "No encontré {what} en la imagen.",
+  "agSeenNoDepth": "Encontré {what}, pero no sé a qué distancia está.",
+  "agSeenNotOnMap": "Encontré {what}, pero aún no sé dónde está la cámara en el mapa.",
+  "agSeenNotThere": "Encontré {what}, pero no llegué."
 }

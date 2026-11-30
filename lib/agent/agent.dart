@@ -521,6 +521,7 @@ class RobotAgent extends ChangeNotifier {
             await _runLearned(name, checked.args, m, source: source, generation: generation),
         'check_robot' => await _tool((t) => t.checkRobot()),
         'find_position' => await _tool((t) => t.findPosition()),
+        'go_to_seen' => await _tool((t) => t.goToSeen('${checked.args['what']}')),
         'save_place' => await _tool((t) => t.savePlace('${checked.args['name']}')),
         'save_map' => await _tool((t) => t.saveMap(checked.args['name'] as String?)),
         _ => await _executor.execute(checked, m),

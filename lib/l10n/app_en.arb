@@ -3248,5 +3248,51 @@
         "type": "String"
       }
     }
+  },
+  "agSeenWent": "Went to {what} (stopped short of it at {x}, {y}).",
+  "@agSeenWent": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
+  },
+  "agSeenNotFound": "Could not find {what} in the picture.",
+  "@agSeenNotFound": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "agSeenNoDepth": "Found {what} but could not tell how far it is.",
+  "@agSeenNoDepth": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "agSeenNotOnMap": "Found {what} but the camera is not placed on the map yet.",
+  "@agSeenNotOnMap": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "agSeenNotThere": "Found {what} but did not get there.",
+  "@agSeenNotThere": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
   }
 }

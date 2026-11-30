@@ -131,6 +131,11 @@ class AgentManifest {
           'Check the robot\'s health: battery level, and recent warnings or errors from its programs. Use it '
           'for "how much battery is left", "is anything wrong", "any errors". Not for what it is doing now '
           '(that is get_status).'),
+      if (abilities != null && abilities.goToSeen) const Skill('go_to_seen',
+          'Drive to something the camera can see, named in words ("the red box", "the chair by the door"): the app '
+          'finds it in a picture, works out where it is with the depth camera, and stops just short of it. Use it '
+          'when the person points at something in view rather than a saved place or coordinates. Waits until arrival.',
+          params: [SkillParam('what', ParamType.string, 'What to go to, as the person said it, in English.')]),
       if (abilities != null && abilities.localize) const Skill('find_position',
           'Work out where the robot is on the map by matching its laser scan to the map, and set it. The robot '
           'does not move. Use it when the robot seems lost, after it was carried, or when asked to relocalize.'),

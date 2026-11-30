@@ -88,5 +88,16 @@ class FromResponse(unittest.TestCase):
         self.assertEqual(stop({"promptFeedback": {"blockReason": "SAFETY"}}), "refusal")
 
 
+
+class ParsePointsTest(unittest.TestCase):
+    def test_parse_points(self):
+        from gemini_provider import parse_points
+        self.assertEqual(parse_points('[{"point": [500, 250], "label": "box"}]'), [{"x": 0.25, "y": 0.5, "label": "box"}])
+        fenced = "```json" + chr(10) + '[{"point": [100, 900], "label": "door"}]' + chr(10) + "```"
+        self.assertEqual(parse_points(fenced)[0]["x"], 0.9)
+        self.assertEqual(parse_points("[]"), [])
+        self.assertEqual(parse_points("I cannot see it."), [])
+        self.assertEqual(parse_points('[{"point": [2000, 5], "label": "off"}]'), [])
+
 if __name__ == "__main__":
     unittest.main()

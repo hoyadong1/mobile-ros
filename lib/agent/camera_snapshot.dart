@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -34,9 +35,16 @@ Future<CameraSnapshot> takeSnapshot(RosClient ros, String topic,
   return CameraSnapshot(png, 'image/png', width: frame.width, height: frame.height);
 }
 
+/// The longest side of a picture made from a raw frame. A full-size raw frame as PNG is megabytes (1920x1080
+/// was over the online assistant proxy's 8 MB limit); a model needs far less to see what is there, and
+/// points come back as fractions of the picture, so they do not depend on its size.
+const snapshotMaxSide = 1024;
+
 Future<Uint8List> _png(RgbaFrame frame) {
   final done = Completer<Uint8List>();
-  ui.decodeImageFromPixels(frame.pixels, frame.width, frame.height, ui.PixelFormat.rgba8888, (image) async {
+  final scale = math.min(1.0, snapshotMaxSide / math.max(frame.width, frame.height));
+  ui.decodeImageFromPixels(frame.pixels, frame.width, frame.height, ui.PixelFormat.rgba8888,
+      targetWidth: (frame.width * scale).round(), targetHeight: (frame.height * scale).round(), (image) async {
     try {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       if (data == null) throw const FormatException('Could not encode the camera frame');

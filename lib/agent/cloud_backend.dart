@@ -31,6 +31,30 @@ class CloudBackend extends AgentBackend {
   List<Map<String, Object?>> _tools = const [];
   final List<Map<String, Object?>> _messages = [];
 
+  /// Where [query] is in [image] (Gemini Robotics-ER through the proxy's /v1/point): the first point found,
+  /// from 0 to 1 across and down the picture, or null when it is not there.
+  Future<({double x, double y})?> point(List<int> image, String mime, String query) async {
+    final response = await _http
+        .post(endpoint.replace(path: '/v1/point'),
+            headers: {'content-type': 'application/json', if (token.isNotEmpty) 'x-proxy-token': token},
+            body: jsonEncode({'image': base64Encode(image), 'mime': mime, 'query': query}))
+        .timeout(timeout);
+    Object? body;
+    try {
+      body = jsonDecode(response.body);
+    } on FormatException {
+      throw StateError('Proxy answered HTTP ${response.statusCode} without JSON (${response.body.length} bytes).');
+    }
+    if (response.statusCode != 200 || body is! Map) {
+      throw StateError(body is Map && body['error'] is String ? body['error'] as String : 'Proxy answered HTTP ${response.statusCode}.');
+    }
+    final points = body['points'];
+    if (points is! List || points.isEmpty || points.first is! Map) return null;
+    final p = points.first as Map;
+    final x = p['x'], y = p['y'];
+    return x is num && y is num ? (x: x.toDouble(), y: y.toDouble()) : null;
+  }
+
   @override
   Future<AgentPlan> plan(AgentRequest request) {
     _system = systemPrompt(request.manifest);

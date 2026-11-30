@@ -1281,5 +1281,10 @@
   "seenNoDepth": "そこは深度がわかりません（近すぎる・遠すぎる・何もない）。別の場所をタップしてください。",
   "seenNotOnMap": "カメラが地図上のどこにあるかまだわかりません（自己位置推定）。",
   "seenGoTitle": "そこへ行きますか？",
-  "seenGoBody": "ロボットはその手前、地図の x {x} m、y {y} m で止まります。"
+  "seenGoBody": "ロボットはその手前、地図の x {x} m、y {y} m で止まります。",
+  "agSeenWent": "{what} の手前まで行きました（地図 {x}, {y} で停止）。",
+  "agSeenNotFound": "写真の中に {what} が見つかりませんでした。",
+  "agSeenNoDepth": "{what} は見つかりましたが、距離がわかりません。",
+  "agSeenNotOnMap": "{what} は見つかりましたが、カメラが地図上のどこにあるかまだわかりません。",
+  "agSeenNotThere": "{what} は見つかりましたが、そこまで行けませんでした。"
 }

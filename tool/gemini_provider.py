@@ -125,6 +125,32 @@ def from_response(data):
     return {"stop_reason": stop, "content": content}
 
 
+def parse_points(text):
+    """Robotics-ER's answer ([{"point": [y, x], "label": ...}], maybe in a ```json block) as
+    [{"x", "y", "label"}] with x and y from 0 to 1. Anything else gives []."""
+    t = text.strip()
+    if t.startswith("```"):
+        t = t.strip("`")
+        t = t[t.find(chr(10)) + 1:] if chr(10) in t else t
+        t = t.rsplit("```", 1)[0]
+    try:
+        items = json.loads(t.strip() or "[]")
+    except ValueError:
+        start, end = t.find("["), t.rfind("]")
+        try:
+            items = json.loads(t[start:end + 1]) if start >= 0 and end > start else []
+        except ValueError:
+            return []
+    out = []
+    for item in items if isinstance(items, list) else []:
+        point = item.get("point") if isinstance(item, dict) else None
+        if isinstance(point, list) and len(point) == 2 and all(isinstance(v, (int, float)) for v in point):
+            y, x = point
+            if 0 <= x <= 1000 and 0 <= y <= 1000:
+                out.append({"x": x / 1000, "y": y / 1000, "label": str(item.get("label") or "")})
+    return out
+
+
 class GeminiProvider:
     def _call(self, payload):
         request = urllib.request.Request(
@@ -154,6 +180,31 @@ class GeminiProvider:
         self.model = model
         self.timeout = timeout
         self.attempts = attempts
+
+    # Gemini Robotics-ER: points at things in a picture ("Point to the red box"), in [y, x] from 0 to 1000.
+    point_model = "gemini-robotics-er-2-preview"
+
+    def point(self, body):
+        """{"image": base64, "mime": "image/jpeg", "query": "the red box"} -> {"points": [{"x", "y", "label"}]}
+        with x and y from 0 to 1 (left/top). An empty list when the thing is not in the picture."""
+        image, query = body.get("image"), str(body.get("query") or "").strip()
+        if not isinstance(image, str) or not image or not query or len(query) > 200:
+            raise ValueError("point needs an image and a short query")
+        prompt = (f"Point to {query}. Answer only with JSON in this format: "
+                  '[{"point": [y, x], "label": "<what it is>"}], points normalized to 0-1000. '
+                  "If it is not in the picture, answer [].")
+        payload = json.dumps({"contents": [{"role": "user", "parts": [
+            {"inline_data": {"mime_type": body.get("mime") or "image/jpeg", "data": image}}, {"text": prompt}]}],
+            "generationConfig": {"temperature": 0.2}}).encode()
+        model, self.model = self.model, self.point_model
+        try:
+            data = self._call(payload)
+        finally:
+            self.model = model
+        parts = (((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
+        text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+        log.info("%s point %r -> %s", self.point_model, query, text[:120].replace(chr(10), " "))
+        return {"points": parse_points(text), "model": data.get("modelVersion", self.point_model)}
 
     def plan(self, body):
         payload = json.dumps(to_request(body)).encode()

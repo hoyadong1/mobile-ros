@@ -64,6 +64,11 @@ final _patterns = <(RegExp, String Function(RegExpMatch, AppLocalizations))>[
   (RegExp(r'^Run routine "(.+)"$'), (m, s) => s.logRunRoutine(m[1]!)),
   (RegExp(r'^Routine "(.+)": (\d+) steps\.$'), (m, s) => s.logRoutineSteps(m[1]!, int.parse(m[2]!))),
   // The assistant's own fixed sentences (errors, results of its tools).
+  (RegExp(r'^Went to (.+) \(stopped short of it at ([-\d.]+), ([-\d.]+)\)\.$'), (m, s) => s.agSeenWent(m[1]!, m[2]!, m[3]!)),
+  (RegExp(r'^Could not find (.+) in the picture\.$'), (m, s) => s.agSeenNotFound(m[1]!)),
+  (RegExp(r'^Found (.+) but could not tell how far it is\.$'), (m, s) => s.agSeenNoDepth(m[1]!)),
+  (RegExp(r'^Found (.+) but the camera is not placed on the map yet\.$'), (m, s) => s.agSeenNotOnMap(m[1]!)),
+  (RegExp(r'^Found (.+) but did not get there \((\w+)\)\.$'), (m, s) => s.agSeenNotThere(m[1]!)),
   (RegExp(r'^No free robot can go there\.$'), (m, s) => s.agNoFreeRobot),
   (RegExp(r'^Interrupted by stop\.$'), (m, s) => s.agInterrupted),
   (RegExp(r'^This assistant has closed\.$'), (m, s) => s.agClosed),

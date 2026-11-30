@@ -123,6 +123,8 @@ class AgentPageState extends State<AgentPage> {
       agent = backend == null
           ? null
           : (RobotAgent.forSession(widget.session, backend, log: widget.log)..addListener(_onLog));
+      // The online assistant's proxy can also find things in a picture (Gemini Robotics-ER): go_to_seen.
+      agent?.tools?.pointer = s.cloudConfigured ? CloudBackend(endpoint: Uri.parse(s.proxyUrl), token: s.token).point : null;
     });
     _learnAbilities();
   }

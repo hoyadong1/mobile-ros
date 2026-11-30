@@ -11,6 +11,10 @@ import '../navigation_goal.dart';
 import '../places.dart';
 import '../relocalize.dart';
 import '../robot_capabilities.dart';
+import '../controllers/navigation_controller.dart';
+import '../robot_profile.dart' show CameraSource;
+import '../seen_goal.dart';
+import 'camera_snapshot.dart';
 import '../robot_log.dart';
 import '../robot_session.dart';
 import '../ros_client.dart';
@@ -24,8 +28,11 @@ import 'skill.dart';
 
 /// Which of these this robot supports right now.
 class RobotAbilities {
-  const RobotAbilities({this.localize = false, this.savePlace = false, this.saveMap = false, this.battery});
+  const RobotAbilities({this.localize = false, this.savePlace = false, this.saveMap = false, this.battery,
+      this.goToSeen = false});
   final bool localize, savePlace, saveMap;
+  /// Can drive to something named in words that the camera sees (depth camera, map, a pointing model).
+  final bool goToSeen;
   final String? battery;
   static const none = RobotAbilities();
 }
@@ -42,10 +49,19 @@ Future<Map<String, dynamic>?> readOnce(RosClient ros, String topic, {String? typ
 
 class RobotTools {
   RobotTools({required this.ros, required this.connection, required this.capabilities, this.log, this.places,
-    this.namespace = '', this.mapFolder});
+    this.namespace = '', this.mapFolder, this.cameraTopic, this.nav});
 
   factory RobotTools.forSession(RobotSession s) => RobotTools(ros: s.ros, connection: s.connection,
-      capabilities: s.capabilities, log: s.robotLog, places: s.places, namespace: s.namespace);
+      capabilities: s.capabilities, log: s.robotLog, places: s.places, namespace: s.namespace,
+      cameraTopic: () => s.drive.profile?.cameraSource == CameraSource.rosImage ? s.drive.profile?.cameraTopic : null,
+      nav: s.nav);
+
+  /// The picture's camera topic now (from the robot profile), and the navigation to drive with.
+  final String? Function()? cameraTopic;
+  final NavigationController? nav;
+  /// Finds a thing named in words in a picture (the online assistant's Gemini Robotics-ER); null: none.
+  Future<({double x, double y})?> Function(List<int> image, String mime, String query)? pointer;
+  ({String depth, String info})? _depth;
 
   final RosClient ros;
   final RosConnection connection;
@@ -76,15 +92,48 @@ class RobotTools {
       final mapperRunning = caps.nodes.any((n) => RegExp(r'(slam|cartographer|gmapping|hector|rtabmap)').hasMatch(n));
       _mapping = mapperRunning ? await detectMapping(connection, caps.nodes, namespace: namespace) : null;
       final amcl = caps.nodes.any((n) => n.endsWith('/amcl'));
+      final camera = cameraTopic?.call();
+      _depth = camera == null ? null : depthTopicsFor(camera, caps);
       abilities = RobotAbilities(
         battery: battery,
         localize: _map != null && _scan != null && amcl,
         savePlace: _map != null && places != null,
         saveMap: _mapping?.mapping == true && _map != null,
+        goToSeen: pointer != null && _depth != null && _map != null && nav?.configured == true,
       );
     } catch (_) {
       abilities = RobotAbilities(savePlace: places != null && _map != null);
     }
+  }
+
+  // ---- go_to_seen ------------------------------------------------------------------------
+
+  /// Looks with the camera, has the pointing model find [what] in the picture, and drives to just short of
+  /// it (the depth at that point, placed on the map).
+  Future<SkillResult> goToSeen(String what) async {
+    final camera = cameraTopic?.call(), depth = _depth, point = pointer, navigation = nav;
+    if (camera == null || depth == null || point == null || navigation == null) {
+      return const SkillResult.failed('Going to something seen needs the depth camera, a map and the online assistant.');
+    }
+    final shot = await takeSnapshot(ros, camera);
+    final at = await point(shot.bytes, shot.mimeType, what);
+    if (at == null) return SkillResult.failed('Could not find $what in the picture.');
+    SeenGoalProblem? problem;
+    final found = await SeenGoalFinder(ros, depthTopic: depth.depth, infoTopic: depth.info)
+        .goalAt(at.x, at.y, why: (p) => problem = p);
+    if (found == null) {
+      return SkillResult.failed(switch (problem) {
+        SeenGoalProblem.noDepthThere => 'Found $what but could not tell how far it is.',
+        SeenGoalProblem.notOnMap => 'Found $what but the camera is not placed on the map yet.',
+        _ => 'The depth camera did not answer.',
+      });
+    }
+    final g = found.goal;
+    final status = await navigation.goTo(g);
+    return status == NavStatus.succeeded
+        ? SkillResult(true, 'Went to $what (stopped short of it at ${g.x.toStringAsFixed(2)}, ${g.y.toStringAsFixed(2)}).',
+            {'seen': [found.seen.x, found.seen.y], 'goal': [g.x, g.y]}, shot.bytes, shot.mimeType)
+        : SkillResult.failed('Found $what but did not get there (${status.name}).');
   }
 
   // ---- check_robot ------------------------------------------------------------------------

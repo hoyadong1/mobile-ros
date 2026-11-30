@@ -19,6 +19,7 @@ Bind to 127.0.0.1 (--host) when only a browser on this PC uses it. Anyone who ca
 knows the token spends your API credit, so keep it on a trusted network.
 
 POST /v1/plan   {"system": str, "tools": [...], "messages": [...]}
+POST /v1/point  {"image": base64, "mime": str, "query": str} -> {"points": [{"x", "y", "label"}]} (Gemini Robotics-ER)
   -> 200 {"stop_reason": str, "content": [blocks], "model": str, "usage": {...}}
   -> 4xx/5xx {"error": str}
 """
@@ -128,8 +129,10 @@ class Handler(BaseHTTPRequestHandler):
     provider = None
 
     def do_POST(self):
-        if self.path != "/v1/plan":
+        if self.path not in ("/v1/plan", "/v1/point"):
             return self._send(404, {"error": "not found"})
+        if self.path == "/v1/point" and not hasattr(self.provider, "point"):
+            return self._send(501, {"error": "pointing needs --provider gemini"})
         if self.token and self.headers.get("x-proxy-token") != self.token:
             return self._send(401, {"error": "missing or wrong X-Proxy-Token"})
         length = int(self.headers.get("content-length") or 0)
@@ -137,6 +140,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(400, {"error": "empty or too large request"})
         try:
             body = json.loads(self.rfile.read(length))
+            if self.path == "/v1/point":
+                return self._send(200, self.provider.point(body))
             check_body(body)
             return self._send(200, self.provider.plan(body))
         except ValueError as e:  # bad request body (also JSON decode errors)

@@ -34,6 +34,7 @@ class RobotSupport {
     this.collisionMonitor,
     this.diagnostics,
     this.localizationPose,
+    this.costmapFilterInfo = const [],
   });
 
   factory RobotSupport.from(RobotCapabilities caps) {
@@ -68,6 +69,8 @@ class RobotSupport {
       collisionMonitor: collisionTopicIn(topicTypes, namespace: ns),
       diagnostics: pickDiagnosticsTopic(topicTypes),
       localizationPose: _amclPose(topicTypes, ns),
+      costmapFilterInfo: [for (final e in topicTypes.entries)
+        if (e.value == 'nav2_msgs/CostmapFilterInfo' && (ns.isEmpty || e.key.startsWith('$ns/') || e.key.split('/').length == 2)) e.key]..sort(),
     );
   }
 
@@ -101,6 +104,9 @@ class RobotSupport {
   final String? diagnostics;
   /// AMCL's pose on the map (`amcl_pose`): with odometry, the robot on the map without /tf.
   final String? localizationPose;
+  /// Nav2 costmap filter info topics (keepout, speed): zones drawn in the app become their masks.
+  final List<String> costmapFilterInfo;
+  bool get hasZoneFilters => costmapFilterInfo.isNotEmpty;
 
   bool get hasNav2 => navigateToPose != null;
   bool get canPatrol => followWaypoints != null;
@@ -131,5 +137,6 @@ class RobotSupport {
     'collisionMonitor': collisionMonitor,
     'diagnostics': diagnostics,
     'localizationPose': localizationPose,
+    'costmapFilterInfo': costmapFilterInfo,
   };
 }

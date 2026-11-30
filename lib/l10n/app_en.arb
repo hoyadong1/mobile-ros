@@ -3214,5 +3214,22 @@
     }
   },
   "agPhraseSame": "The phrase and its meaning are the same.",
-  "agNoFreeRobot": "No free robot can go there."
+  "agNoFreeRobot": "No free robot can go there.",
+  "zones": "Zones",
+  "zonesHelp": "Areas the robot keeps out of, or drives through slowly, sent to its Nav2.",
+  "zonesNeedFilters": "This robot's Nav2 has no keepout or speed filter. Add Nav2 costmap filters (filter info servers) on the robot to use zones.",
+  "zonesNone": "No zones yet.",
+  "zoneKeepout": "Keep out",
+  "zoneSlow": "Slow: {percent}%",
+  "drawKeepoutZone": "Draw a keepout zone",
+  "drawSlowZone": "Draw a slow zone",
+  "zoneFirstCorner": "Tap one corner of the zone on the map.",
+  "zoneSecondCorner": "Now tap the opposite corner.",
+  "@zoneSlow": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

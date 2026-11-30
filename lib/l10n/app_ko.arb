@@ -1264,5 +1264,15 @@
   "agPhraseNumber": "숫자는 표현으로 쓸 수 없어요.",
   "agPhraseMoving": "\"{word}\"는 이동에 쓰는 말이라 다른 뜻으로 바꿀 수 없어요.",
   "agPhraseSame": "표현과 뜻이 같아요.",
-  "agNoFreeRobot": "그곳에 보낼 수 있는 쉬는 로봇이 없어요."
+  "agNoFreeRobot": "그곳에 보낼 수 있는 쉬는 로봇이 없어요.",
+  "zones": "구역",
+  "zonesHelp": "로봇이 들어가지 않거나 천천히 지나가는 곳이에요. 로봇의 Nav2로 보내요.",
+  "zonesNeedFilters": "이 로봇의 Nav2에는 금지·속도 필터가 없어요. 구역을 쓰려면 로봇에 Nav2 코스트맵 필터(필터 정보 서버)를 설정하세요.",
+  "zonesNone": "아직 구역이 없어요.",
+  "zoneKeepout": "금지",
+  "zoneSlow": "감속: {percent}%",
+  "drawKeepoutZone": "금지 구역 그리기",
+  "drawSlowZone": "감속 구역 그리기",
+  "zoneFirstCorner": "지도에서 구역의 한쪽 모서리를 누르세요.",
+  "zoneSecondCorner": "이제 반대쪽 모서리를 누르세요."
 }

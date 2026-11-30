@@ -9,6 +9,7 @@ import 'routines.dart';
 import 'controllers/arm_controller.dart';
 import 'navigation_goal.dart' show RosVersion;
 import 'robot_support.dart';
+import 'zones.dart';
 import 'robot_capabilities.dart';
 import 'memory.dart';
 import 'robot_persona.dart';
@@ -98,6 +99,25 @@ class RobotSession {
   /// What the robot supports (distribution, command type, Nav2 parts), from the same snapshot.
   Future<RobotSupport> support() => capabilities().then(RobotSupport.from);
 
+  /// Keepout and slow zones drawn for this robot, and what sends them to its Nav2 filters.
+  late final ZoneBook zones = ZoneBook(storeAddress);
+  ZoneSync? zoneSync;
+
+  /// Loads the zones and, when the robot has Nav2 costmap filters, keeps their masks in step with the zones
+  /// and the map for as long as this session lives. Not over remote access (the relay lets the app publish
+  /// only velocity commands).
+  Future<void> startZones() async {
+    if (zoneSync != null || _disposed) return;
+    if (!zones.loaded) await zones.load();
+    final caps = await capabilities();
+    final s = RobotSupport.from(caps);
+    final map = await caps.pick('nav_msgs/OccupancyGrid', 'map');
+    if (!s.hasZoneFilters || map == null || _disposed) return;
+    zoneSync = ZoneSync(ros, zones, infoTopics: s.costmapFilterInfo)
+      ..start()
+      ..followMap(map);
+  }
+
   /// Forgets the snapshot; the next [capabilities] call discovers again.
   void invalidate() {
     _capabilities = null;
@@ -163,6 +183,8 @@ class RobotSession {
     nav.dispose();
     odometry.dispose();
     places.dispose();
+    zoneSync?.dispose();
+    zones.dispose();
     requests.dispose();
     routines.dispose();
     arm.dispose();

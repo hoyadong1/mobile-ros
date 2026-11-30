@@ -1264,5 +1264,15 @@
   "agPhraseNumber": "数字は言い回しにできません。",
   "agPhraseMoving": "「{word}」は移動の言葉なので、別の意味にはできません。",
   "agPhraseSame": "言い回しと意味が同じです。",
-  "agNoFreeRobot": "そこへ行ける空いているロボットがいません。"
+  "agNoFreeRobot": "そこへ行ける空いているロボットがいません。",
+  "zones": "エリア",
+  "zonesHelp": "ロボットが入らない、またはゆっくり通る場所です。ロボットの Nav2 に送ります。",
+  "zonesNeedFilters": "このロボットの Nav2 には立入禁止・速度フィルタがありません。エリアを使うには Nav2 のコストマップフィルタ（フィルタ情報サーバ）を設定してください。",
+  "zonesNone": "まだエリアはありません。",
+  "zoneKeepout": "立入禁止",
+  "zoneSlow": "減速：{percent}%",
+  "drawKeepoutZone": "立入禁止エリアを描く",
+  "drawSlowZone": "減速エリアを描く",
+  "zoneFirstCorner": "地図でエリアの角を 1 つタップしてください。",
+  "zoneSecondCorner": "次に反対側の角をタップしてください。"
 }

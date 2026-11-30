@@ -6,6 +6,7 @@
 #                                   HEADLESS=1 bash scripts/ros2_jazzy_sim.sh (no windows)
 # Middleware: RMW_IMPLEMENTATION=rmw_zenoh_cpp runs the whole robot on Zenoh instead of DDS (a Zenoh
 # router, `ros2 run rmw_zenoh_cpp rmw_zenohd`, is started for it).
+# FILTERS=1 adds Nav2 keepout and speed filters (sim_costmap_filters.py); Mobile ROS sends their masks.
 # One-time install (needs sudo):
 #   sudo apt install -y ros-jazzy-desktop ros-jazzy-navigation2 ros-jazzy-nav2-bringup \
 #        ros-jazzy-nav2-minimal-tb3-sim ros-jazzy-ros-gz ros-jazzy-rosbridge-suite ros-jazzy-rmw-zenoh-cpp
@@ -39,7 +40,20 @@ else
 fi
 
 headless=False; [ "${HEADLESS:-0}" = "1" ] && headless=True
-ros2 launch nav2_bringup tb3_simulation_launch.py headless:="$headless" use_rviz:="$([ "$headless" = True ] && echo False || echo True)" &
+# FILTERS=1: Nav2 keepout and speed filters, whose masks Mobile ROS sends (zones drawn on the map).
+nav2_params=()
+if [ "${FILTERS:-0}" = "1" ]; then
+  python3 "$SCRIPT_DIR/sim_costmap_filters.py" "$(ros2 pkg prefix nav2_bringup)/share/nav2_bringup/params/nav2_params.yaml"     /tmp/mobile_ros_nav2_filters.yaml
+  nav2_params=(params_file:=/tmp/mobile_ros_nav2_filters.yaml)
+  ros2 run nav2_map_server costmap_filter_info_server --ros-args -r __node:=keepout_filter_info     -p type:=0 -p filter_info_topic:=/costmap_filter_info -p mask_topic:=/keepout_filter_mask -p base:=0.0 -p multiplier:=1.0 &
+  pids+=($!)
+  # Speed limit in percent of the robot's maximum: the mask value is the percentage (0 = no limit).
+  ros2 run nav2_map_server costmap_filter_info_server --ros-args -r __node:=speed_filter_info     -p type:=1 -p filter_info_topic:=/speed_filter_info -p mask_topic:=/speed_filter_mask -p base:=0.0 -p multiplier:=1.0 &
+  pids+=($!)
+  ros2 run nav2_lifecycle_manager lifecycle_manager --ros-args -r __node:=lifecycle_manager_filters     -p autostart:=true -p "node_names:=['keepout_filter_info', 'speed_filter_info']" &
+  pids+=($!)
+fi
+ros2 launch nav2_bringup tb3_simulation_launch.py headless:="$headless" use_rviz:="$([ "$headless" = True ] && echo False || echo True)" "${nav2_params[@]}" &
 pids+=($!)
 ros2 launch rosbridge_server rosbridge_websocket_launch.xml port:="$PORT" &
 pids+=($!)

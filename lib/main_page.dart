@@ -482,6 +482,7 @@ class _MainPageState extends State<MainPage> {
     r.session.memory.load(); // its name for the title and the robot picker
     _watchRobot(r);
     r.watchDiagnostics();
+    if (widget.connection is! CloudRosConnection) unawaited(r.session.startZones());
     r.watchBattery(() {
       _updatePresence();
       if (mounted) setState(() {}); // the battery in the status line
@@ -649,7 +650,7 @@ class _MainPageState extends State<MainPage> {
     void openMap() => _open(MapVisualizationPage(ip: widget.ip, port: widget.port,
         connectionFactory: widget.connectionFactory, capabilities: session.capabilities, nav: session.nav,
         places: session.places, namespace: session.namespace, storeAddress: session.storeAddress, drive: session.drive,
-        prepare: session.prepare,
+        prepare: session.prepare, zones: session.zones, zoneSupport: (kind) => session.zoneSync?.supports(kind) ?? false,
         initial3d: _homeMapKeys[session.namespace]?.currentState?.view3d ?? false, robotLog: session.robotLog));
     // The four things people do, as icons with a short name; the rest under "More".
     List<_Tool> mainTools() {

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_theme.dart';
 import '../costmap_layer.dart' show CostmapOverlay;
 import '../map_geometry.dart';
+import '../zones.dart';
 
 /// Occupancy colours, calm like a floor plan: unknown is see-through (the page shows), free floor is the
 /// lightest tone, walls are the strongest, and intermediate costs shade from floor towards blue.
@@ -69,7 +70,13 @@ class MapPainter extends CustomPainter {
     required this.resolution, required this.origin, required this.robot, required this.goal,
     this.goalActive = false, this.path = const [], this.scan = const [], this.dragAnchor, this.dragYaw,
     this.setPose = false, this.places = const [], this.fleetRobots = const [], this.pendingPose,
-    this.palette = MapPalette.light, this.previewScan = const [], this.costmaps = const []});
+    this.palette = MapPalette.light, this.previewScan = const [], this.costmaps = const [], this.zones = const [],
+    this.zoneCorner});
+
+  /// Keepout (red) and slow (amber) zones, and the first corner of one being drawn.
+  final List<Zone> zones;
+  final math.Point<double>? zoneCorner;
+
 
   /// Nav2's costmaps, drawn over the grid and under everything else.
   final List<CostmapOverlay> costmaps;
@@ -147,6 +154,19 @@ class MapPainter extends CustomPainter {
       canvas.drawImageRect(c.image, Rect.fromLTWH(0, 0, w, h), Rect.fromLTWH(0, 0, w, h),
           Paint()..filterQuality = FilterQuality.low);
       canvas.restore();
+    }
+
+    for (final z in zones) {
+      final keep = z.kind == ZoneKind.keepout;
+      final color = keep ? const Color(0xFFC62828) : const Color(0xFFEF8F00);
+      final a = _px(size, z.left, z.top), b = _px(size, z.right, z.bottom);
+      final rect = Rect.fromPoints(a, b);
+      canvas.drawRect(rect, Paint()..color = color.withValues(alpha: 0.22));
+      canvas.drawRect(rect, Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = math.max(1.5, 0.03 * metre));
+    }
+    final corner = zoneCorner;
+    if (corner != null) {
+      canvas.drawCircle(_px(size, corner.x, corner.y), math.max(5.0, 0.08 * metre), Paint()..color = const Color(0xFFC62828));
     }
 
     if (scan.isNotEmpty) {

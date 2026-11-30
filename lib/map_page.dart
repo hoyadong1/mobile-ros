@@ -43,6 +43,8 @@ import 'map/patrol_card.dart';
 import 'map/map_sheets.dart';
 import 'map/mapping_panels.dart';
 import 'map/nav_status_cards.dart';
+import 'map/zone_sheet.dart';
+import 'zones.dart';
 
 export 'controllers/navigation_controller.dart' show NavMode;
 export 'map/heading_dial.dart' show HeadingDial;
@@ -50,7 +52,7 @@ export 'map/nav_status_cards.dart' show NavState;
 export 'map/map_painter.dart' show MapPainter, MapPalette, knownArea;
 
 
-enum MapTool { goal, setPose }
+enum MapTool { goal, setPose, zone }
 
 /// Full-screen map: pinch/drag to look around, tap (or press-and-drag for heading) to set a goal, live
 /// progress and cancel through Nav2, planned path and LiDAR overlays, and AMCL initial pose.
@@ -62,6 +64,11 @@ class MapVisualizationPage extends StatefulWidget {
   /// The session's shared discovery (see [RobotSession.capabilities]); without it the page
   /// discovers on its own connection.
   final Future<RobotCapabilities> Function()? capabilities;
+
+  /// The session's zones (drawn here, sent to the robot's Nav2 filters by the session), and which kinds
+  /// the robot's filters take. Null without a session: no zones.
+  final ZoneBook? zones;
+  final bool Function(ZoneKind kind)? zoneSupport;
 
   /// The session's navigation controller, shared with the AI agent: a goal keeps running (and stays
   /// visible when the page reopens) after the page closes. Without it the page makes its own.
@@ -92,7 +99,7 @@ class MapVisualizationPage extends StatefulWidget {
   final Future<Directory> Function()? mapFolder;
 
   const MapVisualizationPage({required this.ip, required this.port, super.key,
-    this.connectionFactory = RosConnection.new, this.capabilities, this.nav, this.places, this.namespace = '', this.storeAddress,
+    this.connectionFactory = RosConnection.new, this.capabilities, this.zones, this.zoneSupport, this.nav, this.places, this.namespace = '', this.storeAddress,
     this.mapping = false, this.drive, this.prepare, this.mapFolder, this.initial3d = false, this.robotLog});
 
   @override
@@ -188,8 +195,11 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
     super.initState();
     placeBook.addListener(_onPlaces);
     if (!placeBook.loaded) placeBook.load();
+    widget.zones?.addListener(_onZones);
     connect();
   }
+
+  void _onZones() { if (mounted) setState(() {}); }
 
   void _onPlaces() {
     if (mounted) setState(() {});
@@ -766,7 +776,35 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
     _selectWorld(Offset(w.x, w.y));
   }
 
+  /// Drawing a zone: its kind and speed, and the first corner once tapped.
+  (ZoneKind, int)? _drawing;
+  math.Point<double>? _zoneCorner;
+
+  Future<void> showZones() async {
+    final book = widget.zones;
+    if (book == null) return;
+    final picked = await showZoneSheet(context, book, supports: widget.zoneSupport ?? (_) => false);
+    if (picked == null || !mounted) return;
+    setState(() { _drawing = picked; _zoneCorner = null; tool = MapTool.zone; goal = null; navState = NavState.idle; });
+  }
+
+  void _endZone() => setState(() { _drawing = null; _zoneCorner = null; tool = MapTool.goal; });
+
   void _selectWorld(Offset w) {
+    final drawing = _drawing;
+    if (tool == MapTool.zone && drawing != null) {
+      final first = _zoneCorner;
+      if (first == null) {
+        setState(() => _zoneCorner = math.Point(w.dx, w.dy));
+        return;
+      }
+      final (kind, percent) = drawing;
+      final zone = Zone(kind, first.x, first.y, w.dx, w.dy, percent: percent);
+      _endZone();
+      // A sliver from a double tap is not a zone.
+      if ((zone.right - zone.left) >= 0.1 && (zone.top - zone.bottom) >= 0.1) unawaited(widget.zones?.add(zone));
+      return;
+    }
     final robot = robotPose;
     if (tool == MapTool.setPose) {
       // Where the robot really is; it keeps the heading it believes it has until the person turns it.
@@ -1032,6 +1070,7 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
 
   @override
   void dispose() {
+    widget.zones?.removeListener(_onZones);
     for (final image in _costmapImages.values) { image?.dispose(); }
     _releaseStick();
     _mapSlowTimer?.cancel();
@@ -1222,6 +1261,7 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
           path: showPath ? path : const [], scan: showScan ? scanPoints : const [],
           dragAnchor: _dragAnchor, dragYaw: _dragYaw, setPose: tool == MapTool.setPose,
           pendingPose: tool == MapTool.setPose ? pendingPose : null, palette: _palette, previewScan: previewScan,
+          zones: widget.zones?.zones ?? const [], zoneCorner: _zoneCorner,
           costmaps: _costmapOverlays(),
         )),
       ),
@@ -1315,8 +1355,12 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
     final back = IconButton(tooltip: context.strings.back, icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.maybePop(context));
     final settings = IconButton(key: const Key('map-topics'), tooltip: context.strings.topics,
       icon: const Icon(Icons.tune), onPressed: rosVersion == null ? null : openTopicSettings);
-    final places = IconButton(key: const Key('map-places'), tooltip: context.strings.places,
-      icon: const Icon(Icons.bookmarks_outlined), onPressed: showPlaces);
+    final places = Row(mainAxisSize: MainAxisSize.min, children: [
+      IconButton(key: const Key('map-places'), tooltip: context.strings.places,
+        icon: const Icon(Icons.bookmarks_outlined), onPressed: showPlaces),
+      if (widget.zones != null && !limitedRemote) IconButton(key: const Key('map-zones'), tooltip: context.strings.zones,
+        icon: const Icon(Icons.block), onPressed: showZones),
+    ]);
     return _glass(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4), child: wide
         ? Row(children: [back, const SizedBox(width: 4), Expanded(child: title), _toolToggle(), places, settings, layers])
         : Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1358,7 +1402,15 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
     final sub = TextStyle(color: context.muted, fontSize: 12);
     final online = rosVersion != null && connection?.isClosed == false;
     Widget content;
-    if (tool == MapTool.setPose) {
+    if (tool == MapTool.zone && _drawing != null) {
+      content = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Text(_drawing!.$1 == ZoneKind.keepout ? context.strings.drawKeepoutZone : context.strings.drawSlowZone, style: title),
+        Text(_zoneCorner == null ? context.strings.zoneFirstCorner : context.strings.zoneSecondCorner,
+          key: const Key('zone-hint'), style: sub),
+        Align(alignment: Alignment.centerRight, child: TextButton(key: const Key('zone-cancel'), onPressed: _endZone,
+          child: Text(context.strings.cancel))),
+      ]);
+    } else if (tool == MapTool.setPose) {
       final p = pendingPose;
       content = SetPoseCard(pose: p, title: title, sub: sub, searching: searching, match: previewMatch, guess: guess,
         searchProblem: searchProblem, onFind: mapData.isEmpty ? null : findPosition,

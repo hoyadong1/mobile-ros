@@ -18,6 +18,7 @@
 #   LOGS=<dir>          where sim.log and live-test.log go (default: build/sim-logs)
 #   SIM_ENV="A=1 B=2"   extra environment for the simulation, e.g. SIM_ENV=FASTDDS_BUILTIN_TRANSPORTS=SHM where
 #                      Fast DDS discovery over UDP fails inside WSL (seen with Lyrical on mirrored networking)
+#   FILTERS=1           Nav2 keepout and speed filters on the robot (zones from the app)
 #   KEEP_OTHERS=1       do not stop the other ROS distros first (one may still be installing)
 #   WSL_DISTRO=<name>   installed WSL distro override (e.g. Ubuntu-22.04 with DISTRO=humble).
 #                      This distro is restarted too; all its existing processes will stop.
@@ -56,6 +57,7 @@ ENVS="HEADLESS=1"
 [ -n "${SIM_ENV:-}" ] && ENVS="$ENVS $SIM_ENV"
 [ -n "${RMW:-}" ] && ENVS="$ENVS RMW_IMPLEMENTATION=$RMW"
 [ -n "${ROBOTS:-}" ] && ENVS="$ENVS ROBOTS=$ROBOTS"
+[ -n "${FILTERS:-}" ] && ENVS="$ENVS FILTERS=$FILTERS"
 
 # Only one simulation at a time: both distros share the network and ROS domain 0.
 # KEEP_OTHERS=1 leaves the other ROS distros running (e.g. one still installing); only this one restarts.

@@ -76,7 +76,10 @@ class RosClient {
   /// A publisher for [topic]. Several publishers on the same topic share one advertisement, which is
   /// withdrawn when the last of them is closed. Advertising a topic again with a different [type]
   /// replaces the old advertisement (the robot accepts one type per topic from us).
-  RosPublisher advertise(String topic, String type) {
+  ///
+  /// [latch]: the robot keeps the last message for subscribers that come later (ROS 2 transient local,
+  /// what Nav2 expects of maps and filter masks). Honored by rosbridge; other connections publish plainly.
+  RosPublisher advertise(String topic, String type, {bool latch = false}) {
     if (_disposed) throw StateError('RosClient was disposed');
     final name = rosName(topic);
     final existing = _advertised[name];
@@ -84,7 +87,7 @@ class RosClient {
       existing.users++;
     } else {
       if (existing != null) _trySend({'op': 'unadvertise', 'topic': name});
-      connection.send({'op': 'advertise', 'topic': name, 'type': type});
+      connection.send({'op': 'advertise', 'topic': name, 'type': type, if (latch) 'latch': true});
       _advertised[name] = _Advertisement(type);
     }
     return RosPublisher._(this, name, type, _advertised[name]!);

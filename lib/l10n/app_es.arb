@@ -1264,5 +1264,15 @@
   "agPhraseNumber": "Un número no puede ser una expresión.",
   "agPhraseMoving": "\"{word}\" es una palabra de movimiento; no puede significar otra cosa.",
   "agPhraseSame": "La expresión y su significado son iguales.",
-  "agNoFreeRobot": "No hay ningún robot libre que pueda ir allí."
+  "agNoFreeRobot": "No hay ningún robot libre que pueda ir allí.",
+  "zones": "Zonas",
+  "zonesHelp": "Áreas donde el robot no entra o pasa despacio; se envían a su Nav2.",
+  "zonesNeedFilters": "El Nav2 de este robot no tiene filtros de exclusión ni de velocidad. Para usar zonas, configura en el robot los filtros de costmap de Nav2 (servidores de información de filtro).",
+  "zonesNone": "Aún no hay zonas.",
+  "zoneKeepout": "Prohibida",
+  "zoneSlow": "Lenta: {percent}%",
+  "drawKeepoutZone": "Dibujar zona prohibida",
+  "drawSlowZone": "Dibujar zona lenta",
+  "zoneFirstCorner": "Toca una esquina de la zona en el mapa.",
+  "zoneSecondCorner": "Ahora toca la esquina opuesta."
 }

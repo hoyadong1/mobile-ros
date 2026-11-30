@@ -1264,5 +1264,15 @@
   "agPhraseNumber": "数字不能作为短语。",
   "agPhraseMoving": "“{word}”是表示移动的词，不能表示别的意思。",
   "agPhraseSame": "短语和它的意思相同。",
-  "agNoFreeRobot": "没有空闲的机器人能去那里。"
+  "agNoFreeRobot": "没有空闲的机器人能去那里。",
+  "zones": "区域",
+  "zonesHelp": "机器人不进入或缓慢通过的地方，会发送给机器人的 Nav2。",
+  "zonesNeedFilters": "此机器人的 Nav2 没有禁行或限速过滤器。要使用区域，请在机器人上配置 Nav2 代价地图过滤器（过滤器信息服务器）。",
+  "zonesNone": "还没有区域。",
+  "zoneKeepout": "禁行",
+  "zoneSlow": "限速：{percent}%",
+  "drawKeepoutZone": "绘制禁行区",
+  "drawSlowZone": "绘制限速区",
+  "zoneFirstCorner": "在地图上点击区域的一个角。",
+  "zoneSecondCorner": "再点击对角。"
 }

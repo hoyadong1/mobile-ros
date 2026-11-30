@@ -1287,5 +1287,6 @@
   "agSeenNoDepth": "Encontré {what}, pero no sé a qué distancia está.",
   "agSeenNotOnMap": "Encontré {what}, pero aún no sé dónde está la cámara en el mapa.",
   "agSeenNotThere": "Encontré {what}, pero no llegué.",
-  "agSeenNotConfirmed": "No voy a {what}: no se confirmó."
+  "agSeenNotConfirmed": "No voy a {what}: no se confirmó.",
+  "proxyTermsNote": "El proxy usa tu propia clave del modelo, así que se aplican los términos de su proveedor. Para Gemini: mayores de 18 años, no para trabajos críticos de seguridad, avisa a las personas que la cámara puede captar y, en el nivel gratuito, las imágenes pueden revisarse para mejorar el servicio."
 }

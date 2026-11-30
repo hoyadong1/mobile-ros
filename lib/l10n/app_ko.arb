@@ -1287,5 +1287,6 @@
   "agSeenNoDepth": "{what}을(를) 찾았지만 얼마나 먼지 알 수 없어요.",
   "agSeenNotOnMap": "{what}을(를) 찾았지만 카메라가 지도 어디에 있는지 아직 몰라요.",
   "agSeenNotThere": "{what}을(를) 찾았지만 거기까지 가지 못했어요.",
-  "agSeenNotConfirmed": "{what}(으)로 가지 않아요: 확인하지 않았어요."
+  "agSeenNotConfirmed": "{what}(으)로 가지 않아요: 확인하지 않았어요.",
+  "proxyTermsNote": "프록시는 사용자 본인의 모델 키를 쓰므로 그 제공사의 약관이 적용돼요. Gemini의 경우: 18세 이상, 안전이 중요한 작업에는 사용 금지, 카메라에 찍힐 수 있는 사람에게 알리기, 무료 등급에서는 사진이 서비스 개선을 위해 검토될 수 있어요."
 }

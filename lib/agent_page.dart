@@ -466,6 +466,9 @@ class AgentSettingsDialogState extends State<AgentSettingsDialog> {
           TextField(key: const Key('agent-proxy-token'), controller: _token, obscureText: true, autocorrect: false,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(labelText: context.strings.token)),
+          const SizedBox(height: 8),
+          Text(context.strings.proxyTermsNote, key: const Key('agent-proxy-terms'),
+            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
           const SizedBox(height: 12),
           // Optional: the phone model answers simple requests faster and without the network.
           _modelRow(),

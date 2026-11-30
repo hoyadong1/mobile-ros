@@ -3302,5 +3302,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "proxyTermsNote": "The proxy uses your own model key, so its provider's terms apply to you. For Gemini: 18 or older, not for safety-critical work, tell people the camera may capture them, and on free tiers pictures may be reviewed to improve the service."
 }

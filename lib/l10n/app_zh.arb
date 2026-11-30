@@ -1287,5 +1287,6 @@
   "agSeenNoDepth": "找到了 {what}，但无法判断距离。",
   "agSeenNotOnMap": "找到了 {what}，但还不知道相机在地图上的位置。",
   "agSeenNotThere": "找到了 {what}，但没能到达。",
-  "agSeenNotConfirmed": "不前往 {what}：未获确认。"
+  "agSeenNotConfirmed": "不前往 {what}：未获确认。",
+  "proxyTermsNote": "代理使用您自己的模型密钥，因此适用其提供商的条款。以 Gemini 为例：须年满 18 岁，不得用于安全关键工作，需告知可能被相机拍到的人，免费层级的图片可能会被审阅以改进服务。"
 }

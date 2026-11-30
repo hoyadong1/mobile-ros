@@ -101,6 +101,7 @@ void main() {
   test('a socket that stays open but goes silent is closed as a lost link', () async {
     final done = Completer<void>();
     client.messages.listen((_) {}, onDone: done.complete);
+    client.send({'op': 'subscribe', 'id': 'odom', 'topic': '/odom'});
     for (var i = 0; i < 15; i++) {
       peer.add(jsonEncode({'op': 'publish', 'topic': '/odom', 'msg': {'i': i}}));
       await Future<void>.delayed(const Duration(milliseconds: 50));

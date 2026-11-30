@@ -1274,5 +1274,12 @@
   "drawKeepoutZone": "立入禁止エリアを描く",
   "drawSlowZone": "減速エリアを描く",
   "zoneFirstCorner": "地図でエリアの角を 1 つタップしてください。",
-  "zoneSecondCorner": "次に反対側の角をタップしてください。"
+  "zoneSecondCorner": "次に反対側の角をタップしてください。",
+  "seenTapToGo": "画面をタップしてそこへ移動",
+  "seenTapHint": "ロボットが向かう場所を画面でタップしてください。",
+  "seenNoDepthCamera": "ロボットの深度カメラが応答しません。",
+  "seenNoDepth": "そこは深度がわかりません（近すぎる・遠すぎる・何もない）。別の場所をタップしてください。",
+  "seenNotOnMap": "カメラが地図上のどこにあるかまだわかりません（自己位置推定）。",
+  "seenGoTitle": "そこへ行きますか？",
+  "seenGoBody": "ロボットはその手前、地図の x {x} m、y {y} m で止まります。"
 }

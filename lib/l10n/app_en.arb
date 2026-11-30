@@ -3231,5 +3231,22 @@
         "type": "int"
       }
     }
+  },
+  "seenTapToGo": "Tap the picture to go there",
+  "seenTapHint": "Tap what the robot should drive to.",
+  "seenNoDepthCamera": "The robot's depth camera did not answer.",
+  "seenNoDepth": "No depth there: too near, too far, or nothing to see. Tap something else.",
+  "seenNotOnMap": "Where the camera is on the map is not known yet (localization).",
+  "seenGoTitle": "Go there?",
+  "seenGoBody": "The robot stops just short of it, at x {x} m, y {y} m on the map.",
+  "@seenGoBody": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
   }
 }

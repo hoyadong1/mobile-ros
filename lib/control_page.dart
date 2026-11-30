@@ -1,5 +1,6 @@
 import 'app_language.dart';
 import 'dart:async';
+import 'dart:math' as math;
 import 'mini_map.dart';
 import 'relay_messages.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,6 +27,7 @@ import 'ros_connection.dart';
 import 'widgets/arm_panel.dart';
 import 'widgets/control_stick.dart';
 import 'control/camera_feed.dart';
+import 'seen_goal.dart';
 import 'control/drive_type_picker.dart';
 import 'control/profile_dialog.dart';
 
@@ -239,6 +241,51 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
   }
 
   RobotCapabilities? _caps;
+
+  /// "Tap the picture to go there": on, and busy working out the goal for a tap.
+  bool _goByTap = false, _findingSeen = false;
+
+  /// The depth camera next to the picture's camera, when the robot can be sent where the picture shows.
+  ({String depth, String info})? get _depthTopics {
+    final caps = _caps, p = profile;
+    if (caps == null || p == null || p.cameraSource != CameraSource.rosImage || widget.navigation == null) return null;
+    return depthTopicsFor(p.cameraTopic, caps);
+  }
+
+  /// The robot goes to what the picture shows at [local] of a [box]-sized picture (fit inside it).
+  Future<void> _goToSeen(Offset local, Size box) async {
+    final img = camera.image, depth = _depthTopics, nav = widget.navigation;
+    if (img == null || depth == null || nav == null || _findingSeen) return;
+    final scale = math.min(box.width / img.width, box.height / img.height);
+    final dx = (box.width - img.width * scale) / 2, dy = (box.height - img.height * scale) / 2;
+    final nu = (local.dx - dx) / (img.width * scale), nv = (local.dy - dy) / (img.height * scale);
+    if (nu < 0 || nu > 1 || nv < 0 || nv > 1) return;
+    setState(() => _findingSeen = true);
+    final s = context.strings;
+    SeenGoalProblem? problem;
+    final found = await SeenGoalFinder(drive.ros, depthTopic: depth.depth, infoTopic: depth.info)
+        .goalAt(nu, nv, why: (p) => problem = p);
+    if (!mounted) return;
+    setState(() => _findingSeen = false);
+    if (found == null) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(switch (problem) {
+        SeenGoalProblem.noDepthThere => s.seenNoDepth,
+        SeenGoalProblem.notOnMap => s.seenNotOnMap,
+        _ => s.seenNoDepthCamera,
+      })));
+      return;
+    }
+    final go = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+      title: Text(s.seenGoTitle),
+      content: Text(s.seenGoBody(found.goal.x.toStringAsFixed(2), found.goal.y.toStringAsFixed(2))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.cancel)),
+        FilledButton(key: const Key('seen-go'), onPressed: () => Navigator.pop(c, true), child: Text(s.go)),
+      ]));
+    if (go != true || !mounted) return;
+    setState(() => _goByTap = false);
+    unawaited(nav.goTo(found.goal));
+  }
 
   Future<void> _init() async {
     final caps = await (widget.capabilities?.call() ?? RobotCapabilities.discover(widget.channel));
@@ -689,6 +736,8 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
                   style: TextButton.styleFrom(foregroundColor: const Color(0xFF78E0CE)),
                   child: Text(context.strings.chooseCamera)),
               ]))),
+            if (_goByTap) Padding(key: const Key('tap-to-go-hint'), padding: const EdgeInsets.only(top: 6),
+              child: _pill(Text(context.strings.seenTapHint, style: const TextStyle(color: Colors.white, fontSize: 12)))),
             if (showLinkLossNotice && !linkLostMoving && p != null && p.hasBase) _linkLossNotice(),
             // Another driver (not this app's own navigation goal): say so before the commands fight.
             if (drive.otherDriving && !(widget.navigation?.isActive ?? false) && p != null && p.hasBase)
@@ -721,7 +770,12 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
       return Video(key: ValueKey(rtsp), controller: rtsp, controls: NoVideoControls,
         fit: BoxFit.contain, fill: const Color(0xFF0B1620));
     }
-    if (image != null) return _withCameraNote(RawImage(key: const Key('camera-image'), image: image, fit: BoxFit.contain));
+    if (image != null) {
+      final picture = RawImage(key: const Key('camera-image'), image: image, fit: BoxFit.contain);
+      return _withCameraNote(!_goByTap ? picture : LayoutBuilder(builder: (context, box) => GestureDetector(
+        key: const Key('camera-tap-to-go'), behavior: HitTestBehavior.opaque,
+        onTapUp: (d) => _goToSeen(d.localPosition, box.biggest), child: picture)));
+    }
     if (p == null || !showPlaceholder) return const SizedBox.expand();
     return _withCameraNote(Center(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -814,6 +868,12 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
         onPressed: () => Navigator.maybePop(context)),
       _lagChip(),
       _collisionChip(),
+      if (_depthTopics != null && !armMode) IconButton(key: const Key('tap-to-go'), tooltip: context.strings.seenTapToGo,
+        color: _goByTap ? const Color(0xFF78E0CE) : Colors.white,
+        icon: _findingSeen
+            ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+            : Icon(_goByTap ? Icons.ads_click : Icons.ads_click_outlined),
+        onPressed: () => setState(() => _goByTap = !_goByTap)),
       // The type label gives way first on narrow screens; STOP and presets always stay visible.
       if (p != null) Flexible(flex: 3, child: _pill(Row(mainAxisSize: MainAxisSize.min, children: [
         Tooltip(message: '${driveTypeName(context.strings, p.drive)} · ${p.commandTopic}',

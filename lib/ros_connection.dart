@@ -143,9 +143,14 @@ class RosBridgeConnection implements RosConnection {
     });
   }
 
+  /// Topics subscribed now, by subscription id. Only these feed [linkWatch]: messages still in flight after
+  /// an unsubscribe (a fast topic like /tf sends several) would otherwise look like a steady topic that
+  /// then stops, and close a healthy connection as lost.
+  final subscribed = SubscribedTopics();
+
   void _receive(Map<String, dynamic> decoded) {
       try {
-        if (decoded['op'] == 'publish' && decoded['topic'] is String) {
+        if (decoded['op'] == 'publish' && decoded['topic'] is String && subscribed.has(decoded['topic'] as String)) {
           linkWatch.sample(decoded['topic'] as String, DateTime.now());
         }
         final isFailure = decoded['result'] == false || decoded['level'] == 'error';
@@ -189,7 +194,11 @@ class RosBridgeConnection implements RosConnection {
   @override
   void send(Map<String, dynamic> message) {
     if (_closed) throw StateError(lastError ?? 'Connection closed');
-    if (message['op'] == 'unsubscribe' && message['topic'] is String) linkWatch.forget(message['topic'] as String);
+    if (message['op'] == 'subscribe' && message['topic'] is String) subscribed.add(message['topic'] as String, message['id']);
+    if (message['op'] == 'unsubscribe' && message['topic'] is String) {
+      final topic = message['topic'] as String;
+      if (!subscribed.remove(topic, message['id'])) linkWatch.forget(topic);
+    }
     if (message['op'] == 'subscribe' && message['compression'] == null && compressesWell(message)) {
       message = {...message, 'compression': 'png'};
     }
@@ -234,4 +243,30 @@ class RosBridgeConnection implements RosConnection {
     _subscription.cancel();
     channel.sink.close();
   }
+}
+
+/// Which topics a connection is subscribed to, by subscription id (rosbridge: an unsubscribe without an id
+/// ends every subscription to its topic). Names are compared with a leading slash.
+class SubscribedTopics {
+  final _ids = <String, Set<Object?>>{};
+
+  static String _name(String topic) => topic.startsWith('/') ? topic : '/$topic';
+
+  void add(String topic, Object? id) => _ids.putIfAbsent(_name(topic), () => <Object?>{}).add(id);
+
+  /// Ends subscription [id] to [topic] (all of them without an id). True while others remain.
+  bool remove(String topic, Object? id) {
+    final name = _name(topic), ids = _ids[name];
+    if (ids == null) return false;
+    if (id == null) {
+      ids.clear();
+    } else {
+      ids.remove(id);
+    }
+    if (ids.isNotEmpty) return true;
+    _ids.remove(name);
+    return false;
+  }
+
+  bool has(String topic) => _ids.containsKey(_name(topic));
 }

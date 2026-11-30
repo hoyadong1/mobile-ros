@@ -1274,5 +1274,12 @@
   "drawKeepoutZone": "Dibujar zona prohibida",
   "drawSlowZone": "Dibujar zona lenta",
   "zoneFirstCorner": "Toca una esquina de la zona en el mapa.",
-  "zoneSecondCorner": "Ahora toca la esquina opuesta."
+  "zoneSecondCorner": "Ahora toca la esquina opuesta.",
+  "seenTapToGo": "Toca la imagen para ir allí",
+  "seenTapHint": "Toca adonde debe ir el robot.",
+  "seenNoDepthCamera": "La cámara de profundidad del robot no respondió.",
+  "seenNoDepth": "No hay profundidad ahí: demasiado cerca, lejos o vacío. Toca otra cosa.",
+  "seenNotOnMap": "Aún no se sabe dónde está la cámara en el mapa (localización).",
+  "seenGoTitle": "¿Ir allí?",
+  "seenGoBody": "El robot se detiene justo antes, en x {x} m, y {y} m del mapa."
 }

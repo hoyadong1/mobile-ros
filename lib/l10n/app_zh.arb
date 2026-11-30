@@ -1274,5 +1274,12 @@
   "drawKeepoutZone": "绘制禁行区",
   "drawSlowZone": "绘制限速区",
   "zoneFirstCorner": "在地图上点击区域的一个角。",
-  "zoneSecondCorner": "再点击对角。"
+  "zoneSecondCorner": "再点击对角。",
+  "seenTapToGo": "点击画面前往该处",
+  "seenTapHint": "在画面上点击机器人要去的地方。",
+  "seenNoDepthCamera": "机器人的深度相机没有响应。",
+  "seenNoDepth": "那里没有深度（太近、太远或空无一物）。请点别处。",
+  "seenNotOnMap": "还不知道相机在地图上的位置（定位）。",
+  "seenGoTitle": "前往那里？",
+  "seenGoBody": "机器人会停在它前面，地图上 x {x} m、y {y} m 处。"
 }

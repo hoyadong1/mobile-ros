@@ -402,6 +402,20 @@ void main() {
     await tester.pump();
     expect(find.text('Docking failed'), findsOneWidget);
     expect(find.text('The robot could not see the dock.'), findsOneWidget);
+    // A failed docking can be retried at once with the same dock.
+    final before = robot.sent.where((m) => m['op'] == 'send_action_goal').length;
+    await tester.tap(find.byKey(const Key('dock-retry')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    final again = robot.sent.where((m) => m['op'] == 'send_action_goal').toList();
+    expect(again.length, before + 1);
+    expect(again.last['action'], '/dock_robot');
+    expect(again.last['args']['dock_id'], 'home_dock');
+    robot.events.add({'op': 'action_result', 'id': again.last['id'], 'status': 6, 'result': true,
+      'values': {'success': false, 'error_code': 904, 'num_retries': 0, 'error_msg': ''}});
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Docking failed'), findsOneWidget);
     await tester.tap(find.byKey(const Key('dock-dismiss')));
     await tester.pump();
 

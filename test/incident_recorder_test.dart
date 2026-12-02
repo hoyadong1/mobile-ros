@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ros_tester/incident_recorder.dart';
 import 'package:ros_tester/incidents_page.dart';
+import 'package:ros_tester/l10n/generated/app_localizations.dart';
 
 void main() {
   test('keeps the last minutes, positions only when they change, and other events stamped with the place', () {
@@ -61,5 +62,13 @@ void main() {
     await tester.pump();
     expect(find.text('controller_server: no valid control'), findsNothing, reason: 'not yet happened');
     expect(find.text('manual: 0.20 m/s, 0.00 rad/s'), findsOneWidget);
+  });
+
+  test('a record saved in English is shown in the language in use now; other text is left as it is', () {
+    final ko = lookupAppLocalizations(const Locale('ko'));
+    expect(reasonText(ko, 'Saved by hand'), ko.reasonManual);
+    expect(reasonText(ko, 'Connection lost while moving'), ko.reasonLinkLost);
+    expect(reasonText(ko, ko.reasonStuck), ko.reasonStuck);
+    expect(reasonText(ko, 'Something else'), 'Something else');
   });
 }

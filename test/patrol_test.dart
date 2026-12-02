@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ros_tester/map/patrol_card.dart';
 import 'package:ros_tester/map_geometry.dart';
 import 'package:ros_tester/patrol.dart';
 import 'package:ros_tester/ros_client.dart';
@@ -58,6 +60,25 @@ void main() {
     expect(await done, PatrolStatus.finished);
     expect(patrol.missed, {1});
     expect(patrol.laps, 1);
+  });
+
+  testWidgets('a round that skipped stops is not shown as a clean finish', (tester) async {
+    final done = patrol.start(stops);
+    finish(goals().single['id'] as String, missed: [1]);
+    await done;
+    Future<void> show() => tester.pumpWidget(MaterialApp(home: Scaffold(body: ListenableBuilder(listenable: patrol,
+      builder: (_, _) => PatrolCard(patrol: patrol, title: const TextStyle(), sub: const TextStyle())))));
+    await show();
+    expect(find.text('Patrol finished, some stops missed'), findsOneWidget);
+    expect(find.text('Patrol finished'), findsNothing);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+    patrol.reset();
+    final clean = patrol.start(stops);
+    finish(goals().last['id'] as String);
+    await clean;
+    await tester.pump();
+    expect(find.text('Patrol finished'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
   });
 
   test('looping sends the round again until cancelled', () async {

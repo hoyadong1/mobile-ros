@@ -3332,5 +3332,69 @@
   "letterDiscardTitle": "Discard this letter?",
   "letterDiscardBody": "What you wrote will be lost.",
   "letterKeepWriting": "Keep writing",
-  "letterDiscard": "Discard"
+  "letterDiscard": "Discard",
+  "patrolFinishedWithMisses": "Patrol finished, some stops missed",
+  "snKindBattery": "Battery",
+  "snKindOdometry": "Odometry",
+  "snKindRange": "Range",
+  "snKindTemperature": "Temperature",
+  "snKindPressure": "Pressure",
+  "snKindHumidity": "Humidity",
+  "snKindCustom": "Custom",
+  "snVoltage": "Voltage",
+  "snCurrent": "Current",
+  "snStatus": "Status",
+  "snBatteryLow": "Battery low",
+  "snBatteryUnknown": "Unknown",
+  "snBatteryCharging": "Charging",
+  "snBatteryDischarging": "Discharging",
+  "snBatteryNotCharging": "Not charging",
+  "snBatteryFull": "Full",
+  "snNearest": "Nearest {distance} m",
+  "@snNearest": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "snNoReturns": "No returns",
+  "snDirection": "Direction",
+  "snReturns": "Returns",
+  "snRange": "Range",
+  "snObstacleNear": "Obstacle within 0.3 m",
+  "snRollPitch": "Roll {roll}° · Pitch {pitch}°",
+  "@snRollPitch": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      },
+      "pitch": {
+        "type": "String"
+      }
+    }
+  },
+  "snTurnRateHeadline": "Turn rate {rate} °/s",
+  "@snTurnRateHeadline": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "snHeading": "Heading",
+  "snTurnRate": "Turn rate",
+  "snAccel": "Accel",
+  "snPosition": "Position",
+  "snNoFix": "No fix",
+  "snNoGpsFix": "No GPS fix",
+  "snFix": "Fix",
+  "snFixSbas": "SBAS fix",
+  "snFixRtk": "RTK/GBAS fix",
+  "snAltitude": "Altitude",
+  "snOutOfRange": "Out of range",
+  "snType": "Type",
+  "snInfrared": "Infrared",
+  "snUltrasound": "Ultrasound",
+  "snLimits": "Limits"
 }

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ros_tester/l10n/generated/app_localizations.dart';
 import 'package:ros_tester/monitor_page.dart';
 import 'package:ros_tester/sensors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -55,6 +56,24 @@ void main() {
     final noOrientation = decodeSensor(SensorKind.imu, {'orientation': q(0), 'orientation_covariance': [-1.0],
       'angular_velocity': {'x': 0, 'y': 0, 'z': 0}, 'linear_acceleration': {'x': 0, 'y': 0, 'z': 9.8}});
     expect(noOrientation.headline, startsWith('Turn rate'));
+  });
+
+  test('with the app strings the card words are in the language of the app, the values are the same', () {
+    final ko = lookupAppLocalizations(const Locale('ko'));
+    final laser = {'angle_min': 0.0, 'angle_increment': math.pi / 2, 'range_min': 0.12, 'range_max': 3.5, 'ranges': [1.0, null, 0.25, 0.05]};
+    final s = decodeSensor(SensorKind.laser, laser, s: ko);
+    expect(s.headline, '가장 가까운 것 0.25 m');
+    expect(s.details.map((d) => d.$1), ['방향', '감지점', '측정 범위']);
+    expect(s.warning, '0.3 m 안에 장애물');
+    expect(decodeSensor(SensorKind.laser, laser).headline, 'Nearest 0.25 m', reason: 'no strings: English, as the agent and saved graphs need');
+    final imu = decodeSensor(SensorKind.imu, {'orientation': q(math.pi / 2), 'orientation_covariance': [0.0],
+      'angular_velocity': {'x': 0, 'y': 0, 'z': 0.5}, 'linear_acceleration': {'x': 0, 'y': 0, 'z': 9.81}},
+      s: lookupAppLocalizations(const Locale('ja')));
+    expect(imu.headline, 'ロール 0.0° · ピッチ 0.0°');
+    expect(imu.details.first, ('方位', '90°'));
+    expect(decodeSensor(SensorKind.battery, {'percentage': 0.5, 'voltage': 12.0, 'power_supply_status': 1}, s: ko).details.last, ('상태', '충전 중'));
+    expect(SensorKind.odometry.title(ko), '오도메트리');
+    expect(SensorKind.laser.title(ko), 'LiDAR');
   });
 
   test('odometry, GPS, range', () {

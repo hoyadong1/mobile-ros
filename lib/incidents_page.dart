@@ -8,7 +8,22 @@ import 'app_language.dart';
 import 'app_theme.dart';
 import 'file_export.dart';
 import 'incident_recorder.dart';
+import 'l10n/generated/app_localizations.dart';
 import 'mcap_writer.dart';
+
+/// The reason as stored, in the app's language when it is one of the app's own sentences. A record keeps the
+/// words of the language it was saved in, so an old English one is shown in the language in use now.
+String reasonText(AppLocalizations s, String stored) {
+  final en = lookupAppLocalizations(const Locale('en'));
+  final known = {
+    en.reasonManual: s.reasonManual,
+    en.reasonLinkLost: s.reasonLinkLost,
+    en.reasonStuck: s.reasonStuck,
+    en.reasonNavFailed: s.reasonNavFailed,
+    en.reasonRoutineFailed: s.reasonRoutineFailed,
+  };
+  return known[stored] ?? stored;
+}
 
 /// Saved incident records, newest first, with "save the last 5 minutes now".
 class IncidentsPage extends StatefulWidget {
@@ -68,7 +83,7 @@ class _IncidentsPageState extends State<IncidentsPage> {
           for (final i in list) Card(child: ListTile(
             key: Key('incident-${i.id}'),
             leading: Icon(_reasonIcon(i), color: _hasError(i) ? const Color(0xFFB3261E) : null),
-            title: Text(i.reason, maxLines: 2, overflow: TextOverflow.ellipsis),
+            title: Text(reasonText(context.strings, i.reason), maxLines: 2, overflow: TextOverflow.ellipsis),
             subtitle: Text('${i.robot} · ${_when(i.time)} · ${context.strings.eventsCount(i.events.length)}'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () async {
@@ -127,7 +142,7 @@ class _IncidentPageState extends State<IncidentPage> {
           }),
       ]),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
-        Text(i.reason, key: const Key('incident-reason'),
+        Text(reasonText(context.strings, i.reason), key: const Key('incident-reason'),
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         Text('${i.robot} · ${_when(i.time)}', style: TextStyle(color: context.muted)),

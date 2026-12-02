@@ -49,8 +49,12 @@ class DockCard extends StatelessWidget {
           if (why != null) Text(why, style: sub),
         ])),
       ]),
-      Align(alignment: Alignment.centerRight, child: TextButton(key: const Key('dock-dismiss'),
-        onPressed: d.reset, child: Text(s.ok))),
+      // A failed docking can be tried again with the dock name it used.
+      Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
+        TextButton(key: const Key('dock-dismiss'), onPressed: d.reset, child: Text(s.ok)),
+        if (d.status == DockStatus.failed && d.dockId != null)
+          FilledButton.tonal(key: const Key('dock-retry'), onPressed: () => d.dockAt(d.dockId!), child: Text(s.retry)),
+      ]),
     ]);
   }
 }

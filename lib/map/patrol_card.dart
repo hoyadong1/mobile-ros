@@ -33,12 +33,14 @@ class PatrolCard extends StatelessWidget {
           child: LinearProgressIndicator(value: p.stops.isEmpty ? null : p.current / p.stops.length, minHeight: 6)),
       ]);
     }
+    final missed = [for (final i in p.missed) if (i >= 0 && i < p.stops.length) p.stops[i].name];
     final (icon, color, text) = switch (p.status) {
+      // Reaching the end with stops missed is not a clean finish: say so instead of showing a green check.
+      PatrolStatus.finished when missed.isNotEmpty => (Icons.warning_amber_rounded, const Color(0xFFB26A00), s.patrolFinishedWithMisses),
       PatrolStatus.finished => (Icons.check_circle, const Color(0xFF2E7D32), s.patrolFinished),
       PatrolStatus.canceled => (Icons.cancel_outlined, Colors.blueGrey, s.patrolStopped),
       _ => (Icons.error, const Color(0xFFB3261E), s.patrolFailed),
     };
-    final missed = [for (final i in p.missed) if (i >= 0 && i < p.stops.length) p.stops[i].name];
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Icon(icon, color: color), const SizedBox(width: 10),

@@ -294,7 +294,7 @@ class SensorPageState extends State<SensorPage> with ThrottledRebuild {
     for (final feed in list) {
       if (feed.source.topic != event['topic']) continue;
       try {
-        feed.add(decodeSensor(feed.source.kind, msg, fieldPath: feed.source.fieldPath), widget.clock());
+        feed.add(decodeSensor(feed.source.kind, msg, fieldPath: feed.source.fieldPath, s: context.strings), widget.clock());
       } catch (e) {
         feed.error = 'Unreadable message: $e'; // shown in the card, kept short
       }
@@ -360,7 +360,7 @@ class SensorPageState extends State<SensorPage> with ThrottledRebuild {
           children: [for (final f in list) SizedBox(width: width, child: SensorCard(feed: f, now: widget.clock(),
             onRemove: f.source.kind == SensorKind.custom ? () => _removeCustomSensor(f.source) : null,
             onPlot: connection == null ? null : (field) => Navigator.push(context, MaterialPageRoute(
-              builder: (_) => PlotPage(connection: connection!, topic: f.source.topic, title: f.source.kind.label,
+              builder: (_) => PlotPage(connection: connection!, topic: f.source.topic, title: f.source.kind.title(context.strings),
                 fields: [field])))))]),
         if (inactiveTopics > 0) Padding(padding: const EdgeInsets.only(top: 12), child: Text(
           key: const Key('sensors-inactive'),
@@ -426,7 +426,7 @@ class SensorCard extends StatelessWidget {
           Icon(_icon(feed.source.kind), color: _accent, size: 22),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(feed.source.kind.label, style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(feed.source.kind.title(context.strings), style: const TextStyle(fontWeight: FontWeight.w800)),
             Text(feed.source.topic, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(color: context.muted, fontSize: 12)),
           ])),

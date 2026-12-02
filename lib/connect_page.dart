@@ -1,4 +1,6 @@
 import 'usage_stats.dart';
+import 'demo/demo_connection.dart';
+import 'demo/demo_world.dart';
 import 'app_language.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'robot_summary.dart' show localizedKindName;
@@ -359,6 +361,39 @@ class _ConnectPageState extends State<ConnectPage> {
     }
   }
 
+  /// No robot yet: a simulated one in a small home, entirely on the phone.
+  Widget _demoCard(ThemeData theme) {
+    final cs = theme.colorScheme;
+    return Card(key: const Key('demo-card'), margin: EdgeInsets.zero, color: cs.tertiaryContainer,
+      child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.science_outlined, color: cs.onTertiaryContainer),
+          const SizedBox(width: 10),
+          Expanded(child: Text(context.strings.demoNoRobot,
+              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: cs.onTertiaryContainer))),
+        ]),
+        const SizedBox(height: 6),
+        Text(context.strings.demoTryHint, style: TextStyle(color: cs.onTertiaryContainer)),
+        const SizedBox(height: 10),
+        FilledButton.icon(key: const Key('demo-start'), onPressed: isConnecting ? null : _startDemo,
+            icon: const Icon(Icons.play_arrow), label: Text(context.strings.demoTry)),
+      ])));
+  }
+
+  /// Opens the workspace on the demo robot. Nothing is saved to the robot list and nothing leaves the phone.
+  Future<void> _startDemo() async {
+    if (isConnecting) return;
+    final world = DemoWorld();
+    final connection = DemoRosConnection(world);
+    try {
+      await Navigator.push<bool>(context, MaterialPageRoute<bool>(
+        builder: (_) => MainPage(ip: DemoRosConnection.host, port: '0', connection: connection,
+            connectionFactory: (_, _) => DemoRosConnection(world), address: context.strings.demoAddress)));
+    } finally {
+      connection.close();
+    }
+  }
+
   @override
   void dispose() {
     _widgetActions?.cancel();
@@ -394,6 +429,7 @@ class _ConnectPageState extends State<ConnectPage> {
               case 'language': _chooseLanguage();
               case 'stats': _toggleStats();
               case 'guide': _showHelp();
+              case 'demo': _startDemo();
               case 'fleet': Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const FleetServerConnectPage()));
               case 'messages': Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const MessageDefinitionsPage()));
               case 'letter': Navigator.push(context, MaterialPageRoute<void>(builder: (_) => LetterPage(session: CloudSession.shared)));
@@ -409,6 +445,8 @@ class _ConnectPageState extends State<ConnectPage> {
             if (cloudAccountsEnabled) PopupMenuItem(value: 'stats', key: const Key('app-stats'),
               child: ListTile(leading: const Icon(Icons.insights_outlined), title: Text(context.strings.statsMenu),
                 subtitle: Text(UsageStats.instance.consent == true ? context.strings.statsMenuOn : context.strings.statsMenuOff))),
+            PopupMenuItem(value: 'demo', key: const Key('app-demo'),
+              child: ListTile(leading: const Icon(Icons.science_outlined), title: Text(context.strings.demoTry))),
             PopupMenuItem(value: 'guide', child: ListTile(leading: const Icon(Icons.help_outline), title: Text(context.strings.connectionGuide))),
             PopupMenuItem(value: 'fleet', child: ListTile(leading: const Icon(Icons.factory_outlined), title: Text(context.strings.fleetServer))),
             if (directRosSupported || zenohSupported)
@@ -440,6 +478,10 @@ class _ConnectPageState extends State<ConnectPage> {
                 Expanded(child: Text(context.strings.connectTitle, style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800, color: context.ink))),
               ]),
+              if (recentRobots.isEmpty) ...[
+                const SizedBox(height: 16),
+                _demoCard(theme),
+              ],
               if (errorMessage != null) ...[
                 const SizedBox(height: 16),
                 StatusPanel(title: context.strings.connectError, message: errorMessage!, isError: true),

@@ -1359,5 +1359,11 @@
   "statsDeny": "不用了",
   "statsMenu": "使用统计",
   "statsMenuOn": "正在发送匿名次数",
-  "statsMenuOff": "不发送"
+  "statsMenuOff": "不发送",
+  "demoTry": "无需机器人试用",
+  "demoNoRobot": "还没有机器人？",
+  "demoTryHint": "在一个小房子里驾驶模拟机器人，查看地图和激光，试用所有工具。只在手机上运行，不会发送任何数据。",
+  "demoBanner": "演示机器人：不是真实机器人",
+  "demoRealRobot": "连接真实机器人",
+  "demoAddress": "演示"
 }

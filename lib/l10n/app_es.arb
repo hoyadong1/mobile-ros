@@ -1359,5 +1359,11 @@
   "statsDeny": "No, gracias",
   "statsMenu": "Estadísticas de uso",
   "statsMenuOn": "Enviando recuentos anónimos",
-  "statsMenuOff": "No se envía"
+  "statsMenuOff": "No se envía",
+  "demoTry": "Probar sin robot",
+  "demoNoRobot": "¿Aún no tienes robot?",
+  "demoTryHint": "Conduce un robot simulado en una casa pequeña, mira su mapa y su láser y prueba todas las herramientas. Funciona en tu teléfono; no se envía nada.",
+  "demoBanner": "Robot de demostración: no es un robot real",
+  "demoRealRobot": "Conectar un robot real",
+  "demoAddress": "Demo"
 }

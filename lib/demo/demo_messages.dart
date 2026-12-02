@@ -1,0 +1,175 @@
+import 'dart:math' as math;
+
+import 'demo_world.dart';
+
+/// The demo robot's topics as a TurtleBot3 with Nav2 on ROS 2 Jazzy would name and type them.
+const demoTopicTypes = <String, String>{
+  '/map': 'nav_msgs/msg/OccupancyGrid',
+  '/scan': 'sensor_msgs/msg/LaserScan',
+  '/odom': 'nav_msgs/msg/Odometry',
+  '/tf': 'tf2_msgs/msg/TFMessage',
+  '/tf_static': 'tf2_msgs/msg/TFMessage',
+  '/amcl_pose': 'geometry_msgs/msg/PoseWithCovarianceStamped',
+  '/battery_state': 'sensor_msgs/msg/BatteryState',
+  '/cmd_vel': 'geometry_msgs/msg/Twist',
+  '/initialpose': 'geometry_msgs/msg/PoseWithCovarianceStamped',
+  '/goal_pose': 'geometry_msgs/msg/PoseStamped',
+  '/robot_description': 'std_msgs/msg/String',
+};
+
+/// Who publishes and who listens, for the topic explorer and node details.
+const demoPublishers = <String, List<String>>{
+  '/map': ['/map_server'],
+  '/scan': ['/demo_robot'],
+  '/odom': ['/demo_robot'],
+  '/tf': ['/demo_robot', '/amcl'],
+  '/tf_static': ['/robot_state_publisher'],
+  '/amcl_pose': ['/amcl'],
+  '/battery_state': ['/demo_robot'],
+  '/robot_description': ['/robot_state_publisher'],
+};
+const demoSubscribers = <String, List<String>>{
+  '/cmd_vel': ['/demo_robot'],
+  '/initialpose': ['/amcl'],
+  '/goal_pose': ['/bt_navigator'],
+  '/scan': ['/amcl'],
+  '/map': ['/amcl'],
+};
+
+/// The robot's name in its URDF (shown as the robot's name in the app).
+const demoRobotName = 'demo_turtlebot';
+const demoUrdf = '<?xml version="1.0"?><robot name="$demoRobotName"><link name="base_footprint"/>'
+    '<link name="base_link"/><link name="base_scan"/></robot>';
+
+Map<String, dynamic> _stamp(DateTime t) {
+  final us = t.microsecondsSinceEpoch;
+  return {'sec': us ~/ 1000000, 'nanosec': (us % 1000000) * 1000};
+}
+
+Map<String, dynamic> _header(DateTime t, String frame) => {'stamp': _stamp(t), 'frame_id': frame};
+
+Map<String, dynamic> _quat(double yaw) =>
+    {'x': 0.0, 'y': 0.0, 'z': math.sin(yaw / 2), 'w': math.cos(yaw / 2)};
+
+Map<String, dynamic> _pose(double x, double y, double yaw) => {
+      'position': {'x': x, 'y': y, 'z': 0.0},
+      'orientation': _quat(yaw),
+    };
+
+Map<String, dynamic> _transform(DateTime t, String parent, String child, double x, double y, double z, double yaw) => {
+      'header': _header(t, parent),
+      'child_frame_id': child,
+      'transform': {
+        'translation': {'x': x, 'y': y, 'z': z},
+        'rotation': _quat(yaw),
+      },
+    };
+
+/// Message builders, each reading the world as it is now.
+extension DemoMessages on DemoWorld {
+  Map<String, dynamic> mapMessage() {
+    final t = now();
+    return {
+      'header': _header(t, 'map'),
+      'info': {
+        'map_load_time': _stamp(t),
+        'resolution': DemoWorld.resolution,
+        'width': DemoWorld.width,
+        'height': DemoWorld.height,
+        'origin': _pose(DemoWorld.originX, DemoWorld.originY, 0),
+      },
+      'data': grid.toList(growable: false),
+    };
+  }
+
+  Map<String, dynamic> scanMessage() => {
+        'header': _header(now(), 'base_scan'),
+        'angle_min': -math.pi,
+        'angle_max': math.pi - 2 * math.pi / DemoWorld.scanBeams,
+        'angle_increment': 2 * math.pi / DemoWorld.scanBeams,
+        'time_increment': 0.0,
+        'scan_time': 0.1,
+        'range_min': DemoWorld.scanRangeMin,
+        'range_max': DemoWorld.scanRangeMax,
+        // rosbridge sends a missing return (inf) as null.
+        'ranges': scan(),
+        'intensities': const <double>[],
+      };
+
+  /// Odometry starts where the robot started (odom frame), as on a real robot.
+  Map<String, dynamic> odomMessage() {
+    final o = odomPose;
+    return {
+      'header': _header(now(), 'odom'),
+      'child_frame_id': 'base_footprint',
+      'pose': {'pose': _pose(o.x, o.y, o.yaw), 'covariance': List<double>.filled(36, 0)},
+      'twist': {
+        'twist': {
+          'linear': {'x': linear, 'y': 0.0, 'z': 0.0},
+          'angular': {'x': 0.0, 'y': 0.0, 'z': angular},
+        },
+        'covariance': List<double>.filled(36, 0),
+      },
+    };
+  }
+
+  /// The robot in the odom frame: the map pose seen from the start pose.
+  ({double x, double y, double yaw}) get odomPose {
+    const s = DemoWorld.start;
+    final dx = x - s.x, dy = y - s.y, c = math.cos(-s.yaw), si = math.sin(-s.yaw);
+    return (x: dx * c - dy * si, y: dx * si + dy * c, yaw: yaw - s.yaw);
+  }
+
+  Map<String, dynamic> tfMessage() {
+    final t = now();
+    final o = odomPose;
+    const s = DemoWorld.start;
+    return {
+      'transforms': [
+        _transform(t, 'map', 'odom', s.x, s.y, 0, s.yaw),
+        _transform(t, 'odom', 'base_footprint', o.x, o.y, 0, o.yaw),
+      ],
+    };
+  }
+
+  Map<String, dynamic> tfStaticMessage() {
+    final t = now();
+    return {
+      'transforms': [
+        _transform(t, 'base_footprint', 'base_link', 0, 0, 0.010, 0),
+        _transform(t, 'base_link', 'base_scan', DemoWorld.scanOffsetX, 0, DemoWorld.scanHeight, 0),
+      ],
+    };
+  }
+
+  Map<String, dynamic> amclPoseMessage() {
+    final cov = List<double>.filled(36, 0);
+    cov[0] = cov[7] = 0.0025;
+    cov[35] = 0.0007;
+    return {
+      'header': _header(now(), 'map'),
+      'pose': {'pose': _pose(x, y, yaw), 'covariance': cov},
+    };
+  }
+
+  Map<String, dynamic> batteryMessage() => {
+        'header': _header(now(), 'base_link'),
+        'voltage': 11.1 + 1.5 * battery,
+        'temperature': 31.0,
+        'current': -0.4 - 1.2 * linear.abs(),
+        'charge': 1.8 * battery,
+        'capacity': 0.0,
+        'design_capacity': 1.8,
+        'percentage': battery,
+        'power_supply_status': 2, // discharging
+        'power_supply_health': 1,
+        'power_supply_technology': 3, // LiPo
+        'present': true,
+        'cell_voltage': const <double>[],
+        'cell_temperature': const <double>[],
+        'location': 'base',
+        'serial_number': 'DEMO',
+      };
+
+  Map<String, dynamic> robotDescriptionMessage() => {'data': demoUrdf};
+}

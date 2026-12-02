@@ -1359,5 +1359,11 @@
   "statsDeny": "しない",
   "statsMenu": "利用統計",
   "statsMenuOn": "匿名の回数を送信中",
-  "statsMenuOff": "送信しない"
+  "statsMenuOff": "送信しない",
+  "demoTry": "ロボットなしで試す",
+  "demoNoRobot": "まだロボットがありませんか？",
+  "demoTryHint": "小さな家の中の仮想ロボットを操縦し、地図やレーザーを見て、すべてのツールを試せます。スマホの中だけで動き、どこにも送信しません。",
+  "demoBanner": "デモロボット：実機ではありません",
+  "demoRealRobot": "実機をつなぐ",
+  "demoAddress": "デモ"
 }

@@ -1359,5 +1359,11 @@
   "statsDeny": "안 함",
   "statsMenu": "사용 통계",
   "statsMenuOn": "익명 횟수를 보내는 중",
-  "statsMenuOff": "보내지 않음"
+  "statsMenuOff": "보내지 않음",
+  "demoTry": "로봇 없이 둘러보기",
+  "demoNoRobot": "아직 로봇이 없나요?",
+  "demoTryHint": "작은 집 안의 가상 로봇을 조종하고, 지도와 레이저를 보고, 모든 도구를 써 보세요. 폰 안에서만 돌아가며 어디에도 보내지 않아요.",
+  "demoBanner": "데모 로봇: 실제 로봇이 아니에요",
+  "demoRealRobot": "실제 로봇 연결하기",
+  "demoAddress": "데모"
 }

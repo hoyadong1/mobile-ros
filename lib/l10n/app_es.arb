@@ -1303,5 +1303,8 @@
   "lettersLeft": "{count, plural, =0 {No puedes enviar más por ahora} one {Puedes enviar 1 carta más} other {Puedes enviar {count} cartas más}}",
   "rtLetterEmpty": "Escribe primero tu carta.",
   "rtLetterTooLong": "La carta es demasiado larga. Acórtala y vuelve a enviarla.",
-  "rtLettersLimit": "Ya enviaste todas tus cartas por ahora. Inténtalo más tarde."
+  "rtLettersLimit": "Ya enviaste todas tus cartas por ahora. Inténtalo más tarde.",
+  "letterAttach": "Añadir la versión de la app y el sistema para reproducir el problema con más facilidad",
+  "letterNeedsAccount": "Para escribir una carta, inicia sesión con tu cuenta de Mobile ROS. La cuenta es gratuita.",
+  "letterSignIn": "Iniciar sesión para escribir"
 }

@@ -1303,5 +1303,8 @@
   "lettersLeft": "{count, plural, =0 {目前不能再寄了} other {现在还可以寄 {count} 封}}",
   "rtLetterEmpty": "请先写信。",
   "rtLetterTooLong": "信太长了,请缩短后再寄。",
-  "rtLettersLimit": "目前能寄的信已经寄完了,请稍后再试。"
+  "rtLettersLimit": "目前能寄的信已经寄完了,请稍后再试。",
+  "letterAttach": "附上应用版本和系统信息(便于重现问题)",
+  "letterNeedsAccount": "写信需要先登录 Mobile ROS 账号。账号免费。",
+  "letterSignIn": "登录后写信"
 }

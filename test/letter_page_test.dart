@@ -9,12 +9,16 @@ import 'package:ros_tester/l10n/generated/app_localizations.dart';
 void main() {
   testWidgets('a letter is sent with its kind and the answer wish, then the count goes down', (tester) async {
     final session = FakeCloudSession(signedIn: true)..lettersLeft = 2;
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(home: LetterPage(session: session)));
     await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(find.byKey(const Key('letter-send'))).onPressed, isNull, reason: 'nothing written yet');
     expect(find.text('2 letters left for now'), findsOneWidget);
     await tester.tap(find.byKey(const Key('letter-kind-idea')));
     await tester.enterText(find.byKey(const Key('letter-text')), '  Please add a dark map theme.  ');
+    await tester.ensureVisible(find.byKey(const Key('letter-answer')));
     await tester.tap(find.byKey(const Key('letter-answer')));
     await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('letter-send')));
@@ -39,6 +43,47 @@ void main() {
     expect(find.byKey(const Key('letter-error')), findsOneWidget);
     expect(find.text('You have sent all your letters for now. Try again later.'), findsOneWidget);
     expect(session.letters, isEmpty);
+  });
+
+  testWidgets('a problem letter can carry the app version and system, shown to the person before it is sent', (tester) async {
+    final session = FakeCloudSession(signedIn: true);
+    await tester.pumpWidget(MaterialApp(home: LetterPage(session: session, diagnostics: (language) => 'Mobile ROS 9.9 · test OS · $language')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<CheckboxListTile>(find.byKey(const Key('letter-attach'))).value, isFalse, reason: 'not by default');
+    await tester.tap(find.byKey(const Key('letter-kind-problem')));
+    await tester.pump();
+    expect(tester.widget<CheckboxListTile>(find.byKey(const Key('letter-attach'))).value, isTrue, reason: 'a problem pre-ticks it');
+    expect(find.text('Mobile ROS 9.9 · test OS · en'), findsOneWidget, reason: 'the exact line is visible');
+    await tester.enterText(find.byKey(const Key('letter-text')), 'The map is blank');
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('letter-send')));
+    await tester.tap(find.byKey(const Key('letter-send')));
+    await tester.pumpAndSettle();
+    expect(session.letters.single.$1, 'The map is blank\n\n— Mobile ROS 9.9 · test OS · en');
+    // Unticked: nothing is added.
+    await tester.tap(find.byKey(const Key('letter-attach')));
+    await tester.enterText(find.byKey(const Key('letter-text')), 'Again');
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('letter-send')));
+    await tester.tap(find.byKey(const Key('letter-send')));
+    await tester.pumpAndSettle();
+    expect(session.letters.last.$1, 'Again');
+  });
+
+  testWidgets('without an account the page asks to sign in, then shows the letter form', (tester) async {
+    final session = FakeCloudSession();
+    await tester.pumpWidget(MaterialApp(home: LetterPage(session: session)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('letter-needs-account')), findsOneWidget);
+    expect(find.byKey(const Key('letter-text')), findsNothing);
+    await tester.tap(find.byKey(const Key('letter-sign-in')));
+    await tester.pumpAndSettle();
+    expect(find.byType(CloudRobotsPage), findsOneWidget);
+    await session.signIn('owner@example.com', 'a-long-password');
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('letter-text')), findsOneWidget);
+    expect(find.text('3 letters left for now'), findsOneWidget);
   });
 
   testWidgets('the account page opens the letter page', (tester) async {

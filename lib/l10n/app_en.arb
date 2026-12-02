@@ -3325,5 +3325,8 @@
   },
   "rtLetterEmpty": "Write your letter first.",
   "rtLetterTooLong": "This letter is too long. Shorten it and send again.",
-  "rtLettersLimit": "You have sent all your letters for now. Try again later."
+  "rtLettersLimit": "You have sent all your letters for now. Try again later.",
+  "letterAttach": "Add the app version and system, so a problem is easier to reproduce",
+  "letterNeedsAccount": "To write a letter, sign in to your Mobile ROS account. The account is free.",
+  "letterSignIn": "Sign in to write"
 }

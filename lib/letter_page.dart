@@ -1,13 +1,18 @@
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:material_ui/material_ui.dart';
+import 'app_info.dart';
 import 'app_language.dart';
+import 'cloud_robots_page.dart';
 import 'cloud_session.dart';
 
 /// A letter to the developer: a question, an idea, a problem or a thank-you. The server keeps it for the
 /// developer to read; the account's email is used only when the writer asks for an answer.
+/// Without an account the page offers to sign in first, then comes back to the letter.
 class LetterPage extends StatefulWidget {
-  const LetterPage({super.key, required this.session});
+  const LetterPage({super.key, required this.session, this.diagnostics});
   final CloudSession session;
+  /// The line "attach the app version and system" adds (tests); the app's own by default.
+  final String Function(String languageCode)? diagnostics;
   @override
   State<LetterPage> createState() => _LetterPageState();
 }
@@ -16,7 +21,7 @@ class _LetterPageState extends State<LetterPage> {
   static const _kinds = ['question', 'idea', 'problem', 'thanks'];
   final _text = TextEditingController();
   String _kind = 'question';
-  bool _wantsAnswer = false, _busy = false, _sent = false;
+  bool _wantsAnswer = false, _attach = false, _busy = false, _sent = false;
   LetterInfo? _info;
   String? _error;
 
@@ -24,10 +29,20 @@ class _LetterPageState extends State<LetterPage> {
   void initState() {
     super.initState();
     _text.addListener(() => setState(() {}));
-    widget.session.letterInfo().then((info) { if (mounted) setState(() => _info = info); }, onError: (_) {});
+    _loadInfo();
   }
   @override
   void dispose() { _text.dispose(); super.dispose(); }
+
+  void _loadInfo() {
+    if (!widget.session.signedIn) return;
+    widget.session.letterInfo().then((info) { if (mounted) setState(() => _info = info); }, onError: (_) {});
+  }
+
+  String get _footer => (widget.diagnostics ?? diagnosticLine)(Localizations.localeOf(context).languageCode);
+  /// What goes after the person's words when they chose to attach the system line.
+  String get _attachment => _attach ? '\n\n— $_footer' : '';
+  int get _room => (_info?.maxChars ?? 800) - _attachment.runes.length;
 
   String _kindLabel(String kind) {
     final s = context.strings;
@@ -39,11 +54,19 @@ class _LetterPageState extends State<LetterPage> {
     };
   }
 
+  Future<void> _signIn() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => CloudRobotsPage(session: widget.session, signInOnly: true)));
+    if (!mounted) return;
+    setState(() {});
+    _loadInfo();
+  }
+
   Future<void> _send() async {
     if (_busy) return;
     setState(() { _busy = true; _error = null; });
     try {
-      final left = await widget.session.sendLetter(_text.text.trim(), _kind, wantsAnswer: _wantsAnswer);
+      final left = await widget.session.sendLetter('${_text.text.trim()}$_attachment', _kind, wantsAnswer: _wantsAnswer);
       if (!mounted) return;
       setState(() { _sent = true; _text.clear(); _info = LetterInfo(left, _info?.maxChars ?? 800); });
     } catch (error) {
@@ -56,9 +79,19 @@ class _LetterPageState extends State<LetterPage> {
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
-    final max = _info?.maxChars ?? 800;
+    if (!widget.session.signedIn) {
+      return Scaffold(appBar: AppBar(title: Text(s.letterTitle)),
+        body: SafeArea(child: Align(alignment: Alignment.topCenter, child: SingleChildScrollView(padding: const EdgeInsets.all(20),
+          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(s.letterIntro), const SizedBox(height: 12),
+              Text(s.letterNeedsAccount, key: const Key('letter-needs-account')), const SizedBox(height: 20),
+              FilledButton.icon(key: const Key('letter-sign-in'), onPressed: _signIn,
+                icon: const Icon(Icons.login), label: Text(s.letterSignIn)),
+            ]))))));
+    }
     final left = _info?.remaining;
-    final canSend = !_busy && _text.text.trim().isNotEmpty && _text.text.runes.length <= max && (left ?? 1) > 0;
+    final canSend = !_busy && _text.text.trim().isNotEmpty && _text.text.runes.length <= _room && (left ?? 1) > 0;
     return Scaffold(
       appBar: AppBar(title: Text(s.letterTitle)),
       body: SafeArea(child: Align(alignment: Alignment.topCenter, child: SingleChildScrollView(
@@ -70,12 +103,18 @@ class _LetterPageState extends State<LetterPage> {
             const SizedBox(height: 16),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final kind in _kinds) ChoiceChip(key: Key('letter-kind-$kind'), label: Text(_kindLabel(kind)),
-                selected: _kind == kind, onSelected: _busy ? null : (_) => setState(() => _kind = kind)),
+                selected: _kind == kind, onSelected: _busy ? null : (_) => setState(() {
+                  _kind = kind;
+                  _attach = kind == 'problem'; // a problem usually needs it; the person can untick
+                })),
             ]),
             const SizedBox(height: 16),
             TextField(key: const Key('letter-text'), controller: _text, enabled: !_busy, minLines: 6, maxLines: 12,
-              maxLength: max, maxLengthEnforcement: MaxLengthEnforcement.enforced, keyboardType: TextInputType.multiline,
+              maxLength: _room, maxLengthEnforcement: MaxLengthEnforcement.enforced, keyboardType: TextInputType.multiline,
               decoration: InputDecoration(border: const OutlineInputBorder(), hintText: s.letterHint)),
+            CheckboxListTile(key: const Key('letter-attach'), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading,
+              value: _attach, onChanged: _busy ? null : (v) => setState(() => _attach = v ?? false),
+              title: Text(s.letterAttach), subtitle: Text(_footer, key: const Key('letter-attach-line'))),
             CheckboxListTile(key: const Key('letter-answer'), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading,
               value: _wantsAnswer, onChanged: _busy ? null : (v) => setState(() => _wantsAnswer = v ?? false),
               title: Text(s.letterWantAnswer)),

@@ -1303,5 +1303,8 @@
   "lettersLeft": "{count, plural, =0 {지금은 더 보낼 수 없어요} other {지금 {count}통 더 보낼 수 있어요}}",
   "rtLetterEmpty": "먼저 편지를 적어 주세요.",
   "rtLetterTooLong": "편지가 너무 길어요. 줄여서 다시 보내 주세요.",
-  "rtLettersLimit": "지금 보낼 수 있는 편지를 다 보냈어요. 나중에 다시 시도해 주세요."
+  "rtLettersLimit": "지금 보낼 수 있는 편지를 다 보냈어요. 나중에 다시 시도해 주세요.",
+  "letterAttach": "앱 버전과 기기 정보를 덧붙여요 (문제를 다시 재현하기 쉬워요)",
+  "letterNeedsAccount": "편지를 쓰려면 Mobile ROS 계정으로 로그인해야 해요. 계정은 무료예요.",
+  "letterSignIn": "로그인하고 편지 쓰기"
 }

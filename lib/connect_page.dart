@@ -18,6 +18,8 @@ import 'ros_connection.dart';
 import 'widgets/status_panel.dart';
 import 'relay_access.dart';
 import 'cloud_robots_page.dart';
+import 'cloud_session.dart' show CloudSession;
+import 'letter_page.dart';
 
 /// Account access is a development preview; the local stability release keeps its existing scope.
 const cloudAccountsEnabled = bool.fromEnvironment('CLOUD_ACCOUNTS');
@@ -383,6 +385,7 @@ class _ConnectPageState extends State<ConnectPage> {
               case 'guide': _showHelp();
               case 'fleet': Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const FleetServerConnectPage()));
               case 'messages': Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const MessageDefinitionsPage()));
+              case 'letter': Navigator.push(context, MaterialPageRoute<void>(builder: (_) => LetterPage(session: CloudSession.shared)));
               case 'support': Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SupportPage()));
               case 'licenses': showLicensePage(context: context, applicationName: 'Mobile ROS',
                   applicationLegalese: 'Apache License 2.0');
@@ -396,6 +399,8 @@ class _ConnectPageState extends State<ConnectPage> {
             PopupMenuItem(value: 'fleet', child: ListTile(leading: const Icon(Icons.factory_outlined), title: Text(context.strings.fleetServer))),
             if (directRosSupported || zenohSupported)
               PopupMenuItem(value: 'messages', child: ListTile(leading: const Icon(Icons.data_object), title: Text(context.strings.messageDefinitions))),
+            if (cloudAccountsEnabled)
+              PopupMenuItem(value: 'letter', key: const Key('app-letter'), child: ListTile(leading: const Icon(Icons.mail_outline), title: Text(context.strings.letterTitle))),
             PopupMenuItem(value: 'support', child: ListTile(leading: const Icon(Icons.favorite_outline, color: Color(0xFFD81B60)), title: Text(context.strings.supportApp))),
             PopupMenuItem(value: 'licenses', key: const Key('app-licenses'),
               child: ListTile(leading: const Icon(Icons.gavel_outlined), title: Text(context.strings.openSourceLicenses))),

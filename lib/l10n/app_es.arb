@@ -1352,5 +1352,12 @@
   "snUltrasound": "Ultrasonido",
   "snLimits": "Límites",
   "anyRobotOnWifi": "Cualquier robot en este Wi-Fi",
-  "robotFallbackName": "un robot"
+  "robotFallbackName": "un robot",
+  "statsTitle": "¿Quieres ayudar a mejorar la app?",
+  "statsBody": "La app puede enviar una vez al día recuentos anónimos: qué pantallas se abren, qué problemas ocurren (conexión fallida, enlace perdido, trayecto fallido) y qué idioma usas. Nunca tu robot, dirección, mapa, posición, conversaciones, correo ni cuenta. Puedes cambiarlo cuando quieras en el menú.",
+  "statsAllow": "Permitir",
+  "statsDeny": "No, gracias",
+  "statsMenu": "Estadísticas de uso",
+  "statsMenuOn": "Enviando recuentos anónimos",
+  "statsMenuOff": "No se envía"
 }

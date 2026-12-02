@@ -1,3 +1,4 @@
+import 'usage_stats.dart';
 import 'app_language.dart';
 import 'relay_messages.dart';
 import 'dart:async';
@@ -193,6 +194,7 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
   @override
   void initState() {
     super.initState();
+    UsageStats.instance.count('screen_map');
     placeBook.addListener(_onPlaces);
     if (!placeBook.loaded) placeBook.load();
     widget.zones?.addListener(_onZones);
@@ -1065,12 +1067,15 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
         case NavStatus.active:
           navState = NavState.active;
         case NavStatus.succeeded:
+          if (navState != NavState.succeeded) UsageStats.instance.count('nav_succeeded');
           navState = NavState.succeeded;
           path = [];
         case NavStatus.canceled:
+          if (navState != NavState.canceled) UsageStats.instance.count('nav_canceled');
           navState = NavState.canceled;
           path = [];
         case NavStatus.failed:
+          if (navState != NavState.failed) UsageStats.instance.count('nav_failed');
           navState = NavState.failed;
           path = [];
       }

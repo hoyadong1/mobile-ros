@@ -1,4 +1,5 @@
 import 'agent/log_text.dart' show agentTextIn;
+import 'usage_stats.dart';
 import 'app_language.dart';
 import 'memory.dart';
 import 'robot_identity.dart';
@@ -510,6 +511,7 @@ class _MainPageState extends State<MainPage> {
   @override
   void initState() {
     super.initState();
+    UsageStats.instance.count('screen_workspace');
     _presence = widget.presence ?? (ForegroundPresence.supported ? ForegroundPresence.instance : null);
     // The notification's Stop button stops everything, like Stop all.
     _presenceActions = _presence?.actions.listen((a) {
@@ -533,11 +535,14 @@ class _MainPageState extends State<MainPage> {
       if (!mounted) return;
       setState(() {});
       _updatePresence();
+      final byUser = (widget.connection.lastError ?? '').contains('Connection closed');
+      if (!byUser) UsageStats.instance.count('link_lost');
       // The AI or a routine may have been driving with no control screen open: say so loudly.
       final now = DateTime.now();
       final moving = robots.where((r) => lostWhileMoving(lastMotion: r.session.drive.lastMotionAt,
           movingNow: !r.session.drive.current.isStop, now: now)).map((r) => r.session.name).toList();
       if (moving.isNotEmpty) {
+        if (!byUser) UsageStats.instance.count('link_lost_moving');
         _warnLinkLost(moving);
         // The dialog is not seen with the screen off or another app in front: a notification is.
         for (final r in robots.where((r) => moving.contains(r.session.name))) {
@@ -603,6 +608,7 @@ class _MainPageState extends State<MainPage> {
 
   /// Stops every robot on the connection: motion, navigation goals and running routines.
   void stopAll() {
+    UsageStats.instance.count('stop_pressed');
     for (final r in robots) {
       r.routineAgent.stop();
       r.session.nav.cancel();

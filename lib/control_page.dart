@@ -1,3 +1,4 @@
+import 'usage_stats.dart';
 import 'app_language.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -173,6 +174,7 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
   @override
   void initState() {
     super.initState();
+    UsageStats.instance.count('screen_control');
     WidgetsBinding.instance.addObserver(this);
     try {
       _padSubscription = widget.padEvents().listen(_onPad, onError: (_) {}); // no controller support: nothing

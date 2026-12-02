@@ -1,3 +1,4 @@
+import 'usage_stats.dart';
 import 'app_language.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'robot_summary.dart' show localizedKindName;
@@ -65,6 +66,7 @@ class _ConnectPageState extends State<ConnectPage> {
   @override
   void initState() {
     super.initState();
+    if (cloudAccountsEnabled) WidgetsBinding.instance.addPostFrameCallback((_) => _askStats());
     // A relay address shows the token field (and fills in the token saved for it).
     _ipController.addListener(() {
       if (!mounted) return;
@@ -213,6 +215,7 @@ class _ConnectPageState extends State<ConnectPage> {
           connectionFactory: (_, _) => live.connect(), address: 'Zenoh · $router · ${context.strings.rosDomain(domain)}'),
       ));
     } catch (error) {
+      UsageStats.instance.count('connect_fail');
       if (mounted && attempt == _attempt) {
         // The router not answering has a message in the app's language; other problems (a build without Zenoh)
         // keep what the connection said.
@@ -253,6 +256,7 @@ class _ConnectPageState extends State<ConnectPage> {
           address: ['ROS 2', if (ip.isNotEmpty) ip, context.strings.rosDomain(domain)].join(' · ')),
       ));
     } catch (error) {
+      UsageStats.instance.count('connect_fail');
       if (mounted && attempt == _attempt) {
         setState(() => errorMessage = switch (error) {
           UnsupportedError(:final message) => '$message',
@@ -291,6 +295,7 @@ class _ConnectPageState extends State<ConnectPage> {
           onRobotIdentified: (identity) => _identifyRecent(RecentRobot(ConnectMode.foxglove, host, port), identity)),
       ));
     } catch (_) {
+      UsageStats.instance.count('connect_fail');
       if (mounted && attempt == _attempt) setState(() => errorMessage = context.strings.foxgloveError('$host:$port'));
     } finally {
       if (attempt == _attempt) {
@@ -339,6 +344,7 @@ class _ConnectPageState extends State<ConnectPage> {
           onRobotIdentified: (identity) => _identifyRecent(RecentRobot(ConnectMode.rosbridge, ip, port), identity)),
       ));
     } catch (_) {
+      UsageStats.instance.count('connect_fail');
       if (mounted && attempt == _attempt) {
         setState(() => errorMessage =
           _relay ? context.strings.relayError
@@ -386,6 +392,7 @@ class _ConnectPageState extends State<ConnectPage> {
             switch (v) {
               case 'appearance': chooseThemeMode(context);
               case 'language': _chooseLanguage();
+              case 'stats': _toggleStats();
               case 'guide': _showHelp();
               case 'fleet': Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const FleetServerConnectPage()));
               case 'messages': Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const MessageDefinitionsPage()));
@@ -399,6 +406,9 @@ class _ConnectPageState extends State<ConnectPage> {
             PopupMenuItem(value: 'appearance', child: ListTile(leading: const Icon(Icons.brightness_6_outlined), title: Text(context.strings.appearance))),
             PopupMenuItem(value: 'language', key: const Key('app-language'),
               child: ListTile(leading: const Icon(Icons.language), title: Text(context.strings.language))),
+            if (cloudAccountsEnabled) PopupMenuItem(value: 'stats', key: const Key('app-stats'),
+              child: ListTile(leading: const Icon(Icons.insights_outlined), title: Text(context.strings.statsMenu),
+                subtitle: Text(UsageStats.instance.consent == true ? context.strings.statsMenuOn : context.strings.statsMenuOff))),
             PopupMenuItem(value: 'guide', child: ListTile(leading: const Icon(Icons.help_outline), title: Text(context.strings.connectionGuide))),
             PopupMenuItem(value: 'fleet', child: ListTile(leading: const Icon(Icons.factory_outlined), title: Text(context.strings.fleetServer))),
             if (directRosSupported || zenohSupported)
@@ -538,6 +548,25 @@ class _ConnectPageState extends State<ConnectPage> {
         ),
       ))),
     );
+  }
+
+  /// First launch: ask once whether anonymous counts may be sent (see usage_stats.dart).
+  Future<void> _askStats() async {
+    if (!mounted || UsageStats.instance.consent != null) return;
+    final answer = await showDialog<bool>(context: context, barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        key: const Key('stats-consent'),
+        title: Text(context.strings.statsTitle),
+        content: SingleChildScrollView(child: Text(context.strings.statsBody)),
+        actions: [
+          TextButton(key: const Key('stats-deny'), onPressed: () => Navigator.pop(context, false), child: Text(context.strings.statsDeny)),
+          FilledButton(key: const Key('stats-allow'), onPressed: () => Navigator.pop(context, true), child: Text(context.strings.statsAllow)),
+        ]));
+    await UsageStats.instance.setConsent(answer ?? false);
+  }
+
+  Future<void> _toggleStats() async {
+    await UsageStats.instance.setConsent(UsageStats.instance.consent != true);
   }
 
   Future<void> _chooseLanguage() async {

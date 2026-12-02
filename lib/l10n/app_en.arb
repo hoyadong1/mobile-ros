@@ -3400,5 +3400,12 @@
   "anyRobotOnWifi": "Any robot on this Wi-Fi",
   "robotFallbackName": "a robot",
   "@anyRobotOnWifi": {"description": "Name shown for a saved connection that has no address (any robot on the Wi-Fi)."},
-  "@robotFallbackName": {"description": "Stands in for a robot's name in a sentence when it has none, e.g. \"Is this a robot?\""}
+  "@robotFallbackName": {"description": "Stands in for a robot's name in a sentence when it has none, e.g. \"Is this a robot?\""},
+  "statsTitle": "Help improve the app?",
+  "statsBody": "The app can send anonymous counts once a day: which screens are opened, which problems happen (a failed connection, a lost link, a failed trip), and which language you use. Never your robot, address, map, position, conversations, email or account. You can change this any time in the menu.",
+  "statsAllow": "Allow",
+  "statsDeny": "No thanks",
+  "statsMenu": "Usage statistics",
+  "statsMenuOn": "Sending anonymous counts",
+  "statsMenuOff": "Not sending"
 }

@@ -1,3 +1,4 @@
+import 'usage_stats.dart';
 import 'page_cover.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -28,6 +29,8 @@ Future<void> main() async {
   MediaKit.ensureInitialized(); // RTSP camera playback (libmpv)
   await loadThemeMode();
   await loadAppLanguage();
+  await UsageStats.instance.load();
+  if (cloudAccountsEnabled) unawaited(UsageStats.instance.flush());
   await RelayAccess.load(); // tokens for robots reached through the relay
   // The background notification's Stop button talks to the app through this port.
   ForegroundPresence.initCommunication();

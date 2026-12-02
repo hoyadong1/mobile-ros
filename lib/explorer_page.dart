@@ -1,3 +1,4 @@
+import 'usage_stats.dart';
 import 'app_language.dart';
 import 'dart:async';
 import 'app_theme.dart';
@@ -65,6 +66,7 @@ class ExplorerPageState extends State<ExplorerPage> {
   @override
   void initState() {
     super.initState();
+    UsageStats.instance.count('screen_explorer');
     _connect();
   }
 

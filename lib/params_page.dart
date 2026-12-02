@@ -1,3 +1,4 @@
+import 'usage_stats.dart';
 import 'app_language.dart';
 import 'widgets/readable_width.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,6 +39,7 @@ class _TuneRobotPageState extends State<TuneRobotPage> {
   @override
   void initState() {
     super.initState();
+    UsageStats.instance.count('screen_params');
     _load();
   }
 

@@ -1,3 +1,4 @@
+import 'usage_stats.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -43,6 +44,7 @@ class _IncidentsPageState extends State<IncidentsPage> {
   @override
   void initState() {
     super.initState();
+    UsageStats.instance.count('screen_incidents');
     _load();
   }
 

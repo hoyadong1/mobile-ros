@@ -1,3 +1,4 @@
+import 'usage_stats.dart';
 import 'app_language.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,6 +31,7 @@ class _AssistantPageState extends State<AssistantPage> {
   @override
   void initState() {
     super.initState();
+    UsageStats.instance.count('screen_assistant');
     if (widget.startOnRoutines) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && ToolTabs.splitAxis(MediaQuery.sizeOf(context)) == null) {

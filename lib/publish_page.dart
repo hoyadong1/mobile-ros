@@ -1,3 +1,4 @@
+import 'usage_stats.dart';
 import 'app_language.dart';
 import 'relay_messages.dart';
 import 'dart:async';
@@ -67,6 +68,7 @@ class _PublishPageState extends State<PublishPage> {
   @override
   void initState() {
     super.initState();
+    UsageStats.instance.count('screen_publish');
     _loadLocalDefinitions();
     _connect();
   }

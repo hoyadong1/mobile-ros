@@ -1352,5 +1352,12 @@
   "snUltrasound": "超音波",
   "snLimits": "限界",
   "anyRobotOnWifi": "このWi-Fi上のどのロボットでも",
-  "robotFallbackName": "ロボット"
+  "robotFallbackName": "ロボット",
+  "statsTitle": "アプリの改善にご協力いただけますか？",
+  "statsBody": "アプリは1日1回、匿名の回数だけを送れます。どの画面を開くか、どんな問題が起きるか（接続失敗、接続切れ、移動の失敗）、どの言語を使うかです。ロボット、アドレス、地図、位置、会話、メール、アカウントは送りません。メニューでいつでも変更できます。",
+  "statsAllow": "許可",
+  "statsDeny": "しない",
+  "statsMenu": "利用統計",
+  "statsMenuOn": "匿名の回数を送信中",
+  "statsMenuOff": "送信しない"
 }

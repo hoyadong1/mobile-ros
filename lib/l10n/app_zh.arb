@@ -1352,5 +1352,12 @@
   "snUltrasound": "超声波",
   "snLimits": "量程范围",
   "anyRobotOnWifi": "此 Wi-Fi 上的任意机器人",
-  "robotFallbackName": "机器人"
+  "robotFallbackName": "机器人",
+  "statsTitle": "愿意帮助改进应用吗？",
+  "statsBody": "应用可每天发送一次匿名次数：打开了哪些页面、出现了哪些问题（连接失败、连接中断、移动失败）以及使用的语言。绝不发送机器人、地址、地图、位置、对话、邮箱或账号。你可随时在菜单中更改。",
+  "statsAllow": "允许",
+  "statsDeny": "不用了",
+  "statsMenu": "使用统计",
+  "statsMenuOn": "正在发送匿名次数",
+  "statsMenuOff": "不发送"
 }

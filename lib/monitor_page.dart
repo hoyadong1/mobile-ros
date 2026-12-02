@@ -1,3 +1,4 @@
+import 'usage_stats.dart';
 import 'app_language.dart';
 import 'dart:async';
 import 'tool_tabs.dart';
@@ -80,6 +81,7 @@ class SensorPageState extends State<SensorPage> with ThrottledRebuild {
   @override
   void initState() {
     super.initState();
+    UsageStats.instance.count('screen_status');
     _connect();
     // Re-evaluates "stale" and the rate even when a topic goes quiet.
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) { if (mounted) setState(() {}); });

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'demo_camera.dart';
 import 'demo_navigation.dart';
 import 'demo_world.dart';
 
@@ -21,6 +22,11 @@ const demoTopicTypes = <String, String>{
   '/speed_filter_info': 'nav2_msgs/msg/CostmapFilterInfo',
   '/keepout_filter_mask': 'nav_msgs/msg/OccupancyGrid',
   '/speed_filter_mask': 'nav_msgs/msg/OccupancyGrid',
+  '/collision_monitor_state': 'nav2_msgs/msg/CollisionMonitorState',
+  '/camera/image_raw': 'sensor_msgs/msg/Image',
+  '/camera/camera_info': 'sensor_msgs/msg/CameraInfo',
+  '/camera/depth/image_raw': 'sensor_msgs/msg/Image',
+  '/camera/depth/camera_info': 'sensor_msgs/msg/CameraInfo',
 };
 
 /// Nav2's action servers on the demo robot.
@@ -39,6 +45,11 @@ const demoPublishers = <String, List<String>>{
   '/plan': ['/planner_server'],
   '/costmap_filter_info': ['/keepout_filter_info'],
   '/speed_filter_info': ['/speed_filter_info'],
+  '/collision_monitor_state': ['/collision_monitor'],
+  '/camera/image_raw': ['/camera'],
+  '/camera/camera_info': ['/camera'],
+  '/camera/depth/image_raw': ['/camera'],
+  '/camera/depth/camera_info': ['/camera'],
 };
 const demoSubscribers = <String, List<String>>{
   '/cmd_vel': ['/demo_robot'],
@@ -61,6 +72,8 @@ Map<String, dynamic> _stamp(DateTime t) {
   final us = t.microsecondsSinceEpoch;
   return {'sec': us ~/ 1000000, 'nanosec': (us % 1000000) * 1000};
 }
+
+Map<String, dynamic> demoHeader(DateTime t, String frame) => _header(t, frame);
 
 Map<String, dynamic> _header(DateTime t, String frame) => {'stamp': _stamp(t), 'frame_id': frame};
 
@@ -154,9 +167,22 @@ extension DemoMessages on DemoWorld {
       'transforms': [
         _transform(t, 'base_footprint', 'base_link', 0, 0, 0.010, 0),
         _transform(t, 'base_link', 'base_scan', DemoWorld.scanOffsetX, 0, DemoWorld.scanHeight, 0),
+        _transform(t, 'base_link', 'camera_link', DemoCamera.mountX, 0, DemoCamera.mountZ, 0),
+        // The optical frame: z forward, x right, y down.
+        {
+          'header': _header(t, 'camera_link'),
+          'child_frame_id': 'camera_optical_frame',
+          'transform': {
+            'translation': {'x': 0.0, 'y': 0.0, 'z': 0.0},
+            'rotation': {'x': -0.5, 'y': 0.5, 'z': -0.5, 'w': 0.5},
+          },
+        },
       ],
     };
   }
+
+  Map<String, dynamic> collisionStateMessage() =>
+      {'action_type': collisionAction, 'polygon_name': collisionPolygon};
 
   Map<String, dynamic> amclPoseMessage() {
     final cov = List<double>.filled(36, 0);

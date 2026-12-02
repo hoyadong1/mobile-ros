@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../dds/custom_interfaces.dart';
 import '../dds/ros_interfaces.dart';
 import '../ros_connection.dart';
+import 'demo_camera.dart';
 import 'demo_messages.dart';
 import 'demo_navigation.dart';
 import 'demo_world.dart';
@@ -65,7 +67,9 @@ class DemoRosConnection implements RosConnection {
   void _publishTopic(String topic, Map<String, dynamic> msg) => _emit({'op': 'publish', 'topic': topic, 'msg': msg});
 
   /// Topics sent on their own, and how many world steps (20 per second) apart.
-  static const _every = {'/odom': 1, '/tf': 1, '/scan': 2, '/amcl_pose': 10, '/battery_state': 20};
+  static const _every = {'/odom': 1, '/tf': 1, '/scan': 2, '/amcl_pose': 10, '/battery_state': 20,
+      '/collision_monitor_state': 2, '/camera/image_raw': 4, '/camera/depth/image_raw': 4, '/camera/camera_info': 4,
+      '/camera/depth/camera_info': 4};
   /// Topics a real robot keeps for late subscribers (transient local): sent once when subscribed.
   static const _latched = {'/map', '/tf_static', '/robot_description', '/costmap_filter_info', '/speed_filter_info',
       '/plan'};
@@ -82,11 +86,29 @@ class DemoRosConnection implements RosConnection {
         '/plan' => world.planMessage(),
         '/costmap_filter_info' => world.filterInfoMessage(keepout: true),
         '/speed_filter_info' => world.filterInfoMessage(keepout: false),
+        '/collision_monitor_state' => world.collisionStateMessage(),
+        '/camera/image_raw' => DemoCamera.colourImage(_cameraHeader(), _frame().rgb),
+        '/camera/depth/image_raw' => DemoCamera.depthImage(_cameraHeader(), _frame().depth),
+        '/camera/camera_info' || '/camera/depth/camera_info' => DemoCamera.info(_cameraHeader()),
         _ => null,
       };
 
   int _step = 0;
   int _pathSent = 0;
+  late final _camera = DemoCamera(world);
+  ({Uint8List rgb, Float32List depth})? _rendered;
+  double _renderedAt = -1;
+
+  /// The camera's view now; colour and depth of one step come from the same picture.
+  ({Uint8List rgb, Float32List depth}) _frame() {
+    if (_rendered == null || _renderedAt != world.elapsed) {
+      _rendered = _camera.render();
+      _renderedAt = world.elapsed;
+    }
+    return _rendered!;
+  }
+
+  Map<String, dynamic> _cameraHeader() => demoHeader(world.now(), 'camera_optical_frame');
 
   void _onTick(double dt) {
     if (_closed) return;

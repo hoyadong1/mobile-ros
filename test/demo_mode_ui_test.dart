@@ -52,4 +52,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('app-demo')), findsOneWidget);
   });
+
+  testWidgets('tapping the camera picture of the demo robot sends it there', (tester) async {
+    // The drive screen's shading once caught every tap meant for the picture; the demo's depth camera
+    // makes this testable without a robot.
+    await tester.binding.setSurfaceSize(const Size(900, 500));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('demo-start')));
+    await wait(tester);
+    await tester.ensureVisible(find.byKey(const Key('tool-control')));
+    await tester.tap(find.byKey(const Key('tool-control')));
+    await wait(tester, 30);
+    if (find.text('Start driving').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Start driving'));
+      await wait(tester, 30);
+    }
+    await tester.tap(find.byTooltip('Tap the picture to go there'));
+    await wait(tester, 10);
+    await tester.tap(find.byKey(const Key('camera-tap-to-go')));
+    await wait(tester, 80);
+    expect(find.text('Go there?'), findsOneWidget);
+    // Straight ahead from the start: through the kitchen door to the far wall (x 4.9), 0.6 m short.
+    expect(find.textContaining('x 4.3'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('seen-go')));
+    await wait(tester, 40);
+    await tester.tap(find.byTooltip('Back'));
+    await wait(tester, 10);
+    await tester.ensureVisible(find.byKey(const Key('tool-map')));
+    await tester.tap(find.byKey(const Key('tool-map')));
+    await wait(tester, 20);
+    // The trip started from the drive screen (navigation set up on the way), and the map shows it going.
+    expect(find.textContaining('m left'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await wait(tester, 6);
+    await tester.tap(find.byTooltip('Back'));
+    await wait(tester, 6);
+  });
 }

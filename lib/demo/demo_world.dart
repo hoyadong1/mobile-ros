@@ -4,6 +4,23 @@ import 'dart:typed_data';
 
 import 'demo_navigation.dart';
 
+/// What an occupied cell of the demo home is made of: how tall it is and its colour, for the camera.
+enum DemoMaterial {
+  none(0, 0),
+  wall(2.4, 0xE6DCCB),
+  sofa(0.45, 0x3B6FB6),
+  table(0.45, 0x8B5A2B),
+  counter(0.9, 0x9AA0A6),
+  island(0.9, 0xF2F2F2),
+  bed(0.5, 0x8E6BBF),
+  desk(0.75, 0x6D4C41),
+  pillar(2.4, 0x8A8F96);
+
+  const DemoMaterial(this.height, this.rgb);
+  final double height;
+  final int rgb;
+}
+
 /// A named part of the demo home, for missions ("drive to the kitchen") and saved places.
 class DemoRoom {
   const DemoRoom(this.id, this.minX, this.minY, this.maxX, this.maxY);
@@ -38,6 +55,8 @@ class DemoWorld {
   static const width = 200, height = 160;
   /// Row-major from the bottom-left corner, as nav_msgs/OccupancyGrid: 0 free, 100 occupied.
   final grid = Int8List(width * height);
+  /// What fills each occupied cell (a [DemoMaterial] index), for the camera.
+  final material = Uint8List(width * height);
 
   static const rooms = [
     DemoRoom('living', -5, -4, 1, 1),
@@ -53,7 +72,7 @@ class DemoWorld {
     return null;
   }
 
-  void _fill(double x0, double y0, double x1, double y1) {
+  void _fill(double x0, double y0, double x1, double y1, [DemoMaterial what = DemoMaterial.wall]) {
     final c0 = ((x0 - originX) / resolution).floor().clamp(0, width - 1);
     final c1 = ((x1 - originX) / resolution).ceil().clamp(0, width);
     final r0 = ((y0 - originY) / resolution).floor().clamp(0, height - 1);
@@ -61,6 +80,7 @@ class DemoWorld {
     for (var r = r0; r < r1; r++) {
       for (var c = c0; c < c1; c++) {
         grid[r * width + c] = 100;
+        material[r * width + c] = what.index;
       }
     }
   }
@@ -73,6 +93,7 @@ class DemoWorld {
     for (var r = r0; r < r1; r++) {
       for (var c = c0; c < c1; c++) {
         grid[r * width + c] = 0;
+        material[r * width + c] = 0;
       }
     }
   }
@@ -93,13 +114,21 @@ class DemoWorld {
     _fill(-5, 1 - t / 2, 1, 1 + t / 2); // living | study
     _clear(-2.5, 1 - t, -1.4, 1 + t); // door living ↔ study
     // Furniture.
-    _fill(-4.6, -3.7, -2.6, -3.0); // sofa
-    _fill(-1.6, -1.3, -0.6, -0.5); // coffee table
-    _fill(3.7, -3.9, 4.9, -1.6); // kitchen counter
-    _fill(2.2, -3.0, 3.0, -2.3); // kitchen island
-    _fill(3.2, 2.1, 4.9, 3.9); // bed
-    _fill(-4.9, 3.1, -3.7, 3.9); // desk
-    _fill(-0.7, 2.3, -0.3, 2.7); // pillar
+    _fill(-4.6, -3.7, -2.6, -3.0, DemoMaterial.sofa);
+    _fill(-1.6, -1.3, -0.6, -0.5, DemoMaterial.table); // coffee table
+    _fill(3.7, -3.9, 4.9, -1.6, DemoMaterial.counter); // kitchen counter
+    _fill(2.2, -3.0, 3.0, -2.3, DemoMaterial.island); // kitchen island
+    _fill(3.2, 2.1, 4.9, 3.9, DemoMaterial.bed);
+    _fill(-4.9, 3.1, -3.7, 3.9, DemoMaterial.desk);
+    _fill(-0.7, 2.3, -0.3, 2.7, DemoMaterial.pillar);
+  }
+
+  /// What is at ([x], [y]): null for free space (outside the map is a wall).
+  DemoMaterial? materialAt(double x, double y) {
+    final c = ((x - originX) / resolution).floor(), r = ((y - originY) / resolution).floor();
+    if (c < 0 || r < 0 || c >= width || r >= height) return DemoMaterial.wall;
+    final i = r * width + c;
+    return grid[i] >= 50 ? DemoMaterial.values[material[i]] : null;
   }
 
   /// Whether the map is occupied at ([x], [y]); outside the map counts as occupied.
@@ -153,6 +182,23 @@ class DemoWorld {
   /// Battery charge 0…1.
   double battery = 0.87;
 
+  /// Nav2's collision monitor: what it does now (nav2_msgs/CollisionMonitorState action_type: 0 nothing,
+  /// 1 stop, 2 slow down) and the zone that decided.
+  int collisionAction = 0;
+  String collisionPolygon = '';
+  static const stopClearance = 0.12, slowClearance = 0.4;
+
+  /// Free space straight ahead of the robot's edge, over a cone of ±35°.
+  double clearanceAhead() {
+    var nearest = double.infinity;
+    for (var i = -4; i <= 4; i++) {
+      final a = yaw + i * 35 * math.pi / 180 / 4;
+      final d = raycast(x, y, a, maxRange: 1.5);
+      if (d != null) nearest = math.min(nearest, d - robotRadius);
+    }
+    return nearest;
+  }
+
   /// A velocity command (geometry_msgs/Twist linear.x, angular.z), clamped to what the robot can do.
   void command(double linearX, double angularZ) {
     _wantLinear = linearX.clamp(-maxLinear, maxLinear).toDouble();
@@ -178,7 +224,29 @@ class DemoWorld {
   void tick(double dt) {
     final at = _commandAt;
     final fresh = at != null && _clock().difference(at) < commandTimeout;
-    final wantL = fresh ? _wantLinear : 0.0, wantA = fresh ? _wantAngular : 0.0;
+    var wantL = fresh ? _wantLinear : 0.0;
+    final wantA = fresh ? _wantAngular : 0.0;
+    // The collision monitor between the commands and the wheels: forward motion slows near something
+    // ahead and stops just before it (turning and backing away stay allowed).
+    if (wantL > 0 || linear > 0) {
+      final clear = clearanceAhead();
+      if (clear < stopClearance) {
+        collisionAction = 1;
+        collisionPolygon = 'FootprintStop';
+        wantL = math.min(wantL, 0);
+        if (linear > 0) linear = 0;
+      } else if (clear < slowClearance) {
+        collisionAction = 2;
+        collisionPolygon = 'PolygonSlow';
+        wantL = math.min(wantL, maxLinear * 0.4);
+      } else {
+        collisionAction = 0;
+        collisionPolygon = '';
+      }
+    } else {
+      collisionAction = 0;
+      collisionPolygon = '';
+    }
     linear = _toward(linear, wantL, linearAccel * dt);
     angular = _toward(angular, wantA, angularAccel * dt);
     final nyaw = _wrap(yaw + angular * dt);

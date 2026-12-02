@@ -121,8 +121,12 @@ class DemoNavigator {
   /// A path from the robot to ([gx], [gy]) through free space, or null when there is none.
   List<({double x, double y})>? plan(double gx, double gy) {
     final free = _freeGrid();
-    final goal = _row(gy) * _cols + _col(gx);
-    if (free[goal] == 0) return null;
+    var goal = _row(gy) * _cols + _col(gx);
+    // Like Nav2's planner tolerance (0.5 m): a goal just inside an obstacle's margin goes to the nearest
+    // place the robot fits.
+    final exact = free[goal] == 1;
+    if (!exact) goal = _nearestFree(free, goal) ?? -1;
+    if (goal < 0) return null;
     var start = _row(world.y) * _cols + _col(world.x);
     if (free[start] == 0) start = _nearestFree(free, start) ?? start;
     final cost = Float64List(_cols * _rows)..fillRange(0, _cols * _rows, double.infinity);
@@ -166,13 +170,13 @@ class DemoNavigator {
       if (i == start) break;
     }
     final points = [for (final i in cells.reversed) (x: _cx(i % _cols), y: _cy(i ~/ _cols))];
-    points[points.length - 1] = (x: gx, y: gy);
+    if (exact) points[points.length - 1] = (x: gx, y: gy);
     return _shorten(points);
   }
 
   int? _nearestFree(Uint8List free, int from) {
     final c0 = from % _cols, r0 = from ~/ _cols;
-    for (var d = 1; d < 6; d++) {
+    for (var d = 1; d <= 5; d++) { // up to 0.5 m
       for (var dr = -d; dr <= d; dr++) {
         for (var dc = -d; dc <= d; dc++) {
           final c = c0 + dc, r = r0 + dr;

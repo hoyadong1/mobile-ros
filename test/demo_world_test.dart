@@ -59,14 +59,26 @@ void main() {
     expect(w.linear, 0, reason: 'no command for 2 s');
   });
 
-  test('stops at a wall instead of going through it', () {
+  test('the collision monitor slows the robot near a wall and stops it just before', () {
     final w = world();
-    w.place(-4.3, 0, math.pi); // facing the west wall, 0.6 m away
+    w.place(-4.3, 0, math.pi); // facing the west wall, 0.4 m from its edge
+    drive(w, 0.26, 0, 0.5);
+    expect(w.collisionAction, 2, reason: 'slowing down');
+    expect(w.linear, lessThanOrEqualTo(DemoWorld.maxLinear * 0.4 + 1e-9));
     drive(w, 0.26, 0, 6);
-    expect(w.x, greaterThan(-4.9 + DemoWorld.robotRadius - 0.01));
-    expect(w.fits(w.x, w.y), isTrue);
-    expect(w.bumps, greaterThan(0));
+    expect(w.collisionAction, 1, reason: 'stopped');
     expect(w.linear, 0);
+    expect(w.bumps, 0, reason: 'it never touched the wall');
+    expect(w.clearanceAhead(), inInclusiveRange(0.0, DemoWorld.stopClearance + 0.03));
+    drive(w, -0.1, 0, 1); // backing away is allowed
+    expect(w.x, greaterThan(-4.9 + DemoWorld.robotRadius + 0.1));
+  });
+
+  test('without the collision monitor in the way (a turn), walls still cannot be passed', () {
+    final w = world();
+    w.place(-4.68, 0, math.pi / 2); // right next to the west wall, driving along it
+    drive(w, 0.26, 0.3, 4); // curving into it
+    expect(w.fits(w.x, w.y), isTrue);
   });
 
   test('the laser sees the wall ahead at the right distance', () {

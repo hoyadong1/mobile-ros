@@ -64,6 +64,10 @@ void main() {
       }
     }
     expect(world.navigator.plan(4.3, -2.5), isNull, reason: 'inside the kitchen counter');
+    // Just inside the counter's margin: like Nav2's planner tolerance, the nearest place the robot fits.
+    final near = world.navigator.plan(4.3, -1.5)!;
+    expect(world.navigator.allowed(near.last.x, near.last.y), isTrue);
+    expect(math.sqrt(math.pow(near.last.x - 4.3, 2) + math.pow(near.last.y - -1.5, 2)), lessThanOrEqualTo(0.5));
   });
 
   test("the app's navigation controller drives the demo robot to a goal", () async {

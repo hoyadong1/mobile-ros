@@ -35,11 +35,13 @@ class LinkWatch {
   final _streams = <Object, _Stream>{};
   final _ignored = <Object>{};
 
-  /// Topics that arrive in bursts by nature (the log, parameter changes): a burst can look steady and
-  /// the quiet after it like a lost link, so they never count. Matches plain names (`/rosout`), DDS
-  /// names (`rt/rosout`) and Zenoh key expressions (`0/rosout/...`).
+  /// Topics that arrive only when something happens or someone asks (the log, parameter changes, the
+  /// velocity commands people and nodes send): a burst can look steady and the quiet after it like a lost
+  /// link, so they never count. Matches plain names (`/rosout`), DDS names (`rt/rosout`) and Zenoh key
+  /// expressions (`0/rosout/...`). A `cmd_vel` is steady for as long as someone drives and silent once they
+  /// stop, which is not the robot going away.
   static bool isEventTopic(String name) =>
-      RegExp(r'(^|/)(rosout|rosout_agg|parameter_events)(/|$)').hasMatch(name);
+      RegExp(r'(^|/)(rosout|rosout_agg|parameter_events|cmd_vel[a-z_]*)(/|$)').hasMatch(name);
 
   /// Never counts stream [key] (see [isEventTopic]).
   void ignore(Object key) {
@@ -62,6 +64,10 @@ class LinkWatch {
     s.count++;
   }
 
+  /// Forgets what was learned about every stream: after the robot has answered, the streams that really
+  /// continue become steady again, the ones that only paused do not count.
+  void reset() => _streams.clear();
+
   /// Stops watching [key] (unsubscribed, or not being read while nobody looks at it).
   void forget(Object key) => _streams.remove(key);
 
@@ -76,6 +82,18 @@ class LinkWatch {
   bool silent(DateTime now) {
     final steady = _streams.values.where(_steady).toList();
     return steady.isNotEmpty && steady.every((s) => now.difference(s.lastAt) > _allowed(s));
+  }
+
+  DateTime? _lastCheck;
+
+  /// [silent] for a periodic check. When this check comes much later than the one before, the app itself
+  /// was frozen (a slow frame, a busy phone): the data that arrived meanwhile is still waiting to be read, so
+  /// the quiet is ours, not the robot's, and this check says "not silent". The next one sees the samples.
+  bool silentOnCheck(DateTime now, {Duration frozen = const Duration(milliseconds: 700)}) {
+    final before = _lastCheck;
+    _lastCheck = now;
+    if (before != null && now.difference(before) > frozen) return false;
+    return silent(now);
   }
 
   /// How long the steady streams have been quiet (the most recent sample among them), for messages.

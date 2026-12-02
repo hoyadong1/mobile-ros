@@ -107,8 +107,40 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
     expect(client.isClosed, isFalse, reason: 'steady data is a healthy link');
-    await done.future.timeout(const Duration(seconds: 4)); // the peer keeps the socket open but sends nothing
+    await done.future.timeout(const Duration(seconds: 7)); // the peer keeps the socket open but sends nothing, and does not answer the question either
     expect(client.lastError, startsWith('Lost contact with the robot'));
+  });
+
+  test('a steady topic that only paused is not a lost link when the robot still answers', () async {
+    final asked = <Map<String, dynamic>>[];
+    peer.listen((event) {
+      final m = jsonDecode(event as String) as Map<String, dynamic>;
+      if (m['op'] == 'call_service' && '${m['id']}'.startsWith('linkprobe_')) {
+        asked.add(m);
+        peer.add(jsonEncode({'op': 'service_response', 'id': m['id'], 'service': m['service'], 'result': true, 'values': {}}));
+      }
+    });
+    final seen = <Map<String, dynamic>>[];
+    client.messages.listen(seen.add);
+    client.send({'op': 'subscribe', 'id': 'plan', 'topic': '/plan'}); // published only while navigating
+    for (var i = 0; i < 15; i++) {
+      peer.add(jsonEncode({'op': 'publish', 'topic': '/plan', 'msg': {'i': i}}));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 4500)); // the navigation ended, the robot is fine
+    expect(asked, isNotEmpty, reason: 'the quiet made the app ask');
+    expect(client.isClosed, isFalse);
+    expect(seen.any((m) => '${m['id']}'.startsWith('linkprobe_')), isFalse, reason: 'the answer is not handed to the screens');
+  });
+
+  test('velocity commands are not watched: driving, then stopping, keeps the link', () async {
+    client.send({'op': 'subscribe', 'id': 'cmd', 'topic': '/cmd_vel'});
+    for (var i = 0; i < 15; i++) {
+      peer.add(jsonEncode({'op': 'publish', 'topic': '/cmd_vel', 'msg': {'i': i}}));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 4500));
+    expect(client.isClosed, isFalse, reason: 'nobody was asked to be steady');
   });
 
   test('maps are asked for PNG-compressed and arrive as the usual publish message', () async {

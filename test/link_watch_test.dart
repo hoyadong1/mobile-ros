@@ -40,7 +40,9 @@ void main() {
       expect(w.silent(at(10000)), isFalse);
       expect(['/rosout', 'rt/rosout', '0/rosout/rcl_interfaces::msg::dds_::Log_', '/robot1/parameter_events']
           .every(LinkWatch.isEventTopic), isTrue);
-      expect(['/odom', '/rosout_logger_level', '/scan'].any(LinkWatch.isEventTopic), isFalse);
+      expect(['/cmd_vel', '/robot1/cmd_vel_nav', 'rt/cmd_vel', '/cmd_vel_teleop'].every(LinkWatch.isEventTopic), isTrue,
+          reason: 'steady while someone drives, silent when they stop');
+      expect(['/odom', '/rosout_logger_level', '/scan', '/odom_cmd'].any(LinkWatch.isEventTopic), isFalse);
     });
 
     test('one steady stream stopping while another continues is not a lost link', () {
@@ -55,6 +57,18 @@ void main() {
       expect(w.silent(at(4000)), isFalse);
       w.forget('scan');
       expect(w.silent(at(4000)), isTrue, reason: 'only the stopped odom is left');
+    });
+
+    test('a check that comes late because the app was frozen does not call the link lost', () {
+      final w = LinkWatch();
+      for (var i = 0; i <= 10; i++) {
+        w.sample('odom', at(i * 100)); // 10 Hz, last sample at 1 s
+      }
+      expect(w.silentOnCheck(at(1250)), isFalse, reason: 'first check: 250 ms of quiet');
+      // The app froze for 2 s: the odom messages that arrived are still queued, nothing was sampled.
+      expect(w.silentOnCheck(at(3250)), isFalse, reason: 'the quiet is the app\'s own');
+      // The next regular check, with the queue still empty because the robot really stopped, does count.
+      expect(w.silentOnCheck(at(3500)), isTrue);
     });
 
     test('nothing steady yet: never silent', () {

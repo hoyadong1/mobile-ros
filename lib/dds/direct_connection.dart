@@ -403,7 +403,7 @@ class DirectRosSession {
   void _checkLink(DateTime now) {
     if (now.difference(_lastLinkCheck) < const Duration(milliseconds: 250)) return;
     _lastLinkCheck = now;
-    if (linkWatch.silent(now)) _lose(lostContactMessage(linkWatch.quietFor(now)));
+    if (linkWatch.silentOnCheck(now)) _lose(lostContactMessage(linkWatch.quietFor(now)));
   }
 
   void _tick() {

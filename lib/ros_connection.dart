@@ -116,6 +116,10 @@ class RosBridgeConnection implements RosConnection {
   RosBridgeConnection(String ip, String port, {this.timeout = const Duration(seconds: 8)})
       : channel = _open(robotUri(ip, port)) {
     _subscription = channel.stream.listen((event) {
+      if (_probeAt != null) {
+        _probeAt = null; // something came back, so the link is there
+        linkWatch.reset();
+      }
       try {
         final decoded = jsonDecode(event as String);
         if (decoded is! Map<String, dynamic>) return;
@@ -134,13 +138,36 @@ class RosBridgeConnection implements RosConnection {
       onDone: () => _fail(StateError('Robot connection closed.')));
     _linkTimer = Timer.periodic(const Duration(milliseconds: 250), (_) {
       final now = DateTime.now();
-      if (!linkWatch.silent(now)) return;
-      final reason = lostContactMessage(linkWatch.quietFor(now));
-      _fail(StateError(reason));
-      lastError = reason;
-      _subscription.cancel();
-      channel.sink.close();
+      final asked = _probeAt;
+      if (asked != null) {
+        if (now.difference(asked) < probeWait) return;
+        lostContact(now); // asked, and nothing at all came back
+        return;
+      }
+      if (!linkWatch.silentOnCheck(now)) return;
+      // The data stopped. A topic that is only published on demand (a path while navigating) stops without the
+      // robot being gone: ask something cheap, and call the link lost only when nothing at all comes back.
+      _probeAt = now;
+      try {
+        channel.sink.add(jsonEncode({'op': 'call_service', 'id': '$_probePrefix${_nextId++}', 'service': '/rosapi/get_time'}));
+      } catch (_) {
+        lostContact(now);
+      }
     });
+  }
+
+  static const _probePrefix = 'linkprobe_';
+  /// How long a silent link gets to answer the question before it is closed as lost.
+  static const probeWait = Duration(milliseconds: 1500);
+  /// When the question was sent (null: not asking).
+  DateTime? _probeAt;
+
+  void lostContact(DateTime now) {
+    final reason = lostContactMessage(linkWatch.quietFor(now));
+    _fail(StateError(reason));
+    lastError = reason;
+    _subscription.cancel();
+    channel.sink.close();
   }
 
   /// Topics subscribed now, by subscription id. Only these feed [linkWatch]: messages still in flight after
@@ -149,6 +176,8 @@ class RosBridgeConnection implements RosConnection {
   final subscribed = SubscribedTopics();
 
   void _receive(Map<String, dynamic> decoded) {
+      final id = decoded['id'];
+      if (id is String && id.startsWith(_probePrefix)) return; // our own question about the link
       try {
         if (decoded['op'] == 'publish' && decoded['topic'] is String && subscribed.has(decoded['topic'] as String)) {
           linkWatch.sample(decoded['topic'] as String, DateTime.now());

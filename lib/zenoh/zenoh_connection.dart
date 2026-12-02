@@ -175,7 +175,7 @@ class ZenohRosSession {
     final now = DateTime.now();
     if (now.difference(_lastLinkCheck) >= const Duration(milliseconds: 250)) {
       _lastLinkCheck = now;
-      if (linkWatch.silent(now)) _lose(lostContactMessage(linkWatch.quietFor(now)));
+      if (linkWatch.silentOnCheck(now)) _lose(lostContactMessage(linkWatch.quietFor(now)));
     }
   }
 

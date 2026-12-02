@@ -18,6 +18,7 @@ import 'package:ros_tester/incident_recorder.dart';
 import 'package:ros_tester/incidents_page.dart';
 import 'package:ros_tester/fleet_overview_page.dart';
 import 'package:ros_tester/l10n/generated/app_localizations.dart';
+import 'package:ros_tester/letter_page.dart';
 import 'package:ros_tester/log_page.dart';
 import 'package:ros_tester/main_page.dart';
 import 'package:ros_tester/map_page.dart';
@@ -56,7 +57,7 @@ void main() {
 
   for (final (size, scale) in [(const Size(320, 640), 2.0), (const Size(390, 844), 1.0), (const Size(1280, 800), 1.0)]) {
     for (final page in ['connect', 'workspace', 'drive', 'map', 'fleet', 'assistant', 'memory',
-      'sensors', 'log', 'tune', 'explorer', 'publish', 'account', 'incident', 'health', 'diagnostics']) {
+      'sensors', 'log', 'tune', 'explorer', 'publish', 'account', 'letter', 'incident', 'health', 'diagnostics']) {
       testWidgets('$code $page at $size and ${scale}x', (tester) async {
         // ignore: invalid_use_of_visible_for_testing_member
         SharedPreferences.setMockInitialValues({
@@ -110,6 +111,7 @@ void main() {
           'explorer' => (ExplorerPage(ip: first.ip, port: first.port, connectionFactory: (_, _) => link), messages.rosExplorer),
           'publish' => (PublishPage(ip: first.ip, port: first.port, connectionFactory: (_, _) => link), messages.publishMessage),
           'account' => (CloudRobotsPage(session: FakeCloudSession()), messages.signIn),
+          'letter' => (LetterPage(session: FakeCloudSession(signedIn: true)), messages.letterSend),
           'incident' => (IncidentPage(incident: (IncidentRecorder()..pose(0, 0)..pose(1, 0.5)
               ..record(IncidentKind.log, 'controller_server: no valid control', level: 'error'))
               .snapshot('robot1', messages.reasonNavFailed)), messages.reasonNavFailed),

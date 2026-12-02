@@ -829,10 +829,19 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
   late bool mapping = widget.mapping;
   List<String> _nodes = const [];
 
+  /// A finished trip's card ("Arrived") belongs to the screen it ended on: changing tab dismisses it.
+  void _dismissFinishedTrip() {
+    if (navState != NavState.succeeded && navState != NavState.canceled && navState != NavState.failed) return;
+    nav?.reset();
+    navState = NavState.idle;
+    goal = null;
+  }
+
   /// Switches between navigating and making a map.
   void setMapping(bool on) {
     if (on == mapping) return;
     setState(() {
+      _dismissFinishedTrip();
       mapping = on;
       tool = MapTool.goal;
       pendingPose = null;
@@ -1301,6 +1310,7 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
       if (mapping) setMapping(false);
       // Set pose starts from where the robot thinks it is, so the person only corrects it.
       setState(() {
+        if (v == 'pose') _dismissFinishedTrip();
         tool = v == 'pose' ? MapTool.setPose : MapTool.goal;
         pendingPose = tool == MapTool.setPose ? robotPose : null;
         guess = null;

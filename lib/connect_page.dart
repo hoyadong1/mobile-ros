@@ -1,5 +1,6 @@
 import 'app_language.dart';
 import 'l10n/generated/app_localizations.dart';
+import 'robot_summary.dart' show localizedKindName;
 import 'dart:async';
 import 'dart:convert';
 import 'app_theme.dart';
@@ -213,7 +214,10 @@ class _ConnectPageState extends State<ConnectPage> {
       ));
     } catch (error) {
       if (mounted && attempt == _attempt) {
-        setState(() => errorMessage = error is UnsupportedError || error is StateError
+        // The router not answering has a message in the app's language; other problems (a build without Zenoh)
+        // keep what the connection said.
+        final unreachable = error is StateError && error.message.startsWith('Could not connect to the Zenoh router');
+        setState(() => errorMessage = !unreachable && (error is UnsupportedError || error is StateError)
           ? '${error is UnsupportedError ? error.message : (error as StateError).message}'
           : context.strings.zenohError(router));
       }
@@ -579,8 +583,8 @@ class RecentRobot {
   final ConnectMode mode;
   final String host;
   final String name, robotType;
-  String get title => name.isNotEmpty ? name : robotType.isNotEmpty ? robotType
-      : host.isEmpty ? 'Any robot on this Wi-Fi' : host;
+  String get title => name.isNotEmpty ? localizedKindName(name, appStrings)
+      : robotType.isNotEmpty ? localizedKindName(robotType, appStrings) : host.isEmpty ? 'Any robot on this Wi-Fi' : host;
 
   /// The rosbridge port, or the ROS_DOMAIN_ID for Direct and Zenoh.
   final String portOrDomain;
@@ -591,7 +595,7 @@ class RecentRobot {
   /// One line under the name, without repeating it: the type (when named), the address (when it is
   /// not the title) and the connection.
   String subtitle(AppLocalizations s) => [
-    if (name.isNotEmpty && robotType.isNotEmpty && robotType != name) robotType,
+    if (name.isNotEmpty && robotType.isNotEmpty && robotType != name && localizedKindName(robotType, s) != title) localizedKindName(robotType, s),
     if (host.isNotEmpty && host != title) host,
     switch (mode) {
       ConnectMode.rosbridge => portOrDomain == '9090' ? 'rosbridge' : 'rosbridge :$portOrDomain',

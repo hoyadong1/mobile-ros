@@ -49,6 +49,19 @@ enum RobotKind {
   };
 }
 
+/// A robot kind that was saved as text (in English, or in the language in use then) shown in the language in
+/// use now. Anything else, such as a model or a name the user typed, comes back unchanged.
+String localizedKindName(String saved, AppLocalizations s) {
+  if (saved.isEmpty) return saved;
+  for (final kind in RobotKind.values) {
+    if (saved == kind.english) return kind.labelIn(s);
+    for (final locale in AppLocalizations.supportedLocales) {
+      if (saved == kind.labelIn(lookupAppLocalizations(locale))) return kind.labelIn(s);
+    }
+  }
+  return saved;
+}
+
 /// What the connected robot is and what it can do, from what it advertises (rosapi topics, action
 /// servers, nodes). Only what was found is claimed: anything not seen is "not detected", never guessed.
 class RobotSummary {

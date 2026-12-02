@@ -84,7 +84,10 @@ class _IncidentsPageState extends State<IncidentsPage> {
             key: Key('incident-${i.id}'),
             leading: Icon(_reasonIcon(i), color: _hasError(i) ? const Color(0xFFB3261E) : null),
             title: Text(reasonText(context.strings, i.reason), maxLines: 2, overflow: TextOverflow.ellipsis),
-            subtitle: Text('${i.robot} · ${_when(i.time)} · ${context.strings.eventsCount(i.events.length)}'),
+            // Each fact stays in one piece: a narrow screen wraps between them, not in the middle of "기록 3개".
+            subtitle: Wrap(spacing: 8, children: [
+              Text(i.robot), Text(_when(i.time)), Text(context.strings.eventsCount(i.events.length)),
+            ]),
             trailing: const Icon(Icons.chevron_right),
             onTap: () async {
               await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>

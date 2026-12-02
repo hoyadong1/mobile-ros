@@ -1288,5 +1288,20 @@
   "agSeenNotOnMap": "Encontré {what}, pero aún no sé dónde está la cámara en el mapa.",
   "agSeenNotThere": "Encontré {what}, pero no llegué.",
   "agSeenNotConfirmed": "No voy a {what}: no se confirmó.",
-  "proxyTermsNote": "El proxy usa tu propia clave del modelo, así que se aplican los términos de su proveedor. Para Gemini: mayores de 18 años, no para trabajos críticos de seguridad, avisa a las personas que la cámara puede captar y, en el nivel gratuito, las imágenes pueden revisarse para mejorar el servicio."
+  "proxyTermsNote": "El proxy usa tu propia clave del modelo, así que se aplican los términos de su proveedor. Para Gemini: mayores de 18 años, no para trabajos críticos de seguridad, avisa a las personas que la cámara puede captar y, en el nivel gratuito, las imágenes pueden revisarse para mejorar el servicio.",
+  "letterTitle": "Escribir una carta",
+  "letterIntro": "Una pregunta, una idea, un problema o solo un agradecimiento: tu carta llega directamente al desarrollador.",
+  "letterKindQuestion": "Pregunta",
+  "letterKindIdea": "Idea",
+  "letterKindProblem": "Problema",
+  "letterKindThanks": "Gracias",
+  "letterHint": "¿Qué quieres decir?",
+  "letterWantAnswer": "Quiero una respuesta, al correo de esta cuenta",
+  "letterPrivacy": "Solo lo lee el desarrollador. Se borra al eliminar tu cuenta. No escribas contraseñas.",
+  "letterSend": "Enviar carta",
+  "letterSent": "Tu carta fue enviada. ¡Gracias!",
+  "lettersLeft": "{count, plural, =0 {No puedes enviar más por ahora} one {Puedes enviar 1 carta más} other {Puedes enviar {count} cartas más}}",
+  "rtLetterEmpty": "Escribe primero tu carta.",
+  "rtLetterTooLong": "La carta es demasiado larga. Acórtala y vuelve a enviarla.",
+  "rtLettersLimit": "Ya enviaste todas tus cartas por ahora. Inténtalo más tarde."
 }

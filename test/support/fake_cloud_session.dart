@@ -3,6 +3,17 @@ import 'package:ros_tester/cloud_session.dart';
 class FakeCloudSession extends CloudSession {
   FakeCloudSession({this.signedIn = false}) : super(server: 'https://relay.example', vault: MemorySessionVault()) { email = 'owner@example.com'; }
   bool claimed = false;
+  /// Letters sent through [sendLetter]: text, kind, wants an answer.
+  final letters = <(String, String, bool)>[];
+  int lettersLeft = 3;
+  @override
+  Future<LetterInfo> letterInfo() async => LetterInfo(lettersLeft, 800);
+  @override
+  Future<int> sendLetter(String text, String kind, {required bool wantsAnswer}) async {
+    if (lettersLeft <= 0) throw const CloudFailure('You have sent all your letters for now. Try again later.', code: 'letters_limit');
+    letters.add((text, kind, wantsAnswer));
+    return --lettersLeft;
+  }
   CloudUsage remoteUsage = const CloudUsage(1_000_000_000, 5_000_000_000, true);
   @override
   Future<CloudUsage> usage() async => remoteUsage;

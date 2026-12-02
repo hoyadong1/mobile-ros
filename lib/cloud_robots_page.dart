@@ -3,6 +3,7 @@ import 'dart:async';
 import 'app_theme.dart';
 import 'cloud_session.dart';
 import 'link_robot_page.dart';
+import 'letter_page.dart';
 import 'scan_robot_code_page.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
@@ -389,6 +390,8 @@ class _CloudRobotsPageState extends State<CloudRobotsPage> {
     appBar: AppBar(title: Text(session.signedIn ? context.strings.myRobots : 'Mobile ROS'),
       leading: _signup || _awaitingEmail || _resetToken != null ? IconButton(tooltip: context.strings.backToSignIn, onPressed: _busy ? null : _showSignIn,
         icon: const Icon(Icons.arrow_back)) : null, actions: [
+      if (session.signedIn) IconButton(key: const Key('cloud-letter'), tooltip: context.strings.letterTitle, onPressed: _busy ? null : () =>
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => LetterPage(session: session))), icon: const Icon(Icons.mail_outline)),
       if (session.signedIn) IconButton(tooltip: context.strings.signOut, onPressed: _busy ? null : () => _run(() async {
         await session.signOut(); if (mounted) setState(() { _robots = []; _usage = null; _adding = false; });
       }), icon: const Icon(Icons.logout)),

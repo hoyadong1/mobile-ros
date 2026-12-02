@@ -10,6 +10,13 @@ import 'relay_access.dart';
 import 'relay_messages.dart';
 import 'ros_connection.dart';
 
+/// What the account can still send as letters, and the longest letter the server accepts.
+class LetterInfo {
+  const LetterInfo(this.remaining, this.maxChars);
+  final int remaining;
+  final int maxChars;
+}
+
 class CloudFailure implements Exception {
   const CloudFailure(this.text, {this.signInRequired = false, this.code});
   /// The message as written here or sent by the server (English for fixed messages).
@@ -152,6 +159,16 @@ class CloudSession extends ChangeNotifier with WidgetsBindingObserver {
     final data = await _api('GET', '/api/usage');
     return CloudUsage(data['usedBytes'] as int, data['limitBytes'] as int, data['available'] == true,
       plan: data['plan'] as String?, maxActiveRobots: data['maxActiveRobots'] as int?);
+  }
+  /// Letters to the developer: how many this account can still send, and the limits the server applies.
+  Future<LetterInfo> letterInfo() async {
+    final data = await _api('GET', '/api/letters');
+    return LetterInfo(data['remaining'] as int, data['maxChars'] as int);
+  }
+  /// Sends one letter; returns how many the account can still send.
+  Future<int> sendLetter(String text, String kind, {required bool wantsAnswer}) async {
+    final data = await _api('POST', '/api/letters', {'text': text, 'kind': kind, 'reply': wantsAnswer});
+    return data['remaining'] as int;
   }
   Future<CloudBillingConfig> billingConfig() async {
     final version = _generation;

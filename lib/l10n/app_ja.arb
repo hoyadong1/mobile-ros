@@ -1288,5 +1288,20 @@
   "agSeenNotOnMap": "{what} は見つかりましたが、カメラが地図上のどこにあるかまだわかりません。",
   "agSeenNotThere": "{what} は見つかりましたが、そこまで行けませんでした。",
   "agSeenNotConfirmed": "{what} へは行きません：確認されませんでした。",
-  "proxyTermsNote": "プロキシはご自身のモデルキーを使うため、その提供元の規約が適用されます。Gemini の場合：18歳以上、安全が重要な作業には使用不可、カメラに写る可能性のある人に知らせること、無料枠では写真がサービス改善のために確認されることがあります。"
+  "proxyTermsNote": "プロキシはご自身のモデルキーを使うため、その提供元の規約が適用されます。Gemini の場合：18歳以上、安全が重要な作業には使用不可、カメラに写る可能性のある人に知らせること、無料枠では写真がサービス改善のために確認されることがあります。",
+  "letterTitle": "手紙を書く",
+  "letterIntro": "質問、アイデア、困りごと、ひとことのお礼でも大丈夫です。手紙は開発者に直接届きます。",
+  "letterKindQuestion": "質問",
+  "letterKindIdea": "アイデア",
+  "letterKindProblem": "困りごと",
+  "letterKindThanks": "お礼",
+  "letterHint": "お聞かせください",
+  "letterWantAnswer": "返信がほしい(このアカウントのメールに届きます)",
+  "letterPrivacy": "読むのは開発者だけです。アカウントを削除すると手紙も消えます。パスワードは書かないでください。",
+  "letterSend": "手紙を送る",
+  "letterSent": "手紙を送りました。ありがとうございます!",
+  "lettersLeft": "{count, plural, =0 {今は送れません} other {あと{count}通送れます}}",
+  "rtLetterEmpty": "先に手紙を書いてください。",
+  "rtLetterTooLong": "手紙が長すぎます。短くしてもう一度送ってください。",
+  "rtLettersLimit": "今送れる手紙をすべて送りました。あとでもう一度お試しください。"
 }

@@ -1,0 +1,58 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ros_tester/cloud_robots_page.dart';
+import 'package:ros_tester/letter_page.dart';
+import 'package:ros_tester/relay_messages.dart';
+import 'support/fake_cloud_session.dart';
+import 'package:ros_tester/l10n/generated/app_localizations.dart';
+
+void main() {
+  testWidgets('a letter is sent with its kind and the answer wish, then the count goes down', (tester) async {
+    final session = FakeCloudSession(signedIn: true)..lettersLeft = 2;
+    await tester.pumpWidget(MaterialApp(home: LetterPage(session: session)));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(find.byKey(const Key('letter-send'))).onPressed, isNull, reason: 'nothing written yet');
+    expect(find.text('2 letters left for now'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('letter-kind-idea')));
+    await tester.enterText(find.byKey(const Key('letter-text')), '  Please add a dark map theme.  ');
+    await tester.tap(find.byKey(const Key('letter-answer')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('letter-send')));
+    await tester.tap(find.byKey(const Key('letter-send')));
+    await tester.pumpAndSettle();
+    expect(session.letters, [('Please add a dark map theme.', 'idea', true)]);
+    expect(find.byKey(const Key('letter-sent')), findsOneWidget);
+    expect(find.text('1 letter left for now'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('letter-text'))).controller!.text, isEmpty);
+  });
+
+  testWidgets('when the server says no more letters, the person reads why in their language', (tester) async {
+    final session = FakeCloudSession(signedIn: true)..lettersLeft = 1;
+    await tester.pumpWidget(MaterialApp(home: LetterPage(session: session)));
+    await tester.pumpAndSettle();
+    session.lettersLeft = 0; // another device used the last one
+    await tester.enterText(find.byKey(const Key('letter-text')), 'One more');
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('letter-send')));
+    await tester.tap(find.byKey(const Key('letter-send')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('letter-error')), findsOneWidget);
+    expect(find.text('You have sent all your letters for now. Try again later.'), findsOneWidget);
+    expect(session.letters, isEmpty);
+  });
+
+  testWidgets('the account page opens the letter page', (tester) async {
+    final session = FakeCloudSession(signedIn: true);
+    await tester.pumpWidget(MaterialApp(home: CloudRobotsPage(session: session)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cloud-letter')));
+    await tester.pumpAndSettle();
+    expect(find.byType(LetterPage), findsOneWidget);
+  });
+
+  test('the letter codes the server sends are translated', () {
+    for (final code in ['letter_empty', 'letter_too_long', 'letters_limit']) {
+      expect(remoteCodeIn(code, lookupAppLocalizations(const Locale('en'))), isNotNull, reason: code);
+    }
+  });
+}

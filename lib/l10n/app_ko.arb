@@ -1288,5 +1288,20 @@
   "agSeenNotOnMap": "{what}을(를) 찾았지만 카메라가 지도 어디에 있는지 아직 몰라요.",
   "agSeenNotThere": "{what}을(를) 찾았지만 거기까지 가지 못했어요.",
   "agSeenNotConfirmed": "{what}(으)로 가지 않아요: 확인하지 않았어요.",
-  "proxyTermsNote": "프록시는 사용자 본인의 모델 키를 쓰므로 그 제공사의 약관이 적용돼요. Gemini의 경우: 18세 이상, 안전이 중요한 작업에는 사용 금지, 카메라에 찍힐 수 있는 사람에게 알리기, 무료 등급에서는 사진이 서비스 개선을 위해 검토될 수 있어요."
+  "proxyTermsNote": "프록시는 사용자 본인의 모델 키를 쓰므로 그 제공사의 약관이 적용돼요. Gemini의 경우: 18세 이상, 안전이 중요한 작업에는 사용 금지, 카메라에 찍힐 수 있는 사람에게 알리기, 무료 등급에서는 사진이 서비스 개선을 위해 검토될 수 있어요.",
+  "letterTitle": "편지 쓰기",
+  "letterIntro": "질문, 아이디어, 문제, 아니면 그냥 고맙다는 말도 좋아요. 편지는 개발자에게 바로 전달돼요.",
+  "letterKindQuestion": "질문",
+  "letterKindIdea": "아이디어",
+  "letterKindProblem": "문제",
+  "letterKindThanks": "감사",
+  "letterHint": "하고 싶은 말을 적어 주세요",
+  "letterWantAnswer": "답장을 받고 싶어요 (이 계정의 이메일로 보내요)",
+  "letterPrivacy": "개발자만 읽어요. 계정을 지우면 편지도 같이 지워져요. 비밀번호는 적지 마세요.",
+  "letterSend": "편지 보내기",
+  "letterSent": "편지를 보냈어요. 고마워요!",
+  "lettersLeft": "{count, plural, =0 {지금은 더 보낼 수 없어요} other {지금 {count}통 더 보낼 수 있어요}}",
+  "rtLetterEmpty": "먼저 편지를 적어 주세요.",
+  "rtLetterTooLong": "편지가 너무 길어요. 줄여서 다시 보내 주세요.",
+  "rtLettersLimit": "지금 보낼 수 있는 편지를 다 보냈어요. 나중에 다시 시도해 주세요."
 }

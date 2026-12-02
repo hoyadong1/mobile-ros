@@ -3303,5 +3303,27 @@
       }
     }
   },
-  "proxyTermsNote": "The proxy uses your own model key, so its provider's terms apply to you. For Gemini: 18 or older, not for safety-critical work, tell people the camera may capture them, and on free tiers pictures may be reviewed to improve the service."
+  "proxyTermsNote": "The proxy uses your own model key, so its provider's terms apply to you. For Gemini: 18 or older, not for safety-critical work, tell people the camera may capture them, and on free tiers pictures may be reviewed to improve the service.",
+  "letterTitle": "Write a letter",
+  "letterIntro": "A question, an idea, a problem or just a thank-you: your letter goes straight to the developer.",
+  "letterKindQuestion": "Question",
+  "letterKindIdea": "Idea",
+  "letterKindProblem": "Problem",
+  "letterKindThanks": "Thanks",
+  "letterHint": "What would you like to say?",
+  "letterWantAnswer": "I would like an answer, sent to the email of this account",
+  "letterPrivacy": "Only the developer reads it. It is deleted when you delete your account. Please do not write passwords.",
+  "letterSend": "Send letter",
+  "letterSent": "Your letter was sent. Thank you!",
+  "lettersLeft": "{count, plural, =0 {No letters left for now} one {1 letter left for now} other {{count} letters left for now}}",
+  "@lettersLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rtLetterEmpty": "Write your letter first.",
+  "rtLetterTooLong": "This letter is too long. Shorten it and send again.",
+  "rtLettersLimit": "You have sent all your letters for now. Try again later."
 }

@@ -34,7 +34,10 @@ class _ControlStickState extends State<ControlStick> {
       controller: _controller,
       mode: widget.mode,
       includeInitialAnimation: false,
-      base: JoystickBase(size: widget.size, mode: widget.mode),
+      // The package's own arrows animate for ever (a ticker redrawing the whole drive screen every frame:
+      // 60–80 % CPU on a tablet doing nothing); these are the same arrows, still.
+      base: JoystickBase(size: widget.size, mode: widget.mode,
+          joystickArrows: _StillArrows(mode: widget.mode, size: widget.size)),
       stick: JoystickStick(size: widget.size * 0.36),
       listener: (details) {
         if (_held) widget.onChanged(Offset(details.x, details.y));
@@ -76,5 +79,33 @@ class _EagerPanGestureRecognizer extends PanGestureRecognizer {
   void addAllowedPointer(PointerDownEvent event) {
     super.addAllowedPointer(event);
     resolve(GestureDisposition.accepted);
+  }
+}
+
+
+/// Double chevrons at the edges the stick can move toward, drawn once (no animation).
+class _StillArrows extends StatelessWidget {
+  const _StillArrows({required this.mode, required this.size});
+  final JoystickMode mode;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final vertical = mode != JoystickMode.horizontal;
+    final horizontal = mode != JoystickMode.vertical;
+    final icon = size * 0.16;
+    Widget arrow(IconData data, Alignment at) => Align(alignment: at, child: Padding(
+        padding: EdgeInsets.all(size * 0.05),
+        child: Icon(data, size: icon, color: Colors.white.withValues(alpha: 0.85))));
+    return SizedBox(width: size, height: size, child: Stack(children: [
+      if (vertical) ...[
+        arrow(Icons.keyboard_double_arrow_up, Alignment.topCenter),
+        arrow(Icons.keyboard_double_arrow_down, Alignment.bottomCenter),
+      ],
+      if (horizontal) ...[
+        arrow(Icons.keyboard_double_arrow_left, Alignment.centerLeft),
+        arrow(Icons.keyboard_double_arrow_right, Alignment.centerRight),
+      ],
+    ]));
   }
 }

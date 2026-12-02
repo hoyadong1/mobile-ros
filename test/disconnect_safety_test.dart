@@ -82,7 +82,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
     expect(robot.sent.where((m) => m['op'] == 'publish' && m['topic'] == '/cmd_vel'), isNotEmpty);
     robot.close(); // link drops while the stick is still pushed
-    await tester.pump();
+    await tester.pump(); // the connection's end arrives…
+    await tester.pump(const Duration(milliseconds: 50)); // …and the next frame shows it
     expect(find.byKey(const Key('link-lost-warning')), findsOneWidget);
     expect(find.text(linkLostWhileMoving), findsOneWidget);
     await gesture.up();
@@ -92,6 +93,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     robot.close();
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
     expect(find.byKey(const Key('link-lost-warning')), findsNothing);
     expect(find.text('Robot disconnected. Control unavailable.'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

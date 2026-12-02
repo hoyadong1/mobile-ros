@@ -1,4 +1,5 @@
 import 'usage_stats.dart';
+import 'demo/demo_connection.dart';
 import 'app_language.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -222,10 +223,16 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
       if (event['topic'] == odomTopic && event['msg'] is Map) {
         final twist = event['msg']['twist']?['twist'];
         if (twist is Map) {
-          setState(() {
-            odomSpeed = (twist['linear']['x'] as num).toDouble();
-            odomYawRate = (twist['angular']['z'] as num).toDouble();
-          });
+          final speed = (twist['linear']['x'] as num).toDouble(), yawRate = (twist['angular']['z'] as num).toDouble();
+          // Odometry comes at the robot's rate (other subscribers on this connection get it unthrottled);
+          // redraw only when the shown speed changes, not 20 to 50 times a second for the same numbers.
+          int? cm(double? v) => v == null ? null : (v * 100).round();
+          if (cm(speed) != cm(odomSpeed) || cm(yawRate) != cm(odomYawRate)) {
+            setState(() {
+              odomSpeed = speed;
+              odomYawRate = yawRate;
+            });
+          }
         }
       }
     }, onDone: () {
@@ -332,6 +339,11 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
         if (command != null) suggested = suggested.copyWith(commandTopic: command);
       }
       if (!mounted) return;
+      // The demo robot is known (a differential base): nothing to ask someone trying the app for the first time.
+      if (widget.channel is DemoRosConnection) {
+        _apply(suggested, persist: true);
+        return;
+      }
       setState(() {
         suggestion = suggested;
         choosingType = true;

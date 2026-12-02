@@ -15,7 +15,9 @@ and render on GitHub; edit them as text.
 ## The big picture
 
 The app is a Flutter app (Android first; the same code runs in a browser and on Windows for development). It talks to
-the robot over whatever the robot already runs. Nothing app-specific has to be installed on the robot.
+the robot over ROS, so the robot must have ROS installed and running, plus the bridge for the chosen connection
+(rosbridge, Foxglove bridge or Zenoh; direct DDS needs only ROS 2 on its default DDS). Nothing Mobile ROS-specific is
+needed on the robot, except the agent for the optional remote access.
 
 ```mermaid
 flowchart LR
@@ -44,9 +46,9 @@ flowchart LR
 
 | Transport | Robot side | App side | Platforms |
 | --- | --- | --- | --- |
-| rosbridge (ROS 1 & 2) | `rosbridge_server` | `lib/ros_connection.dart` | all |
+| rosbridge (ROS 1 & 2) | `rosbridge_server` + `rosapi` (rosbridge_suite) | `lib/ros_connection.dart` | all |
 | Foxglove bridge | `foxglove_bridge` | `lib/foxglove_connection.dart` | all |
-| Direct ROS 2 (DDS) | nothing | `lib/dds/` + `native/dds` (Cyclone DDS) | Android |
+| Direct ROS 2 (DDS) | ROS 2 on Fast DDS or Cyclone DDS, same network and `ROS_DOMAIN_ID` | `lib/dds/` + `native/dds` (Cyclone DDS) | Android |
 | Zenoh | `rmw_zenoh_cpp` + router | `lib/zenoh/` + `native/zenoh` (zenoh-pico) | Android, Windows |
 
 ## One protocol inside the app

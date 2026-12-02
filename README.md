@@ -17,28 +17,60 @@ Full one-minute demo: https://youtu.be/iMq66I9VfAg*
 
 ```mermaid
 flowchart LR
-  app["Mobile ROS<br/>drive · map · assistant · debug"] -- "rosbridge (ROS 1 & 2)" --> robot["Your robot<br/>(nothing extra installed)"]
-  app -- "foxglove_bridge" --> robot
-  app -- "direct DDS (same Wi-Fi)" --> robot
-  app -- "Zenoh (rmw_zenoh)" --> robot
-  app -. "optional remote access" .-> relay["relay"]
-  relay -.-> robot
+  subgraph phone["📱 Phone or tablet: Mobile ROS"]
+    direction TB
+    ui["Screens<br/>drive · map · assistant · debug"]
+    core["Robot session<br/>drive · navigation · safety checks"]
+    conn{{"One connection layer<br/>(choose one)"}}
+    ui --> core --> conn
+  end
+
+  subgraph robot["🤖 Robot computer: ROS 2 (or ROS 1) must be installed and running"]
+    direction TB
+    rb["rosbridge_server + rosapi<br/>:9090"]
+    fg["foxglove_bridge<br/>:8765"]
+    zr["rmw_zenoh_cpp + Zenoh router<br/>:7447"]
+    nodes["Your ROS nodes<br/>drivers · Nav2 · SLAM · cameras"]
+    wd["cmd_vel watchdog<br/>(recommended)"]
+    agent["mobile_ros_agent<br/>(remote access only)"]
+    rb --- nodes
+    fg --- nodes
+    zr --- nodes
+    wd --- nodes
+  end
+
+  conn -- "rosbridge · WebSocket" --> rb
+  conn -- "Foxglove · WebSocket" --> fg
+  conn -- "Zenoh · TCP" --> zr
+  conn -- "Direct DDS · same Wi-Fi<br/>same ROS_DOMAIN_ID" --> nodes
+
+  subgraph optional["Optional"]
+    relay["Remote access relay<br/>(account)"]
+    proxy["Assistant proxy on your PC<br/>(your model key)"]
+  end
+  conn -. "remote" .-> relay
+  relay -. "outgoing from the robot" .- agent
+  agent -.-> rb
+  ui -. "online assistant" .-> proxy
 ```
 
-All four connections look the same inside the app, so every screen works on each. The assistant's models only
+The app does not run ROS itself; it talks to the ROS running on the robot. Each connection needs its own package
+on the robot (the table below), except direct DDS, which only needs ROS 2 on its default DDS middleware on the same
+network. Inside the app all connections look the same, so every screen works on each. The assistant's models only
 propose steps; a validator checks each one against the robot's limits before anything moves.
 More in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ## Connect
 
-Pick the way your robot already runs. Nothing else is needed on the robot.
+The robot needs ROS (ROS 2, or ROS 1 for rosbridge) and one of these. Pick the one that suits it.
 
-| Mode | On the robot | In the app |
+| Mode | Install and run on the robot | In the app |
 | --- | --- | --- |
-| rosbridge (ROS 1 & 2) | `ros2 launch rosbridge_server rosbridge_websocket_launch.xml` | robot address, port 9090 |
-| Foxglove bridge | `ros2 launch foxglove_bridge foxglove_bridge_launch.xml` | robot address, port 8765 |
-| Direct ROS 2 (DDS) | nothing (same Wi-Fi, same `ROS_DOMAIN_ID`) | domain ID |
-| Zenoh | `RMW_IMPLEMENTATION=rmw_zenoh_cpp` and a Zenoh router | router address, domain ID |
+| rosbridge (ROS 1 & 2) | `sudo apt install ros-$ROS_DISTRO-rosbridge-suite`, then `ros2 launch rosbridge_server rosbridge_websocket_launch.xml` | robot address, port 9090 |
+| Foxglove bridge | `sudo apt install ros-$ROS_DISTRO-foxglove-bridge`, then `ros2 launch foxglove_bridge foxglove_bridge_launch.xml` | robot address, port 8765 |
+| Direct ROS 2 (DDS) | no extra package: ROS 2 on its default DDS (Fast DDS or Cyclone DDS), phone on the same Wi-Fi, same `ROS_DOMAIN_ID`, multicast allowed | domain ID |
+| Zenoh | `sudo apt install ros-$ROS_DISTRO-rmw-zenoh-cpp`, a Zenoh router (`ros2 run rmw_zenoh_cpp rmw_zenohd`), nodes started with `RMW_IMPLEMENTATION=rmw_zenoh_cpp` | router address, domain ID |
+| Remote access (optional) | rosbridge as above, plus `robot_side/install_agent.sh` (account) | your robot in the list |
 
 Drive commands need something on the robot that stops the base when commands stop arriving (a driver timeout,
 `twist_mux`, or `robot_side/cmd_vel_watchdog.py` from this repository). The app checks and tells you.

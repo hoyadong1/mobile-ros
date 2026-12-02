@@ -54,6 +54,8 @@ import 'zenoh/zenoh.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'connect_page.dart' show cloudAccountsEnabled;
 import 'cloud_session.dart' show CloudRosConnection;
+import 'demo/demo_connection.dart';
+import 'demo/mission_card.dart';
 import 'remote_setup_page.dart';
 
 class MainPage extends StatefulWidget {
@@ -634,6 +636,24 @@ class _MainPageState extends State<MainPage> {
     super.dispose();
   }
 
+  /// Says plainly that this is not a real robot, and how to connect one.
+  Widget _demoBanner(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(key: const Key('demo-banner'), margin: const EdgeInsets.only(bottom: 12), color: cs.tertiaryContainer,
+      child: Padding(padding: const EdgeInsets.fromLTRB(14, 10, 8, 10), child: Row(children: [
+        Icon(Icons.science_outlined, color: cs.onTertiaryContainer),
+        const SizedBox(width: 12),
+        Expanded(child: Text(context.strings.demoBanner,
+            style: TextStyle(fontWeight: FontWeight.w700, color: cs.onTertiaryContainer))),
+        TextButton(key: const Key('demo-real-robot'), onPressed: () => showDialog<void>(context: context,
+            builder: (context) => AlertDialog(
+              title: Text(context.strings.demoRealRobot),
+              content: SingleChildScrollView(child: Text(context.strings.connectionHelp)),
+              actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.strings.gotIt))])),
+          child: Text(context.strings.demoRealRobot)),
+      ])));
+  }
+
   void _disconnect() {
     widget.connection.close();
     Navigator.pop(context);
@@ -700,6 +720,8 @@ class _MainPageState extends State<MainPage> {
         places: session.places,
         onSnapshot: RobotWidget.supported ? _onMapSnapshot : null);
     final top = <Widget>[
+      if (widget.connection is DemoRosConnection) _demoBanner(context),
+      if (widget.connection case final DemoRosConnection demo) DemoMissionCard(missions: demo.world.missions),
       _statusLine(theme, online),
       // The first meeting, once per robot: it asks its name, its job and what to keep in mind.
       if (online) ...[
@@ -747,10 +769,12 @@ class _MainPageState extends State<MainPage> {
                   DirectRosConnection() => 'DDS',
                   ZenohRosConnection() => 'Zenoh',
                   FoxgloveRosConnection() => 'Foxglove',
+                  DemoRosConnection() => context.strings.demoAddress,
                   _ => 'rosbridge',
                 }))))),
         // Remote access (account preview): the app installs Mobile ROS on the robot computer over SSH.
-        if (cloudAccountsEnabled && !kIsWeb && online && widget.connection is! CloudRosConnection)
+        if (cloudAccountsEnabled && !kIsWeb && online && widget.connection is! CloudRosConnection &&
+            widget.connection is! DemoRosConnection)
           ListTile(key: const Key('remote-access'), leading: const Icon(Icons.cloud_outlined),
             title: Text(context.strings.remoteAccess), subtitle: Text(context.strings.remoteAccessHint),
             trailing: const Icon(Icons.chevron_right),

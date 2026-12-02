@@ -179,4 +179,51 @@ void main() {
     expect(world.roomAt(world.x, world.y)?.id, 'living');
     session.dispose();
   });
+
+  for (final (name, x, y, yaw) in [
+    ('stuck by the kitchen door, facing north', 0.73, -2.24, math.pi / 2),
+    ('against the bottom wall of the living room', 0.4, -3.65, -math.pi / 3),
+    ('in a corner by the sofa', -4.6, -2.8, math.pi),
+  ]) {
+    test('reaches the kitchen from awkward places: $name', () async {
+      // Found on a tablet: the collision monitor's wide cone saw the door frame beside the path as
+      // "ahead" and stopped the robot, and Nav2 gave up as stuck.
+      world.place(x, y, yaw);
+      DemoGoalEnd? end;
+      String? why;
+      world.navigator.start(DemoGoal(2.98, -1.72, 0.6, onEnd: (_, e, r) {
+        end = e;
+        why = r;
+      }));
+      await run(() => end != null);
+      expect(end, DemoGoalEnd.succeeded, reason: why);
+      expect(world.bumps, 0);
+    });
+  }
+
+  test('from 25 random places, every room can be reached without touching anything', () async {
+    final rnd = math.Random(7);
+    final failures = <String>[];
+    for (var n = 0; n < 25; n++) {
+      double x, y;
+      do {
+        x = -4.9 + rnd.nextDouble() * 9.8;
+        y = -3.9 + rnd.nextDouble() * 7.8;
+      } while (!world.fits(x, y));
+      world.place(x, y, rnd.nextDouble() * 2 * math.pi);
+      final room = DemoWorld.rooms[rnd.nextInt(DemoWorld.rooms.length)].center;
+      final bumpsBefore = world.bumps;
+      DemoGoalEnd? end;
+      String why = '';
+      world.navigator.start(DemoGoal(room.x, room.y, 0, onEnd: (_, e, r) {
+        end = e;
+        why = r;
+      }));
+      await run(() => end != null, seconds: 150);
+      if (end != DemoGoalEnd.succeeded || world.bumps != bumpsBefore) {
+        failures.add('(${x.toStringAsFixed(2)}, ${y.toStringAsFixed(2)}) -> (${room.x}, ${room.y}): $end $why bumps ${world.bumps - bumpsBefore}');
+      }
+    }
+    expect(failures, isEmpty);
+  });
 }

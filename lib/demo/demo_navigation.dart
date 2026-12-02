@@ -257,6 +257,7 @@ class DemoNavigator {
   void _end(DemoGoal goal, DemoGoalEnd end, String reason) {
     if (goal._done) return;
     goal._done = true;
+    _backingUntil = null;
     if (end == DemoGoalEnd.succeeded) world.goalsReached++;
     if (_goal == goal) {
       _goal = null;
@@ -267,6 +268,8 @@ class DemoNavigator {
 
   double _progressAt = 0, _progressLeft = 0;
   int _ticks = 0;
+  /// Recovery under way: backing up until this world time (Nav2's backup behaviour), then plan again.
+  double? _backingUntil;
 
   /// One step of following the path: runs before the world moves.
   void update(double dt) {
@@ -275,8 +278,24 @@ class DemoNavigator {
     final manual = _manualAt;
     if (manual != null && world.now().difference(manual) < DemoWorld.commandTimeout) return;
     // Reached the next point (or the last one): move on.
-    while (g._next < g.path.length - 1 && _dist(g.path[g._next]) < 0.25) {
+    // Move on only at a path point: the straight lines between them are what was checked to be clear, and
+    // cutting a corner early (at a door frame) runs the robot into the wall.
+    while (g._next < g.path.length - 1 && _dist(g.path[g._next]) < 0.1) {
       g._next++;
+    }
+    final backing = _backingUntil;
+    if (backing != null) {
+      if (world.elapsed < backing) {
+        world.command(-0.1, 0);
+        return;
+      }
+      _backingUntil = null;
+      final again = plan(g.x, g.y);
+      if (again == null) {
+        _end(g, DemoGoalEnd.aborted, 'No valid path to the goal');
+        return;
+      }
+      _setPath(g, again);
     }
     final target = g.path[g._next];
     final last = g._next == g.path.length - 1;
@@ -292,25 +311,26 @@ class DemoNavigator {
     } else {
       final heading = _wrap(math.atan2(target.y - world.y, target.x - world.x) - world.yaw);
       final limit = DemoWorld.maxLinear * speedFactorAt(world.x, world.y);
-      final linear = heading.abs() > 0.6 ? 0.0 : limit * math.cos(heading) * (last ? math.min(1.0, d / 0.4 + 0.2) : 1.0);
+      // Turn on the spot when off course, so the robot stays on the checked line; slow toward each point
+      // (it may be a corner) and toward the goal.
+      final linear = heading.abs() > 0.3
+          ? 0.0
+          : limit * (1 - heading.abs() / 0.6) * math.min(1.0, d / 0.5 + 0.25);
       world.command(linear, (2.5 * heading).clamp(-DemoWorld.maxAngular, DemoWorld.maxAngular));
     }
-    // Stuck: no progress for 6 s. Plan again once (a "recovery"), then give up.
+    // Stuck: no progress for 6 s. Like Nav2's recoveries: back up a little and plan again, twice, then
+    // give up.
     if (g.distanceLeft < _progressLeft - 0.1) {
       _progressLeft = g.distanceLeft;
       _progressAt = world.elapsed;
     } else if (world.elapsed - _progressAt > 6) {
-      if (g.recoveries >= 1) {
+      if (g.recoveries >= 2) {
         _end(g, DemoGoalEnd.aborted, 'The robot is stuck');
         return;
       }
       g.recoveries++;
-      final again = plan(g.x, g.y);
-      if (again == null) {
-        _end(g, DemoGoalEnd.aborted, 'No valid path to the goal');
-        return;
-      }
-      _setPath(g, again);
+      _backingUntil = world.elapsed + 1.5;
+      _progressAt = world.elapsed + 1.5;
     }
     if (++_ticks % 5 == 0) g.onProgress?.call(g);
   }

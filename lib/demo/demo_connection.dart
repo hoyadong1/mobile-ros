@@ -121,7 +121,9 @@ class DemoRosConnection implements RosConnection {
     for (final entry in _every.entries) {
       final ids = _subs[entry.key];
       if (ids == null || _step % entry.value != 0) continue;
-      final throttle = ids.values.fold<int>(0, (a, b) => a == 0 ? b : (b == 0 ? a : (a < b ? a : b)));
+      // One message goes to every subscriber of the topic, so the most eager one decides: no throttle if
+      // any subscription asked for none, else the shortest interval (as rosbridge does per connection).
+      final throttle = ids.values.reduce((a, b) => a < b ? a : b);
       final last = _lastSent[entry.key];
       if (throttle > 0 && last != null && (world.elapsed - last) * 1000 < throttle) continue;
       _lastSent[entry.key] = world.elapsed;

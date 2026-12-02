@@ -54,6 +54,19 @@ void main() {
     expect(world.turned, greaterThanOrEqualTo(2 * math.pi));
   });
 
+  test('driving on after the kitchen does not spoil the turning mission (found on a tablet)', () async {
+    // The kitchen counts as soon as the robot enters it, while a trip there keeps going to its goal.
+    world.navigator.start(DemoGoal(3.6, -0.6, 0));
+    await run(() => world.navigator.goal == null);
+    expect(completed, [DemoMission.driveToKitchen]);
+    expect(missions.current, DemoMission.publishTurn);
+    await run(() {
+      connection.send({'op': 'publish', 'topic': '/cmd_vel', 'msg': {'linear': {'x': 0.0}, 'angular': {'z': 0.5}}});
+      return missions.current != DemoMission.publishTurn;
+    }, seconds: 20);
+    expect(completed, contains(DemoMission.publishTurn));
+  });
+
   test('driving around in circles does not count as turning on the spot', () async {
     missions.skip();
     await run(() {

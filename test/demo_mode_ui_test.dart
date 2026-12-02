@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ros_tester/main.dart';
@@ -65,10 +66,10 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('tool-control')));
     await tester.tap(find.byKey(const Key('tool-control')));
     await wait(tester, 30);
-    if (find.text('Start driving').evaluate().isNotEmpty) {
-      await tester.tap(find.text('Start driving'));
-      await wait(tester, 30);
-    }
+    // The demo robot's drive type is known: no "How does this robot move?" question.
+    expect(find.text('Start driving'), findsNothing);
+    // Nothing animates for ever on the drive screen (the stick arrows once redrew it every frame).
+    expect(SchedulerBinding.instance.transientCallbackCount, 0);
     await tester.tap(find.byTooltip('Tap the picture to go there'));
     await wait(tester, 10);
     await tester.tap(find.byKey(const Key('camera-tap-to-go')));

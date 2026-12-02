@@ -194,13 +194,19 @@ class DemoWorld {
   String collisionPolygon = '';
   static const stopClearance = 0.12, slowClearance = 0.4;
 
-  /// Free space straight ahead of the robot's edge, over a cone of ±35°.
+  /// Free space in front of the robot, within its own width (the strip it would sweep driving straight
+  /// on), like a collision monitor's footprint polygon: a wall beside the path, such as a door frame being
+  /// passed, does not count.
   double clearanceAhead() {
     var nearest = double.infinity;
+    final c = math.cos(yaw), s = math.sin(yaw);
     for (var i = -4; i <= 4; i++) {
-      final a = yaw + i * 35 * math.pi / 180 / 4;
-      final d = raycast(x, y, a, maxRange: 1.5);
-      if (d != null) nearest = math.min(nearest, d - robotRadius);
+      final lateral = robotRadius * i / 4;
+      // Start on the robot's front edge at this offset and look straight ahead.
+      final edge = math.sqrt(math.max(0, robotRadius * robotRadius - lateral * lateral));
+      final sx = x - s * lateral + c * edge, sy = y + c * lateral + s * edge;
+      final d = raycast(sx, sy, yaw, maxRange: 1.0);
+      if (d != null) nearest = math.min(nearest, d);
     }
     return nearest;
   }

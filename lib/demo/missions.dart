@@ -75,8 +75,15 @@ class DemoMissions extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Turning done on the spot (not driving) since the current mission started, and the world's turning
+  /// when last looked at.
+  double _spun = 0;
+  double _turnedSeen = 0;
+
   void _begin() {
     _startedFor = current;
+    _spun = 0;
+    _turnedSeen = world.turned;
     _start = (turned: world.turned, travelled: world.travelled, goals: world.goalsReached, patrols: world.patrolsFinished);
   }
 
@@ -109,10 +116,15 @@ class DemoMissions extends ChangeNotifier {
     if (m == null) return;
     if (_startedFor != m || _start == null) _begin();
     final s = _start!;
+    // Turning counts only while the robot stands still: driving on after the last mission (a trip that
+    // reached the kitchen keeps going to its goal) or turning while driving is not a turn on the spot.
+    final turnedNow = world.turned - _turnedSeen;
+    _turnedSeen = world.turned;
+    if (world.linear.abs() < 0.03) _spun += turnedNow;
     final passed = switch (m) {
       DemoMission.driveToKitchen => world.roomAt(world.x, world.y)?.id == 'kitchen',
       // A full turn, mostly on the spot.
-      DemoMission.publishTurn => world.turned - s.turned >= 2 * math.pi && world.travelled - s.travelled < 0.5,
+      DemoMission.publishTurn => _spun >= 2 * math.pi,
       DemoMission.readLaser => false, // answered, see [answer]
       DemoMission.navGoal => world.goalsReached > s.goals,
       DemoMission.patrol => world.patrolsFinished > s.patrols,

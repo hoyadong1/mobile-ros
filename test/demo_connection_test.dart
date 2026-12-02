@@ -63,6 +63,16 @@ void main() {
     expect(scans.length, 10);
   });
 
+  test('a throttled and an unthrottled subscriber on one connection both get every message', () async {
+    final ros = RosClient(connection);
+    final fast = <Map<String, dynamic>>[], slow = <Map<String, dynamic>>[];
+    final a = ros.subscribe('/odom').listen(fast.add), b = ros.subscribe('/odom', throttleRate: 500).listen(slow.add);
+    await steps(20);
+    expect(fast.length, 20, reason: 'the unthrottled subscriber decides, as with rosbridge on one socket');
+    await a.cancel();
+    await b.cancel();
+  });
+
   test('honours throttle_rate', () async {
     final ros = RosClient(connection);
     final odom = <Map<String, dynamic>>[];

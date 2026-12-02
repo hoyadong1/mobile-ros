@@ -507,7 +507,7 @@ class _CloudRobotsPageState extends State<CloudRobotsPage> {
               child: Text(context.strings.forgotPassword)),
           ])),
           const SizedBox(height: 16),
-          if (!_signup) TextButton(onPressed: _goLocal,
+          if (!_signup && !widget.signInOnly) TextButton(onPressed: _goLocal,
             child: Text(context.strings.connectNearbyInstead)),
         ] else ...[
           const SizedBox(height: 16),

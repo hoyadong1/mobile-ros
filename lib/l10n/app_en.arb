@@ -3328,5 +3328,9 @@
   "rtLettersLimit": "You have sent all your letters for now. Try again later.",
   "letterAttach": "Add the app version and system, so a problem is easier to reproduce",
   "letterNeedsAccount": "To write a letter, sign in to your Mobile ROS account. The account is free.",
-  "letterSignIn": "Sign in to write"
+  "letterSignIn": "Sign in to write",
+  "letterDiscardTitle": "Discard this letter?",
+  "letterDiscardBody": "What you wrote will be lost.",
+  "letterKeepWriting": "Keep writing",
+  "letterDiscard": "Discard"
 }

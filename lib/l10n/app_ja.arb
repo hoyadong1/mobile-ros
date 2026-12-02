@@ -1306,5 +1306,9 @@
   "rtLettersLimit": "今送れる手紙をすべて送りました。あとでもう一度お試しください。",
   "letterAttach": "アプリのバージョンと端末情報を添える(問題を再現しやすくなります)",
   "letterNeedsAccount": "手紙を書くには Mobile ROS アカウントでサインインしてください。アカウントは無料です。",
-  "letterSignIn": "サインインして書く"
+  "letterSignIn": "サインインして書く",
+  "letterDiscardTitle": "書きかけの手紙を破棄しますか?",
+  "letterDiscardBody": "書いた内容は失われます。",
+  "letterKeepWriting": "書き続ける",
+  "letterDiscard": "破棄"
 }

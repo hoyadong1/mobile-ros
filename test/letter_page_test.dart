@@ -86,6 +86,51 @@ void main() {
     expect(find.text('3 letters left for now'), findsOneWidget);
   });
 
+  testWidgets('leaving with words written asks first; an empty or sent letter leaves at once', (tester) async {
+    final session = FakeCloudSession(signedIn: true);
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) => Scaffold(body: Center(
+      child: TextButton(key: const Key('open'), child: const Text('open'),
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LetterPage(session: session)))))))));
+    Future<void> open() async { await tester.tap(find.byKey(const Key('open'))); await tester.pumpAndSettle(); }
+    Future<void> back() async { await tester.binding.handlePopRoute(); await tester.pumpAndSettle(); }
+    await open();
+    await back();
+    expect(find.byType(LetterPage), findsNothing, reason: 'nothing written: no question');
+    await open();
+    await tester.enterText(find.byKey(const Key('letter-text')), 'half a thought');
+    await tester.pump();
+    await back();
+    expect(find.text('Discard this letter?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('letter-keep')));
+    await tester.pumpAndSettle();
+    expect(find.byType(LetterPage), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('letter-text'))).controller!.text, 'half a thought');
+    await back();
+    await tester.tap(find.byKey(const Key('letter-discard')));
+    await tester.pumpAndSettle();
+    expect(find.byType(LetterPage), findsNothing);
+    expect(session.letters, isEmpty);
+  });
+
+  testWidgets('a sign-in kept on this device is restored before the page asks the person to sign in', (tester) async {
+    final session = _RestoringSession();
+    await tester.pumpWidget(MaterialApp(home: LetterPage(session: session)));
+    await tester.pumpAndSettle();
+    expect(session.restored, 1);
+    expect(find.byKey(const Key('letter-needs-account')), findsNothing);
+    expect(find.byKey(const Key('letter-text')), findsOneWidget);
+    expect(find.text('3 letters left for now'), findsOneWidget);
+  });
+
+  testWidgets('signing in only for a letter does not offer the nearby-robot shortcut', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: CloudRobotsPage(session: FakeCloudSession(), signInOnly: true)));
+    await tester.pumpAndSettle();
+    expect(find.text('Connect to a nearby robot instead'), findsNothing);
+    await tester.pumpWidget(MaterialApp(home: CloudRobotsPage(session: FakeCloudSession())));
+    await tester.pumpAndSettle();
+    expect(find.text('Connect to a nearby robot instead'), findsOneWidget);
+  });
+
   testWidgets('the account page opens the letter page', (tester) async {
     final session = FakeCloudSession(signedIn: true);
     await tester.pumpWidget(MaterialApp(home: CloudRobotsPage(session: session)));
@@ -100,4 +145,12 @@ void main() {
       expect(remoteCodeIn(code, lookupAppLocalizations(const Locale('en'))), isNotNull, reason: code);
     }
   });
+}
+
+/// Starts signed out, as the app does on launch, with a stored sign-in that restore() picks up.
+class _RestoringSession extends FakeCloudSession {
+  _RestoringSession() : super();
+  int restored = 0;
+  @override
+  Future<void> restore() async { restored++; signedIn = true; }
 }

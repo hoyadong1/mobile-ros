@@ -22,6 +22,8 @@ class _LetterPageState extends State<LetterPage> {
   final _text = TextEditingController();
   String _kind = 'question';
   bool _wantsAnswer = false, _attach = false, _busy = false, _sent = false;
+  /// A sign-in kept on this device is picked up before the page decides the person is signed out.
+  late bool _restoring = !widget.session.signedIn;
   LetterInfo? _info;
   String? _error;
 
@@ -29,7 +31,15 @@ class _LetterPageState extends State<LetterPage> {
   void initState() {
     super.initState();
     _text.addListener(() => setState(() {}));
-    _loadInfo();
+    if (_restoring) {
+      widget.session.restore().catchError((Object _) {}).whenComplete(() {
+        if (!mounted) return;
+        setState(() => _restoring = false);
+        _loadInfo();
+      });
+    } else {
+      _loadInfo();
+    }
   }
   @override
   void dispose() { _text.dispose(); super.dispose(); }
@@ -52,6 +62,20 @@ class _LetterPageState extends State<LetterPage> {
       'thanks' => s.letterKindThanks,
       _ => s.letterKindQuestion,
     };
+  }
+
+  /// Leaving with words written asks first; a letter that was sent or is empty leaves at once.
+  Future<void> _leave(bool didPop) async {
+    if (didPop) return;
+    final s = context.strings;
+    final navigator = Navigator.of(context);
+    final discard = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: Text(s.letterDiscardTitle), content: Text(s.letterDiscardBody),
+      actions: [
+        TextButton(key: const Key('letter-keep'), onPressed: () => Navigator.pop(context, false), child: Text(s.letterKeepWriting)),
+        TextButton(key: const Key('letter-discard'), onPressed: () => Navigator.pop(context, true), child: Text(s.letterDiscard)),
+      ]));
+    if (discard == true && mounted) navigator.pop();
   }
 
   Future<void> _signIn() async {
@@ -79,6 +103,7 @@ class _LetterPageState extends State<LetterPage> {
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
+    if (_restoring) return Scaffold(appBar: AppBar(title: Text(s.letterTitle)), body: const Center(child: CircularProgressIndicator()));
     if (!widget.session.signedIn) {
       return Scaffold(appBar: AppBar(title: Text(s.letterTitle)),
         body: SafeArea(child: Align(alignment: Alignment.topCenter, child: SingleChildScrollView(padding: const EdgeInsets.all(20),
@@ -92,7 +117,8 @@ class _LetterPageState extends State<LetterPage> {
     }
     final left = _info?.remaining;
     final canSend = !_busy && _text.text.trim().isNotEmpty && _text.text.runes.length <= _room && (left ?? 1) > 0;
-    return Scaffold(
+    return PopScope(canPop: _busy ? false : _text.text.trim().isEmpty, onPopInvokedWithResult: (didPop, _) { if (!_busy) _leave(didPop); },
+      child: Scaffold(
       appBar: AppBar(title: Text(s.letterTitle)),
       body: SafeArea(child: Align(alignment: Alignment.topCenter, child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -132,6 +158,6 @@ class _LetterPageState extends State<LetterPage> {
           ]),
         ),
       ))),
-    );
+    ));
   }
 }

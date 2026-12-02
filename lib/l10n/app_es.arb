@@ -1306,5 +1306,9 @@
   "rtLettersLimit": "Ya enviaste todas tus cartas por ahora. Inténtalo más tarde.",
   "letterAttach": "Añadir la versión de la app y el sistema para reproducir el problema con más facilidad",
   "letterNeedsAccount": "Para escribir una carta, inicia sesión con tu cuenta de Mobile ROS. La cuenta es gratuita.",
-  "letterSignIn": "Iniciar sesión para escribir"
+  "letterSignIn": "Iniciar sesión para escribir",
+  "letterDiscardTitle": "¿Descartar esta carta?",
+  "letterDiscardBody": "Lo que escribiste se perderá.",
+  "letterKeepWriting": "Seguir escribiendo",
+  "letterDiscard": "Descartar"
 }

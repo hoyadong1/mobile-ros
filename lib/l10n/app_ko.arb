@@ -1306,5 +1306,9 @@
   "rtLettersLimit": "지금 보낼 수 있는 편지를 다 보냈어요. 나중에 다시 시도해 주세요.",
   "letterAttach": "앱 버전과 기기 정보를 덧붙여요 (문제를 다시 재현하기 쉬워요)",
   "letterNeedsAccount": "편지를 쓰려면 Mobile ROS 계정으로 로그인해야 해요. 계정은 무료예요.",
-  "letterSignIn": "로그인하고 편지 쓰기"
+  "letterSignIn": "로그인하고 편지 쓰기",
+  "letterDiscardTitle": "쓰던 편지를 지울까요?",
+  "letterDiscardBody": "적어 둔 내용이 사라져요.",
+  "letterKeepWriting": "계속 쓰기",
+  "letterDiscard": "지우기"
 }

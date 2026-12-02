@@ -97,6 +97,25 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('STOP keeps its label and stays reachable at 200% text on a phone', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final robot = FakeConnection()..serviceResponses['/rosapi/topics'] = {
+      'topics': ['/cmd_vel', '/odom'], 'types': ['geometry_msgs/msg/Twist', 'nav_msgs/msg/Odometry']};
+    await tester.pumpWidget(MaterialApp(builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(2)), child: child!),
+      home: MainPage(ip: 'robot', port: '9090', connection: robot)));
+    await tester.pumpAndSettle();
+    final stop = find.byKey(const Key('stop-all'));
+    expect(stop, findsOneWidget);
+    expect(find.descendant(of: stop, matching: find.text('STOP')), findsOneWidget, reason: 'the word stays, not only an icon');
+    expect(tester.getSize(stop).height, greaterThanOrEqualTo(48));
+    expect(tester.getRect(stop).right, lessThanOrEqualTo(360));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the main tools come first; back asks before disconnecting', (tester) async {
     final robot = await _open(tester);
     expect(find.text('Connected'), findsOneWidget);

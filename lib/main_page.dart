@@ -856,13 +856,23 @@ class _MainPageState extends State<MainPage> {
             : navigating ? context.strings.drivingToGoal : address;
         final battery = r?.battery ?? '';
         final compact = MediaQuery.textScalerOf(context).scale(10) > 13 || MediaQuery.sizeOf(context).width < 360;
+        final Widget button = online
+            ? FilledButton.icon(key: const Key('stop-all'), onPressed: stopAll,
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD32F2F), foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 14), minimumSize: const Size(0, 48)),
+                icon: const Icon(Icons.pan_tool, size: 18),
+                label: Text(robots.length > 1 ? context.strings.stopAll : context.strings.stop,
+                  style: const TextStyle(fontWeight: FontWeight.w800)))
+            : FilledButton.icon(key: const Key('reconnect'), onPressed: _reconnect,
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                icon: const Icon(Icons.refresh, size: 18), label: Text(context.strings.reconnect));
         return Container(
           key: const Key('connection-status'),
           padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
           decoration: BoxDecoration(
             color: online ? const Color(0xFF182D42) : const Color(0xFF5C1A14),
             borderRadius: BorderRadius.circular(18)),
-          child: Row(children: [
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [Row(children: [
             Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle,
               color: online ? const Color(0xFF78E0CE) : const Color(0xFFFF8A80))),
             const SizedBox(width: 12),
@@ -880,29 +890,12 @@ class _MainPageState extends State<MainPage> {
               Text(doing, key: const Key('home-doing'), maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Color(0xFFCDD9E3), fontSize: 13)),
             ])),
-            const SizedBox(width: 8),
-            // With large text or a narrow screen the buttons keep their icon only.
-            if (online)
-              compact
-                  ? IconButton.filled(key: const Key('stop-all'), onPressed: stopAll,
-                      tooltip: robots.length > 1 ? context.strings.stopAll : context.strings.stop,
-                      style: IconButton.styleFrom(backgroundColor: const Color(0xFFD32F2F),
-                        foregroundColor: Colors.white),
-                      icon: const Icon(Icons.pan_tool))
-                  : FilledButton.icon(key: const Key('stop-all'), onPressed: stopAll,
-                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD32F2F),
-                        foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14)),
-                      icon: const Icon(Icons.pan_tool, size: 18),
-                      label: Text(robots.length > 1 ? context.strings.stopAll : context.strings.stop,
-                        style: const TextStyle(fontWeight: FontWeight.w800)))
-            else
-              compact
-                  ? IconButton.filled(key: const Key('reconnect'), onPressed: _reconnect, tooltip: context.strings.reconnect,
-                      icon: const Icon(Icons.refresh))
-                  : FilledButton.icon(key: const Key('reconnect'), onPressed: _reconnect,
-                      icon: const Icon(Icons.refresh, size: 18), label: Text(context.strings.reconnect)),
+            if (!compact) ...[const SizedBox(width: 8), button],
           ]),
-        );
+          // With large text or a narrow screen the button goes under the status, full width: Stop keeps its
+          // label however large the text is.
+          if (compact) ...[const SizedBox(height: 10), button],
+        ]));
       });
   }
 

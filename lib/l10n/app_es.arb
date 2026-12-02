@@ -1350,5 +1350,7 @@
   "snType": "Tipo",
   "snInfrared": "Infrarrojo",
   "snUltrasound": "Ultrasonido",
-  "snLimits": "Límites"
+  "snLimits": "Límites",
+  "anyRobotOnWifi": "Cualquier robot en este Wi-Fi",
+  "robotFallbackName": "un robot"
 }

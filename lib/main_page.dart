@@ -453,7 +453,7 @@ class _MainPageState extends State<MainPage> {
     if (match != null && mounted) {
       final known = Memory(Memory.robotScope(match.storeKey));
       await known.load();
-      final name = known.profile(RobotPersona.nameKey) ?? (match.label.isEmpty ? 'a robot' : match.label);
+      final name = known.profile(RobotPersona.nameKey) ?? (match.label.isEmpty ? appStrings.robotFallbackName : match.label);
       if (!mounted) return key;
       final same = await showDialog<bool>(context: context, barrierDismissible: false, builder: (context) => AlertDialog(
         key: const Key('same-robot-dialog'),

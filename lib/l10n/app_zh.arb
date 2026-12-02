@@ -1350,5 +1350,7 @@
   "snType": "类型",
   "snInfrared": "红外线",
   "snUltrasound": "超声波",
-  "snLimits": "量程范围"
+  "snLimits": "量程范围",
+  "anyRobotOnWifi": "此 Wi-Fi 上的任意机器人",
+  "robotFallbackName": "机器人"
 }

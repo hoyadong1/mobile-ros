@@ -585,7 +585,7 @@ class RecentRobot {
   final String host;
   final String name, robotType;
   String get title => name.isNotEmpty ? localizedKindName(name, appStrings)
-      : robotType.isNotEmpty ? localizedKindName(robotType, appStrings) : host.isEmpty ? 'Any robot on this Wi-Fi' : host;
+      : robotType.isNotEmpty ? localizedKindName(robotType, appStrings) : host.isEmpty ? appStrings.anyRobotOnWifi : host;
 
   /// The rosbridge port, or the ROS_DOMAIN_ID for Direct and Zenoh.
   final String portOrDomain;

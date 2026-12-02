@@ -1350,5 +1350,7 @@
   "snType": "종류",
   "snInfrared": "적외선",
   "snUltrasound": "초음파",
-  "snLimits": "한계"
+  "snLimits": "한계",
+  "anyRobotOnWifi": "이 Wi-Fi의 아무 로봇",
+  "robotFallbackName": "로봇"
 }

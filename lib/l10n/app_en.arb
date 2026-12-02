@@ -3396,5 +3396,9 @@
   "snType": "Type",
   "snInfrared": "Infrared",
   "snUltrasound": "Ultrasound",
-  "snLimits": "Limits"
+  "snLimits": "Limits",
+  "anyRobotOnWifi": "Any robot on this Wi-Fi",
+  "robotFallbackName": "a robot",
+  "@anyRobotOnWifi": {"description": "Name shown for a saved connection that has no address (any robot on the Wi-Fi)."},
+  "@robotFallbackName": {"description": "Stands in for a robot's name in a sentence when it has none, e.g. \"Is this a robot?\""}
 }

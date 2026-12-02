@@ -1350,5 +1350,7 @@
   "snType": "種類",
   "snInfrared": "赤外線",
   "snUltrasound": "超音波",
-  "snLimits": "限界"
+  "snLimits": "限界",
+  "anyRobotOnWifi": "このWi-Fi上のどのロボットでも",
+  "robotFallbackName": "ロボット"
 }

@@ -14,4 +14,10 @@ void main() {
     expect(line, startsWith('Mobile ROS $appVersion'));
     expect(line, endsWith('ko'));
   });
+  test('a very long system string is cut, and the language is still at the end', () {
+    final line = diagnosticLine('ko', system: 'Linux 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:36:32 UTC 2026 x86_64 more');
+    expect(line.length, lessThanOrEqualTo(100));
+    expect(line, endsWith(' · ko'));
+    expect(line, startsWith('Mobile ROS $appVersion · Linux'));
+  });
 }

@@ -49,6 +49,9 @@ class ControlScreen extends StatefulWidget {
   /// Game controller events (tests pass their own; the default is every connected controller).
   final Stream<PadEvent> Function() padEvents;
   final NavigationController? navigation;
+  /// Sets [navigation] up for the robot when no screen has yet (the session's prepare): tap to go may be the
+  /// first thing that navigates.
+  final Future<void> Function()? prepareNavigation;
 
   /// Which robot on the connection (`/robot1`), '' for a robot at the root. Settings are saved per robot.
   final String namespace;
@@ -61,7 +64,7 @@ class ControlScreen extends StatefulWidget {
   final ArmPoseBook? armPoses;
 
   const ControlScreen({super.key, required this.ip, required this.port, required this.channel,
-    this.imageConnectionFactory = RosConnection.new, this.capabilities, this.drive, this.namespace = '', this.navigation,
+    this.imageConnectionFactory = RosConnection.new, this.capabilities, this.drive, this.namespace = '', this.navigation, this.prepareNavigation,
     this.padEvents = gamepadEvents,
     this.storeAddress,
     this.armPoses});
@@ -286,7 +289,12 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
       ]));
     if (go != true || !mounted) return;
     setState(() => _goByTap = false);
-    unawaited(nav.goTo(found.goal));
+    try {
+      if (!nav.configured) await widget.prepareNavigation?.call();
+      unawaited(nav.goTo(found.goal));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(s.navigationFailed)));
+    }
   }
 
   Future<void> _init() async {
@@ -708,10 +716,11 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
       backgroundColor: const Color(0xFF0B1620),
       body: Stack(fit: StackFit.expand, children: [
         _cameraLayer(p, showPlaceholder: !compactCamera),
-        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+        // Shade for the controls to read against; it must not catch taps meant for the picture (tap to go).
+        const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
           begin: Alignment.topCenter, end: Alignment.bottomCenter,
           colors: [Color(0xB3000000), Color(0x00000000), Color(0x00000000), Color(0xB3000000)],
-          stops: [0, 0.22, 0.62, 1]))),
+          stops: [0, 0.22, 0.62, 1])))),
         SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Column(children: [
           _topBar(p),
           // Notices between the top bar and the controls; they scroll rather than push the controls off

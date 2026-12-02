@@ -65,7 +65,7 @@ String localizedKindName(String saved, AppLocalizations s) {
 /// What the connected robot is and what it can do, from what it advertises (rosapi topics, action
 /// servers, nodes). Only what was found is claimed: anything not seen is "not detected", never guessed.
 class RobotSummary {
-  const RobotSummary({required this.robotKind, required this.rosVersion, required this.features, this.model,
+  const RobotSummary({required this.robotKind, required this.rosVersion, required this.features, this.model, this.robotName,
       this.topicCount = 0, this.nodeCount = 0, this.actionCount = 0, this.discovered = true, this._ros});
 
   final RobotKind robotKind;
@@ -75,6 +75,8 @@ class RobotSummary {
   String kindIn([AppLocalizations? strings]) => robotKind.labelIn(strings ?? appStrings);
   /// A known robot model recognised from node or topic names (e.g. "TurtleBot3"), if any.
   final String? model;
+  /// What the robot calls itself (its URDF name, e.g. "turtlebot3_waffle"), when it says.
+  final String? robotName;
   final RosVersion rosVersion;
   final String? _ros;
   /// "ROS 2 Jazzy" when the robot named its distribution, else "ROS 2" or "ROS 1".
@@ -178,7 +180,8 @@ class RobotSummary {
     };
     return RobotSummary(
       robotKind: kind,
-      model: _recognise([...caps.nodes, ...caps.topicNames]),
+      model: _recognise([?caps.robotName, ...caps.nodes, ...caps.topicNames]),
+      robotName: caps.robotName,
       rosVersion: caps.rosVersion,
       ros: support.rosLabel,
       features: features,

@@ -11,7 +11,7 @@ import 'topic_discovery.dart';
 class RobotCapabilities {
   RobotCapabilities({required this._connection, this.topics, this.actionServers = const [],
       this.nodes = const [], this.services = const [], this.distro, this.namespace = '', this.sharesNetwork = false,
-      DateTime? discoveredAt})
+      this.urdfNames = const {}, DateTime? discoveredAt})
       : rosVersion = detectRosVersion(topics),
         discoveredAt = discoveredAt ?? DateTime.now();
 
@@ -39,8 +39,27 @@ class RobotCapabilities {
       final name = '${answer['distro'] ?? ''}'.trim().toLowerCase();
       if (RegExp(r'^[a-z]+$').hasMatch(name)) distro = name;
     } catch (_) {} // ROS 1, an older rosapi, or a bridge without it (Zenoh, Foxglove)
+    final urdfNames = await _readUrdfNames(connection, nodes);
     return RobotCapabilities(connection: connection, topics: topics, actionServers: actions, nodes: nodes,
-        services: services, distro: distro);
+        services: services, distro: distro, urdfNames: urdfNames);
+  }
+
+  /// The robot's own name, from the `<robot name="...">` of its URDF: asked of each robot_state_publisher
+  /// (one per robot) as a parameter. Keyed by that node's name. Best effort: a robot without one, or without
+  /// rosapi (no node list), simply has no name here.
+  static Future<Map<String, String>> _readUrdfNames(RosConnection connection, List<String> nodes) async {
+    final names = <String, String>{};
+    for (final node in nodes.where((n) => n == '/robot_state_publisher' || n.endsWith('/robot_state_publisher')).take(8)) {
+      try {
+        final answer = await connection.call('$node/get_parameters', {'names': ['robot_description']})
+            .timeout(const Duration(seconds: 3));
+        final values = answer['values'];
+        final text = values is List && values.isNotEmpty && values.first is Map ? '${(values.first as Map)['string_value'] ?? ''}' : '';
+        final name = urdfRobotName(text);
+        if (name != null) names[node] = name;
+      } catch (_) {}
+    }
+    return names;
   }
 
   final RosConnection _connection;
@@ -60,6 +79,15 @@ class RobotCapabilities {
   final bool sharesNetwork;
   final RosVersion rosVersion;
   final DateTime discoveredAt;
+
+  /// Robot names read from URDFs, by robot_state_publisher node (see [robotName]).
+  final Map<String, String> urdfNames;
+
+  /// What this robot calls itself (`turtlebot3_waffle`): its URDF name. At the root, the only one found;
+  /// inside a namespace, that namespace's own.
+  String? get robotName => namespace.isEmpty
+      ? (urdfNames['/robot_state_publisher'] ?? (urdfNames.length == 1 ? urdfNames.values.first : null))
+      : urdfNames['$namespace/robot_state_publisher'];
 
   final _picks = <String, Future<String?>>{};
 
@@ -140,6 +168,7 @@ class RobotCapabilities {
       services: [for (final v in services) if (mine(v)) v],
       distro: distro,
       namespace: ns,
+      urdfNames: urdfNames,
       sharesNetwork: robots.length > 1,
       discoveredAt: discoveredAt,
     );
@@ -147,3 +176,10 @@ class RobotCapabilities {
 }
 
 List<String> _topicsOfType(Map<String, dynamic>? topics, String type) => topicsOfType(topics, type);
+
+/// The name in `<robot name="...">` of a URDF, or null when there is none or it says nothing ("robot").
+String? urdfRobotName(String urdf) {
+  final name = RegExp(r'<robot\s[^>]*?\bname\s*=\s*"([^"]+)"').firstMatch(urdf)?.group(1)?.trim();
+  if (name == null || name.isEmpty || const {'robot', 'urdf', 'model'}.contains(name.toLowerCase())) return null;
+  return name;
+}

@@ -115,6 +115,7 @@ class _LetterPageState extends State<LetterPage> {
                 icon: const Icon(Icons.login), label: Text(s.letterSignIn)),
             ]))))));
     }
+    final option = Theme.of(context).textTheme.bodyMedium;
     final left = _info?.remaining;
     final canSend = !_busy && _text.text.trim().isNotEmpty && _text.text.runes.length <= _room && (left ?? 1) > 0;
     return PopScope(canPop: _busy ? false : _text.text.trim().isEmpty, onPopInvokedWithResult: (didPop, _) { if (!_busy) _leave(didPop); },
@@ -127,8 +128,9 @@ class _LetterPageState extends State<LetterPage> {
             if (_busy) const LinearProgressIndicator(key: Key('letter-progress')),
             Text(s.letterIntro),
             const SizedBox(height: 16),
-            Wrap(spacing: 8, runSpacing: 8, children: [
+            Wrap(spacing: 6, runSpacing: 6, children: [
               for (final kind in _kinds) ChoiceChip(key: Key('letter-kind-$kind'), label: Text(_kindLabel(kind)),
+                labelPadding: const EdgeInsets.symmetric(horizontal: 2), visualDensity: VisualDensity.compact,
                 selected: _kind == kind, onSelected: _busy ? null : (_) => setState(() {
                   _kind = kind;
                   _attach = kind == 'problem'; // a problem usually needs it; the person can untick
@@ -140,10 +142,10 @@ class _LetterPageState extends State<LetterPage> {
               decoration: InputDecoration(border: const OutlineInputBorder(), hintText: s.letterHint)),
             CheckboxListTile(key: const Key('letter-attach'), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading,
               value: _attach, onChanged: _busy ? null : (v) => setState(() => _attach = v ?? false),
-              title: Text(s.letterAttach), subtitle: Text(_footer, key: const Key('letter-attach-line'))),
+              title: Text(s.letterAttach, style: option), subtitle: Text(_footer, key: const Key('letter-attach-line'))),
             CheckboxListTile(key: const Key('letter-answer'), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading,
               value: _wantsAnswer, onChanged: _busy ? null : (v) => setState(() => _wantsAnswer = v ?? false),
-              title: Text(s.letterWantAnswer)),
+              title: Text(s.letterWantAnswer, style: option)),
             Text(s.letterPrivacy, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 16),
             if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 12),

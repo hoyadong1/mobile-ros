@@ -48,18 +48,21 @@ class RobotCapabilities {
   /// (one per robot) as a parameter. Keyed by that node's name. Best effort: a robot without one, or without
   /// rosapi (no node list), simply has no name here.
   static Future<Map<String, String>> _readUrdfNames(RosConnection connection, List<String> nodes) async {
-    final names = <String, String>{};
-    for (final node in nodes.where((n) => n == '/robot_state_publisher' || n.endsWith('/robot_state_publisher')).take(8)) {
+    final publishers = nodes.where((n) => n == '/robot_state_publisher' || n.endsWith('/robot_state_publisher')).take(8);
+    // All at once: a robot that does not answer costs one wait, not one per robot.
+    final found = await Future.wait([for (final node in publishers) () async {
       try {
         final answer = await connection.call('$node/get_parameters', {'names': ['robot_description']})
-            .timeout(const Duration(seconds: 3));
+            .timeout(const Duration(seconds: 2));
         final values = answer['values'];
         final text = values is List && values.isNotEmpty && values.first is Map ? '${(values.first as Map)['string_value'] ?? ''}' : '';
         final name = urdfRobotName(text);
-        if (name != null) names[node] = name;
-      } catch (_) {}
-    }
-    return names;
+        return name == null ? null : MapEntry(node, name);
+      } catch (_) {
+        return null;
+      }
+    }()]);
+    return {for (final e in found) if (e != null) e.key: e.value};
   }
 
   final RosConnection _connection;

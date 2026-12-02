@@ -85,14 +85,20 @@ class LinkWatch {
   }
 
   DateTime? _lastCheck;
+  bool _skippedLast = false;
 
   /// [silent] for a periodic check. When this check comes much later than the one before, the app itself
   /// was frozen (a slow frame, a busy phone): the data that arrived meanwhile is still waiting to be read, so
-  /// the quiet is ours, not the robot's, and this check says "not silent". The next one sees the samples.
+  /// the quiet is ours, not the robot's, and this check says "not silent". The next one sees the samples
+  /// (and is never skipped for lateness itself).
   bool silentOnCheck(DateTime now, {Duration frozen = const Duration(milliseconds: 700)}) {
     final before = _lastCheck;
     _lastCheck = now;
-    if (before != null && now.difference(before) > frozen) return false;
+    // One check is skipped, not every one: on a phone that is always this busy the checks are always late, and
+    // a robot that went away would then never be noticed.
+    final late = before != null && now.difference(before) > frozen && !_skippedLast;
+    _skippedLast = late;
+    if (late) return false;
     return silent(now);
   }
 

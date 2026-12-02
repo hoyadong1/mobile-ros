@@ -10,6 +10,7 @@ import 'zenoh_connection_test.dart' show FakeZenoh, odomHash, tokens;
 import 'dds_cdr_test.dart' show bundled;
 
 void main() {
+  lateChecksTests();
   group('LinkWatch', () {
     final t0 = DateTime(2026, 11, 14, 12);
     DateTime at(int ms) => t0.add(Duration(milliseconds: ms));
@@ -124,5 +125,20 @@ void main() {
     expect(session.closed, isFalse);
     await done.future.timeout(const Duration(seconds: 3));
     expect(session.lostReason, startsWith('Lost contact with the robot'));
+  });
+}
+
+void lateChecksTests() {
+  test('a phone that is always busy still notices the robot going away', () {
+    final t0 = DateTime(2026, 11, 14, 12);
+    DateTime at(int ms) => t0.add(Duration(milliseconds: ms));
+    final w = LinkWatch();
+    for (var i = 0; i <= 10; i++) {
+      w.sample('odom', at(i * 100));
+    }
+    // Every check comes 1 s after the last (about 1 fps): the first is skipped, the next ones count.
+    expect(w.silentOnCheck(at(1250)), isFalse);
+    expect(w.silentOnCheck(at(2250)), isFalse, reason: 'late once: skipped');
+    expect(w.silentOnCheck(at(3250)), isTrue, reason: 'late again: the robot is still silent, so it counts');
   });
 }

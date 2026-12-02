@@ -257,6 +257,7 @@ class DemoNavigator {
   void _end(DemoGoal goal, DemoGoalEnd end, String reason) {
     if (goal._done) return;
     goal._done = true;
+    if (end == DemoGoalEnd.succeeded) world.goalsReached++;
     if (_goal == goal) {
       _goal = null;
       world.command(0, 0);

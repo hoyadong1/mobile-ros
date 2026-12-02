@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'demo_navigation.dart';
+import 'missions.dart';
 
 /// What an occupied cell of the demo home is made of: how tall it is and its colour, for the camera.
 enum DemoMaterial {
@@ -45,6 +46,8 @@ class DemoWorld {
   final DateTime Function() _clock;
   /// The robot's Nav2: drives it to goals (runs before each step).
   late final navigator = DemoNavigator(this);
+  /// The missions judged on this world (see [DemoMissions]).
+  late final missions = DemoMissions(this);
   /// Whether the world moves on its own (a 20 Hz timer while a connection is open). Tests turn it off
   /// and call [tick] themselves.
   final bool autoTick;
@@ -181,6 +184,9 @@ class DemoWorld {
   double travelled = 0, turned = 0;
   /// Battery charge 0…1.
   double battery = 0.87;
+
+  /// Navigation goals reached and patrols finished with every stop (for missions).
+  int goalsReached = 0, patrolsFinished = 0;
 
   /// Nav2's collision monitor: what it does now (nav2_msgs/CollisionMonitorState action_type: 0 nothing,
   /// 1 stop, 2 slow down) and the zone that decided.

@@ -90,4 +90,36 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await wait(tester, 6);
   });
+
+  testWidgets('the demo workspace shows the missions: progress, the laser answer, skipping, all done', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('demo-start')));
+    await wait(tester);
+    expect(find.byKey(const Key('mission-card')), findsOneWidget);
+    expect(find.text('Drive to the kitchen'), findsOneWidget);
+    expect(find.text('0 of 5'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('mission-skip')));
+    await wait(tester, 2);
+    await tester.tap(find.byKey(const Key('mission-skip')));
+    await wait(tester, 2);
+    expect(find.text('Read the laser'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('mission-answer')), '9');
+    await tester.tap(find.byKey(const Key('mission-check')));
+    await wait(tester, 2);
+    expect(find.text('Not quite: look at the laser again.'), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const Key('mission-skip')));
+      await wait(tester, 2);
+    }
+    expect(find.text('All missions done. Next: connect a real robot.'), findsOneWidget);
+    expect(find.text('5 of 5'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('mission-reset')));
+    await wait(tester, 2);
+    expect(find.text('Drive to the kitchen'), findsOneWidget);
+    await tester.tap(find.byTooltip('Disconnect and return'));
+    await wait(tester, 4);
+  });
 }

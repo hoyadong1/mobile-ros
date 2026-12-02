@@ -257,7 +257,10 @@ class DemoRosConnection implements RosConnection {
         final poses = [for (final p in (args['poses'] as List? ?? const [])) ?_pose2d(p)];
         final patrol = _Patrol(world.navigator, poses,
             onWaypoint: (i) => _feedback(id, action, {'current_waypoint': i}),
-            onEnd: (canceled, missed) => _result(id, action,
+            onEnd: (canceled, missed) {
+              if (!canceled && missed.isEmpty && poses.length >= 2) world.patrolsFinished++;
+            },
+            onFinished: (canceled, missed) => _result(id, action,
                 canceled ? DemoGoalEnd.canceled.code : DemoGoalEnd.succeeded.code,
                 {'missed_waypoints': [for (final i in missed) {'index': i, 'error_code': 1}], 'error_code': 0,
                   'error_msg': ''}));
@@ -368,7 +371,12 @@ class _RunningGoal {
 /// Nav2's waypoint follower: one NavigateToPose after another; a stop it cannot reach is noted as missed
 /// and the patrol goes on (Nav2's default).
 class _Patrol {
-  _Patrol(this.navigator, this.stops, {required this.onWaypoint, required this.onEnd});
+  _Patrol(this.navigator, this.stops, {required this.onWaypoint, required void Function(bool, List<int>) onEnd,
+      required void Function(bool, List<int>) onFinished})
+      : onEnd = ((canceled, missed) {
+          onEnd(canceled, missed);
+          onFinished(canceled, missed);
+        });
   final DemoNavigator navigator;
   final List<({double x, double y, double yaw})> stops;
   final void Function(int index) onWaypoint;

@@ -55,6 +55,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'connect_page.dart' show cloudAccountsEnabled;
 import 'cloud_session.dart' show CloudRosConnection;
 import 'demo/demo_connection.dart';
+import 'demo/mission_card.dart';
 import 'remote_setup_page.dart';
 
 class MainPage extends StatefulWidget {
@@ -720,6 +721,7 @@ class _MainPageState extends State<MainPage> {
         onSnapshot: RobotWidget.supported ? _onMapSnapshot : null);
     final top = <Widget>[
       if (widget.connection is DemoRosConnection) _demoBanner(context),
+      if (widget.connection case final DemoRosConnection demo) DemoMissionCard(missions: demo.world.missions),
       _statusLine(theme, online),
       // The first meeting, once per robot: it asks its name, its job and what to keep in mind.
       if (online) ...[

@@ -3417,5 +3417,33 @@
   "demoTryHint": "Drive a simulated robot in a small home, see its map and laser, and try every tool. It runs on your phone; nothing is sent anywhere.",
   "demoBanner": "Demo robot: not a real robot",
   "demoRealRobot": "Connect a real robot",
-  "demoAddress": "Demo"
+  "demoAddress": "Demo",
+  "missionProgress": "{done} of {total}",
+  "missionDone": "Mission done",
+  "missionAllDone": "All missions done. Next: connect a real robot.",
+  "missionSkip": "Skip",
+  "missionRestart": "Start again",
+  "missionCheck": "Check",
+  "missionAnswerHint": "Distance",
+  "missionWrong": "Not quite: look at the laser again.",
+  "missionDriveTitle": "Drive to the kitchen",
+  "missionDriveHint": "Open Drive and use the sticks. The kitchen is through the door in the wall ahead of the robot. Each stick move is a geometry_msgs/Twist on /cmd_vel.",
+  "missionPublishTitle": "Turn by publishing /cmd_vel yourself",
+  "missionPublishHint": "Open Developer tools, then Publish. Choose /cmd_vel, set angular.z to 0.5 and press Repeat: the robot turns while the message keeps coming. Stop after a full circle.",
+  "missionLaserTitle": "Read the laser",
+  "missionLaserHint": "Open Status: the laser (sensor_msgs/LaserScan on /scan) shows the nearest obstacle. Type that distance in metres.",
+  "missionNavTitle": "Send a Nav2 goal",
+  "missionNavHint": "Open Map, tap a spot in another room and press Go. Nav2 (NavigateToPose) plans a path around the walls and drives there.",
+  "missionPatrolTitle": "Patrol two places",
+  "missionPatrolHint": "On the Map, save two places, then start a patrol through them. Nav2 visits them in order (FollowWaypoints).",
+  "@missionProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }

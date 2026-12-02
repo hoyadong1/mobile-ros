@@ -556,7 +556,8 @@ extension on _ConnectPageState {
     child: ListTile(
       enabled: !isConnecting && r.mode.available,
       leading: Icon(r.mode.icon, color: theme.colorScheme.primary),
-      title: Text(r.title,
+      // A name like turtlebot3_waffle has no spaces: a break after an underscore beats one in the middle of a word.
+      title: Text(r.title.replaceAll('_', '_${String.fromCharCode(0x200B)}'),
         style: const TextStyle(fontWeight: FontWeight.w700)),
       subtitle: Text(r.subtitle(context.strings), maxLines: 1, overflow: TextOverflow.ellipsis),
       onTap: () => _connectRecent(r),

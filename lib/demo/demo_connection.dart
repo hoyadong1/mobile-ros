@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show rootBundle;
 
@@ -7,6 +8,7 @@ import '../dds/custom_interfaces.dart';
 import '../dds/ros_interfaces.dart';
 import '../ros_connection.dart';
 import 'demo_messages.dart';
+import 'demo_navigation.dart';
 import 'demo_world.dart';
 
 /// A connection to the demo robot ([DemoWorld]) that speaks the rosbridge protocol in the app itself:
@@ -65,7 +67,8 @@ class DemoRosConnection implements RosConnection {
   /// Topics sent on their own, and how many world steps (20 per second) apart.
   static const _every = {'/odom': 1, '/tf': 1, '/scan': 2, '/amcl_pose': 10, '/battery_state': 20};
   /// Topics a real robot keeps for late subscribers (transient local): sent once when subscribed.
-  static const _latched = {'/map', '/tf_static', '/robot_description'};
+  static const _latched = {'/map', '/tf_static', '/robot_description', '/costmap_filter_info', '/speed_filter_info',
+      '/plan'};
 
   Map<String, dynamic>? _message(String topic) => switch (topic) {
         '/map' => world.mapMessage(),
@@ -76,14 +79,23 @@ class DemoRosConnection implements RosConnection {
         '/amcl_pose' => world.amclPoseMessage(),
         '/battery_state' => world.batteryMessage(),
         '/robot_description' => world.robotDescriptionMessage(),
+        '/plan' => world.planMessage(),
+        '/costmap_filter_info' => world.filterInfoMessage(keepout: true),
+        '/speed_filter_info' => world.filterInfoMessage(keepout: false),
         _ => null,
       };
 
   int _step = 0;
+  int _pathSent = 0;
 
   void _onTick(double dt) {
     if (_closed) return;
     _step++;
+    // A new plan goes out when the planner makes one, as Nav2's /plan.
+    if (_pathSent != world.navigator.pathVersion) {
+      _pathSent = world.navigator.pathVersion;
+      if (_subs.containsKey('/plan')) _publishTopic('/plan', world.planMessage());
+    }
     for (final entry in _every.entries) {
       final ids = _subs[entry.key];
       if (ids == null || _step % entry.value != 0) continue;
@@ -140,10 +152,9 @@ class DemoRosConnection implements RosConnection {
               _emit({'op': 'service_response', 'id': id, 'service': service, 'values': '$e', 'result': false}),
         );
       case 'send_action_goal':
-        _emit({'op': 'status', 'level': 'error', 'id': message['id'],
-            'msg': 'The demo robot has no action server ${message['action']}'});
+        _sendGoal(message);
       case 'cancel_action_goal':
-        break;
+        _goals.remove(message['id'])?.cancel();
       default:
         _emit({'op': 'status', 'level': 'error', 'msg': 'Unsupported operation ${message['op']}'});
     }
@@ -156,19 +167,94 @@ class DemoRosConnection implements RosConnection {
     if (msg is! Map) return;
     switch (topic) {
       case '/cmd_vel':
-        // Twist, or TwistStamped from a newer Nav2 / ros2_control setup.
+        // Twist, or TwistStamped from a newer Nav2 / ros2_control setup. A person driving takes the
+        // wheels from navigation for as long as the commands keep coming.
         final twist = msg['twist'] is Map ? msg['twist'] as Map : msg;
         final linear = twist['linear'], angular = twist['angular'];
+        world.navigator.manualCommand();
         world.command(linear is Map ? _num(linear['x']) : 0, angular is Map ? _num(angular['z']) : 0);
+      case '/goal_pose':
+        final p = _pose2d(msg);
+        if (p != null) world.navigator.start(DemoGoal(p.x, p.y, p.yaw));
+      case '/keepout_filter_mask':
+        world.navigator.setKeepout(_maskData(msg));
+      case '/speed_filter_mask':
+        world.navigator.setSpeed(_maskData(msg));
+    }
+  }
+
+  static List<int>? _maskData(Map msg) {
+    final info = msg['info'], data = msg['data'];
+    if (info is! Map || data is! List || info['width'] != DemoWorld.width || info['height'] != DemoWorld.height) {
+      return null;
+    }
+    return [for (final v in data) v is num ? v.toInt() : 0];
+  }
+
+  /// x, y and heading of a geometry_msgs/PoseStamped.
+  static ({double x, double y, double yaw})? _pose2d(Object? stamped) {
+    if (stamped is! Map) return null;
+    final pose = stamped['pose'];
+    if (pose is! Map || pose['position'] is! Map) return null;
+    final p = pose['position'] as Map, q = pose['orientation'] is Map ? pose['orientation'] as Map : const {};
+    final z = _num(q['z']), w = q.containsKey('w') ? _num(q['w']) : 1.0;
+    return (x: _num(p['x']), y: _num(p['y']), yaw: 2 * math.atan2(z, w));
+  }
+
+  // ---------------------------------------------------------------- actions (Nav2)
+
+  /// Running goals sent on this connection, by rosbridge id: something that can be canceled.
+  final _goals = <Object?, _RunningGoal>{};
+
+  void _feedback(Object? id, String action, Map<String, dynamic> values) {
+    if (_goals.containsKey(id)) _emit({'op': 'action_feedback', 'id': id, 'action': action, 'values': values});
+  }
+
+  void _result(Object? id, String action, int status, Map<String, dynamic> values) {
+    _goals.remove(id);
+    _emit({'op': 'action_result', 'id': id, 'action': action, 'status': status, 'values': values, 'result': true});
+  }
+
+  void _sendGoal(Map<String, dynamic> message) {
+    final id = message['id'], action = _name(message['action']);
+    final args = message['args'] is Map ? message['args'] as Map : const {};
+    switch (action) {
+      case '/navigate_to_pose':
+        final p = _pose2d(args['pose']);
+        if (p == null) {
+          _emit({'op': 'status', 'level': 'error', 'id': id, 'msg': 'NavigateToPose needs a pose'});
+          return;
+        }
+        final goal = DemoGoal(p.x, p.y, p.yaw,
+            onProgress: (g) => _feedback(id, action, world.navigationFeedback(g)),
+            onEnd: (g, end, reason) => _result(id, action, end.code,
+                {'error_code': end == DemoGoalEnd.aborted ? 1 : 0, 'error_msg': reason}));
+        _goals[id] = _RunningGoal(() => world.navigator.cancel(goal));
+        world.navigator.start(goal);
+      case '/follow_waypoints':
+        final poses = [for (final p in (args['poses'] as List? ?? const [])) ?_pose2d(p)];
+        final patrol = _Patrol(world.navigator, poses,
+            onWaypoint: (i) => _feedback(id, action, {'current_waypoint': i}),
+            onEnd: (canceled, missed) => _result(id, action,
+                canceled ? DemoGoalEnd.canceled.code : DemoGoalEnd.succeeded.code,
+                {'missed_waypoints': [for (final i in missed) {'index': i, 'error_code': 1}], 'error_code': 0,
+                  'error_msg': ''}));
+        _goals[id] = _RunningGoal(patrol.cancel);
+        patrol.next();
+      default:
+        _emit({'op': 'status', 'level': 'error', 'id': id, 'msg': 'The demo robot has no action server $action'});
     }
   }
 
   // ---------------------------------------------------------------- services
 
-  static const _nodes = ['/amcl', '/demo_robot', '/map_server', '/robot_state_publisher', '/rosapi',
-      '/rosbridge_websocket'];
+  static const _nodes = ['/amcl', '/bt_navigator', '/controller_server', '/demo_robot',
+      '/global_costmap/global_costmap', '/keepout_filter_info', '/map_server', '/planner_server',
+      '/robot_state_publisher', '/rosapi', '/rosbridge_websocket', '/speed_filter_info', '/waypoint_follower'];
   static const _services = {
     '/reinitialize_global_localization': 'std_srvs/srv/Empty',
+    '/navigate_to_pose/_action/cancel_goal': 'action_msgs/srv/CancelGoal',
+    '/follow_waypoints/_action/cancel_goal': 'action_msgs/srv/CancelGoal',
     '/robot_state_publisher/get_parameters': 'rcl_interfaces/srv/GetParameters',
     '/rosapi/action_servers': 'rosapi_msgs/srv/GetActionServers',
     '/rosapi/get_ros_version': 'rosapi_msgs/srv/GetROSVersion',
@@ -203,7 +289,7 @@ class DemoRosConnection implements RosConnection {
       case '/rosapi/service_type':
         return {'type': _services[_name(args['service'])] ?? ''};
       case '/rosapi/action_servers':
-        return {'action_servers': const <String>[]};
+        return {'action_servers': demoActionServers};
       case '/rosapi/get_ros_version':
         return {'version': 2, 'distro': 'jazzy'};
       case '/rosapi/get_time':
@@ -232,6 +318,12 @@ class DemoRosConnection implements RosConnection {
         };
       case '/reinitialize_global_localization':
         return {};
+      case '/navigate_to_pose/_action/cancel_goal' || '/follow_waypoints/_action/cancel_goal':
+        for (final g in _goals.values.toList()) {
+          g.cancel();
+        }
+        world.navigator.cancel();
+        return {'return_code': 0, 'goals_canceling': const <Object>[]};
     }
     throw StateError('The demo robot has no service $name');
   }
@@ -243,5 +335,58 @@ class DemoRosConnection implements RosConnection {
     _ticks.cancel();
     world.detach();
     _messages.close();
+  }
+}
+
+class _RunningGoal {
+  _RunningGoal(this.cancel);
+  final void Function() cancel;
+}
+
+/// Nav2's waypoint follower: one NavigateToPose after another; a stop it cannot reach is noted as missed
+/// and the patrol goes on (Nav2's default).
+class _Patrol {
+  _Patrol(this.navigator, this.stops, {required this.onWaypoint, required this.onEnd});
+  final DemoNavigator navigator;
+  final List<({double x, double y, double yaw})> stops;
+  final void Function(int index) onWaypoint;
+  final void Function(bool canceled, List<int> missed) onEnd;
+  final _missed = <int>[];
+  int _index = -1;
+  DemoGoal? _current;
+  bool _over = false;
+
+  void next() {
+    if (_over) return;
+    _index++;
+    if (_index >= stops.length) {
+      _over = true;
+      onEnd(false, _missed);
+      return;
+    }
+    onWaypoint(_index);
+    final s = stops[_index];
+    final goal = _current = DemoGoal(s.x, s.y, s.yaw, onEnd: (g, end, _) {
+      if (_over || g != _current) return;
+      switch (end) {
+        case DemoGoalEnd.succeeded:
+          next();
+        case DemoGoalEnd.aborted:
+          _missed.add(_index);
+          next();
+        case DemoGoalEnd.canceled:
+          _over = true;
+          onEnd(true, _missed);
+      }
+    });
+    navigator.start(goal);
+  }
+
+  void cancel() {
+    if (_over) return;
+    _over = true;
+    final g = _current;
+    if (g != null) navigator.cancel(g);
+    onEnd(true, _missed);
   }
 }

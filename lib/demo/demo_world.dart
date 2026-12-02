@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'demo_navigation.dart';
+
 /// A named part of the demo home, for missions ("drive to the kitchen") and saved places.
 class DemoRoom {
   const DemoRoom(this.id, this.minX, this.minY, this.maxX, this.maxY);
@@ -24,6 +26,8 @@ class DemoWorld {
   }
 
   final DateTime Function() _clock;
+  /// The robot's Nav2: drives it to goals (runs before each step).
+  late final navigator = DemoNavigator(this);
   /// Whether the world moves on its own (a 20 Hz timer while a connection is open). Tests turn it off
   /// and call [tick] themselves.
   final bool autoTick;
@@ -247,6 +251,7 @@ class DemoWorld {
 
   /// Moves the world and tells the connections.
   void step(double dt) {
+    navigator.update(dt);
     tick(dt);
     if (!_ticks.isClosed) _ticks.add(dt);
   }

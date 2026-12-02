@@ -30,7 +30,8 @@ void main() {
   test('describes itself as a TurtleBot3 with a map on ROS 2 Jazzy', () async {
     final caps = await RobotCapabilities.discover(connection);
     expect(caps.distro, 'jazzy');
-    expect(caps.topicsOfType('nav_msgs/OccupancyGrid'), ['/map']);
+    expect(caps.topicsOfType('nav_msgs/OccupancyGrid'), contains('/map'));
+    expect(await caps.pick('nav_msgs/OccupancyGrid', 'map'), '/map');
     expect(caps.topicsOfType('sensor_msgs/LaserScan'), ['/scan']);
     expect(caps.urdfNames.values, ['demo_turtlebot']);
     final support = RobotSupport.from(caps);
@@ -111,13 +112,6 @@ void main() {
     expect(answers.firstWhere((m) => m['id'] == 'b')['result'], false);
     await expectLater(connection.call('/nope'), throwsStateError);
     await sub.cancel();
-  });
-
-  test('a navigation goal fails plainly until the demo has Nav2', () async {
-    final ros = RosClient(connection);
-    final goal = ros.sendActionGoal('/navigate_to_pose', 'nav2_msgs/action/NavigateToPose', {});
-    final result = await goal.result.timeout(const Duration(seconds: 1));
-    expect(result.status.name, 'failed');
   });
 
   test('gives message definitions from the bundled list', () async {

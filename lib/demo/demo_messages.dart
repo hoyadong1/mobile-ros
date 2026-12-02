@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'demo_navigation.dart';
 import 'demo_world.dart';
 
 /// The demo robot's topics as a TurtleBot3 with Nav2 on ROS 2 Jazzy would name and type them.
@@ -15,7 +16,15 @@ const demoTopicTypes = <String, String>{
   '/initialpose': 'geometry_msgs/msg/PoseWithCovarianceStamped',
   '/goal_pose': 'geometry_msgs/msg/PoseStamped',
   '/robot_description': 'std_msgs/msg/String',
+  '/plan': 'nav_msgs/msg/Path',
+  '/costmap_filter_info': 'nav2_msgs/msg/CostmapFilterInfo',
+  '/speed_filter_info': 'nav2_msgs/msg/CostmapFilterInfo',
+  '/keepout_filter_mask': 'nav_msgs/msg/OccupancyGrid',
+  '/speed_filter_mask': 'nav_msgs/msg/OccupancyGrid',
 };
+
+/// Nav2's action servers on the demo robot.
+const demoActionServers = ['/follow_waypoints', '/navigate_to_pose'];
 
 /// Who publishes and who listens, for the topic explorer and node details.
 const demoPublishers = <String, List<String>>{
@@ -27,13 +36,20 @@ const demoPublishers = <String, List<String>>{
   '/amcl_pose': ['/amcl'],
   '/battery_state': ['/demo_robot'],
   '/robot_description': ['/robot_state_publisher'],
+  '/plan': ['/planner_server'],
+  '/costmap_filter_info': ['/keepout_filter_info'],
+  '/speed_filter_info': ['/speed_filter_info'],
 };
 const demoSubscribers = <String, List<String>>{
   '/cmd_vel': ['/demo_robot'],
   '/initialpose': ['/amcl'],
   '/goal_pose': ['/bt_navigator'],
   '/scan': ['/amcl'],
-  '/map': ['/amcl'],
+  '/map': ['/amcl', '/global_costmap/global_costmap'],
+  '/keepout_filter_mask': ['/global_costmap/global_costmap'],
+  '/speed_filter_mask': ['/controller_server'],
+  '/costmap_filter_info': ['/global_costmap/global_costmap'],
+  '/speed_filter_info': ['/controller_server'],
 };
 
 /// The robot's name in its URDF (shown as the robot's name in the app).
@@ -172,4 +188,38 @@ extension DemoMessages on DemoWorld {
       };
 
   Map<String, dynamic> robotDescriptionMessage() => {'data': demoUrdf};
+
+  Map<String, dynamic> planMessage() {
+    final t = now();
+    return {
+      'header': _header(t, 'map'),
+      'poses': [
+        for (final p in navigator.lastPath) {'header': _header(t, 'map'), 'pose': _pose(p.x, p.y, 0)},
+      ],
+    };
+  }
+
+  /// Nav2's costmap filter info (as from costmap_filter_info_server): where the masks go and how a mask
+  /// cell is read. Keep-out: 100 = keep out. Speed: the cell is the speed percentage.
+  Map<String, dynamic> filterInfoMessage({required bool keepout}) => {
+        'header': _header(now(), 'map'),
+        'type': keepout ? 0 : 1,
+        'filter_mask_topic': keepout ? '/keepout_filter_mask' : '/speed_filter_mask',
+        'base': 0.0,
+        'multiplier': 1.0,
+      };
+
+  Map<String, dynamic> navigationFeedback(DemoGoal goal) {
+    final t = now();
+    final spent = elapsed - goal.started;
+    final eta = goal.distanceLeft / DemoWorld.maxLinear;
+    Map<String, dynamic> duration(double s) => {'sec': s.floor(), 'nanosec': ((s - s.floor()) * 1e9).round()};
+    return {
+      'current_pose': {'header': _header(t, 'map'), 'pose': _pose(x, y, yaw)},
+      'navigation_time': duration(spent),
+      'estimated_time_remaining': duration(eta),
+      'number_of_recoveries': goal.recoveries,
+      'distance_remaining': goal.distanceLeft,
+    };
+  }
 }

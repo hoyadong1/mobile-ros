@@ -1131,7 +1131,7 @@
   "common": "Common",
   "allParameters": "All parameters",
   "readingSettings": "Reading settings from the robot…",
-  "appliesUntilRestart": "Applies at once, until the robot restarts.",
+  "appliesUntilRestart": "Changes reach the robot when you tap Apply, and last until it restarts.",
   "backToFirst": "Back to the values from when you connected",
   "undo": "Undo",
   "applying": "Applying…",

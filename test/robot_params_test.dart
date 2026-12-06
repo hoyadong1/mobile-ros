@@ -119,6 +119,23 @@ void main() {
     expect(robot.params['/global_costmap/global_costmap']!['inflation_layer.inflation_radius']!.value, 0.3);
   });
 
+  test('MPPI (Nav2 default from Jazzy): top and turning speed reach vx_max and wz_max, not only the smoother', () async {
+    final robot = ParamRobot({
+      '/controller_server': {
+        'FollowPath.vx_max': const ParamValue(ParamValue.double_, 0.5),
+        'FollowPath.wz_max': const ParamValue(ParamValue.double_, 1.9),
+      },
+      '/velocity_smoother': {'max_velocity': const ParamValue(ParamValue.doubleArray, [0.5, 0.0, 2.0])},
+    });
+    final client = ParamClient(RosClient(robot), RosVersion.ros2);
+    final found = {for (final f in await findCommonSettings(client, robot.params.keys.toList())) f.setting.key: f};
+    expect(await applySetting(client, found['speed']!, 0.7), isEmpty);
+    expect(await applySetting(client, found['turn']!, 90), isEmpty);
+    expect(robot.params['/controller_server']!['FollowPath.vx_max']!.value, 0.7);
+    expect(robot.params['/controller_server']!['FollowPath.wz_max']!.value, closeTo(1.5708, 1e-3));
+    expect((robot.params['/velocity_smoother']!['max_velocity']!.value as List)[0], 0.7);
+  });
+
   test('a lost first reply is asked again; a node that never answers is reported', () async {
     final robot = ParamRobot(_nav2().params, loseFirstReply: {'/controller_server'},
         mute: {'/local_costmap/local_costmap'});

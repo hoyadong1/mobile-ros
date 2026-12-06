@@ -523,7 +523,7 @@
   "common": "Comunes",
   "allParameters": "Todos los parámetros",
   "readingSettings": "Leyendo ajustes del robot…",
-  "appliesUntilRestart": "Se aplica al momento, hasta que el robot se reinicie.",
+  "appliesUntilRestart": "Los cambios llegan al robot al tocar Aplicar y duran hasta que se reinicie.",
   "backToFirst": "Volver a los valores de cuando te conectaste",
   "undo": "Deshacer",
   "applying": "Aplicando…",

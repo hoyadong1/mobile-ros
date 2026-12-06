@@ -523,7 +523,7 @@
   "common": "자주 쓰는 설정",
   "allParameters": "모든 파라미터",
   "readingSettings": "로봇에서 설정을 읽는 중…",
-  "appliesUntilRestart": "바로 적용되고, 로봇을 다시 켤 때까지 유지돼요.",
+  "appliesUntilRestart": "'적용'을 누르면 로봇에 반영되고, 로봇을 다시 켤 때까지 유지돼요.",
   "backToFirst": "연결했을 때 값으로 되돌리기",
   "undo": "되돌리기",
   "applying": "적용하는 중…",

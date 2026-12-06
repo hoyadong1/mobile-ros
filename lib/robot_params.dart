@@ -145,6 +145,7 @@ const commonSettings = [
       ParamTarget('/controller_server', 'FollowPath.max_vel_x'),
       ParamTarget('/controller_server', 'FollowPath.max_speed_xy'),
       ParamTarget('/controller_server', 'FollowPath.desired_linear_vel'),
+      ParamTarget('/controller_server', 'FollowPath.vx_max'), // MPPI (Nav2's default from Jazzy)
       ParamTarget('/velocity_smoother', 'max_velocity', index: 0),
     ],
     ros1: [
@@ -157,6 +158,7 @@ const commonSettings = [
     ros2: [
       ParamTarget('/controller_server', 'FollowPath.max_vel_theta'),
       ParamTarget('/controller_server', 'FollowPath.rotate_to_heading_angular_vel'),
+      ParamTarget('/controller_server', 'FollowPath.wz_max'), // MPPI
       ParamTarget('/velocity_smoother', 'max_velocity', index: 2),
     ],
     ros1: [

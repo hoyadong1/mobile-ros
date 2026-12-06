@@ -523,7 +523,7 @@
   "common": "よく使う設定",
   "allParameters": "すべてのパラメータ",
   "readingSettings": "ロボットから設定を読み込んでいます…",
-  "appliesUntilRestart": "すぐに反映され、ロボットを再起動するまで有効です。",
+  "appliesUntilRestart": "「適用」を押すとロボットに反映され、再起動するまで有効です。",
   "backToFirst": "接続したときの値に戻す",
   "undo": "元に戻す",
   "applying": "適用中…",

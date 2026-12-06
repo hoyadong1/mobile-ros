@@ -523,7 +523,7 @@
   "common": "常用",
   "allParameters": "所有参数",
   "readingSettings": "正在从机器人读取设置…",
-  "appliesUntilRestart": "立即生效，直到机器人重启。",
+  "appliesUntilRestart": "点按“应用”后才会发送到机器人，直到机器人重启前有效。",
   "backToFirst": "恢复为连接时的数值",
   "undo": "撤销",
   "applying": "正在应用…",

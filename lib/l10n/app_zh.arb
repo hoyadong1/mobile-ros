@@ -1470,5 +1470,10 @@
   "supportBig": "更多加油",
   "supportMonthly": "每月加油",
   "supportExtraData": "额外流量",
-  "pricePerMonth": "{price}/月"
+  "pricePerMonth": "{price}/月",
+  "glanceBattery": "电量",
+  "glanceSpeed": "速度",
+  "glanceNearest": "最近的障碍物",
+  "glanceShowCamera": "显示摄像头",
+  "glanceHideCamera": "隐藏摄像头"
 }

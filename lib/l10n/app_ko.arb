@@ -1470,5 +1470,10 @@
   "supportBig": "더 큰 응원",
   "supportMonthly": "매달 응원",
   "supportExtraData": "추가 데이터",
-  "pricePerMonth": "{price}/월"
+  "pricePerMonth": "{price}/월",
+  "glanceBattery": "배터리",
+  "glanceSpeed": "속도",
+  "glanceNearest": "가장 가까운 장애물",
+  "glanceShowCamera": "카메라 보기",
+  "glanceHideCamera": "카메라 숨기기"
 }

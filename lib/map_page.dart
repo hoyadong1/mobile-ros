@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
+import 'map_glance.dart';
 import 'ros_connection.dart';
 import 'cloud_session.dart' show CloudRosConnection;
 import 'map_geometry.dart';
@@ -1175,6 +1176,12 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
               wallColor: _palette.wall, background: _palette.background)) : _canvas();
         })),
         if (mapData.isNotEmpty && !view3d) Positioned(right: 12, top: 140, child: _viewButtons()),
+        // Battery, speed, the nearest obstacle and a small camera, while the robot drives itself.
+        if (connection case final c?) Positioned(left: 12, top: 140, child: MapGlance(
+          key: const Key('map-glance'), connection: c, ip: widget.ip, port: widget.port,
+          connectionFactory: widget.connectionFactory,
+          capabilities: widget.capabilities ?? () => RobotCapabilities.discover(c),
+          profile: widget.drive?.profile, namespace: widget.namespace)),
       ]);
 
   Widget _navigationPanel() => Material(color: context.page, borderRadius: BorderRadius.circular(18),

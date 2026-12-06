@@ -1470,5 +1470,10 @@
   "supportBig": "もっと応援",
   "supportMonthly": "毎月の応援",
   "supportExtraData": "追加データ",
-  "pricePerMonth": "{price}/月"
+  "pricePerMonth": "{price}/月",
+  "glanceBattery": "バッテリー",
+  "glanceSpeed": "速度",
+  "glanceNearest": "最も近い障害物",
+  "glanceShowCamera": "カメラを表示",
+  "glanceHideCamera": "カメラを隠す"
 }

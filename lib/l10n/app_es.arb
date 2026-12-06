@@ -1470,5 +1470,10 @@
   "supportBig": "Más ánimo",
   "supportMonthly": "Ánimo mensual",
   "supportExtraData": "Datos extra",
-  "pricePerMonth": "{price}/mes"
+  "pricePerMonth": "{price}/mes",
+  "glanceBattery": "Batería",
+  "glanceSpeed": "Velocidad",
+  "glanceNearest": "Obstáculo más cercano",
+  "glanceShowCamera": "Mostrar cámara",
+  "glanceHideCamera": "Ocultar cámara"
 }

@@ -3674,5 +3674,25 @@
   "@pricePerMonth": {
     "description": "A subscription price from Google Play, per month.",
     "placeholders": {"price": {"type": "String"}}
+  },
+  "glanceBattery": "Battery",
+  "@glanceBattery": {
+    "description": "The map screen corner: battery, speed, nearest obstacle and a small camera."
+  },
+  "glanceSpeed": "Speed",
+  "@glanceSpeed": {
+    "description": "The map screen corner: battery, speed, nearest obstacle and a small camera."
+  },
+  "glanceNearest": "Nearest obstacle",
+  "@glanceNearest": {
+    "description": "The map screen corner: battery, speed, nearest obstacle and a small camera."
+  },
+  "glanceShowCamera": "Show camera",
+  "@glanceShowCamera": {
+    "description": "The map screen corner: battery, speed, nearest obstacle and a small camera."
+  },
+  "glanceHideCamera": "Hide camera",
+  "@glanceHideCamera": {
+    "description": "The map screen corner: battery, speed, nearest obstacle and a small camera."
   }
 }

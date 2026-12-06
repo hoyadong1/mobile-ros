@@ -64,6 +64,10 @@ final _patterns = <(RegExp, String Function(RegExpMatch, AppLocalizations))>[
   (RegExp(r'^Run routine "(.+)"$'), (m, s) => s.logRunRoutine(m[1]!)),
   (RegExp(r'^Routine "(.+)": (\d+) steps\.$'), (m, s) => s.logRoutineSteps(m[1]!, int.parse(m[2]!))),
   // The assistant's own fixed sentences (errors, results of its tools).
+  (RegExp(r'^Took a picture with the camera \(.+\)\. It is attached\.$'), (m, s) => s.logTookPicture),
+  (RegExp(r'^Battery and log summary: ', dotAll: true), (m, s) => s.logLookedIntoProblems),
+  (RegExp(r'^Found (\d+): (.+)\.$'), (m, s) => s.logFoundInView(int.parse(m[1]!), _seenItems(m[2]!, s))),
+  (RegExp(r'^Did not find (.+) in the picture\.$'), (m, s) => s.agSeenNotFound(m[1]!)),
   (RegExp(r'^Not going to (.+): the person did not confirm\.$'), (m, s) => s.agSeenNotConfirmed(m[1]!)),
   (RegExp(r'^Went to (.+) \(stopped short of it at ([-\d.]+), ([-\d.]+)\)\.$'), (m, s) => s.agSeenWent(m[1]!, m[2]!, m[3]!)),
   (RegExp(r'^Could not find (.+) in the picture\.$'), (m, s) => s.agSeenNotFound(m[1]!)),
@@ -108,3 +112,12 @@ String? _sentence(String text, AppLocalizations s) {
 /// A run's error or result as shown outside the history (a snack bar, a notification, the fleet's list):
 /// the assistant's fixed English sentences in the app's language, anything else as it is.
 String agentTextIn(String text, AppLocalizations s) => s.localeName == 'en' ? text : _sentence(text, s) ?? text;
+
+/// "chair on the left, about 1.9 m away (map -0.18, 0.01); stool ahead" in the app's language; map
+/// coordinates are left out of the history line.
+String _seenItems(String items, AppLocalizations s) => items.split('; ').map((item) => item
+    .replaceAll(RegExp(r' \(map [-\d.]+, [-\d.]+\)'), '')
+    .replaceAll(' on the left', ' · ${s.logLeft}')
+    .replaceAll(' on the right', ' · ${s.logRight}')
+    .replaceAll(' ahead', ' · ${s.logAhead}')
+    .replaceAllMapped(RegExp(r', about ([\d.]+) m away'), (m) => ' · ${m[1]} m')).join(', ');

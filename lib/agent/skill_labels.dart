@@ -17,7 +17,7 @@ const _icons = <String, IconData>{
   'go_to_place': Icons.place_outlined, 'navigate_to': Icons.near_me_outlined, 'look': Icons.photo_camera_outlined,
   'get_status': Icons.info_outline, 'cancel_navigation': Icons.cancel_outlined, 'stop': Icons.stop_circle_outlined,
   'run_routine': Icons.playlist_play, 'save_routine': Icons.save_outlined,
-  'check_robot': Icons.health_and_safety_outlined, 'analyze_problems': Icons.troubleshoot, 'find_in_view': Icons.image_search, 'find_position': Icons.travel_explore,
+  'check_robot': Icons.health_and_safety_outlined, 'analyze_problems': Icons.troubleshoot, 'find_in_view': Icons.image_search, 'go_to_seen': Icons.visibility_outlined, 'arm_to_pose': Icons.precision_manufacturing_outlined, 'gripper': Icons.back_hand_outlined, 'remember': Icons.bookmark_outline, 'update_profile': Icons.badge_outlined, 'learn_phrase': Icons.translate, 'define_tool': Icons.build_outlined, 'find_position': Icons.travel_explore,
   'save_place': Icons.bookmark_add_outlined, 'save_map': Icons.save_alt,
 };
 
@@ -44,6 +44,13 @@ SkillLabel skillLabel(String name, [AppLocalizations? strings]) {
     'check_robot' => (s.skillCheckRobot, s.skillCheckRobotDesc),
     'analyze_problems' => (s.skillAnalyzeProblems, s.skillAnalyzeProblemsDesc),
     'find_in_view' => (s.skillFindInView, s.skillFindInViewDesc),
+    'go_to_seen' => (s.skillGoToSeen, s.skillGoToSeenDesc),
+    'arm_to_pose' => (s.skillArmToPose, s.skillArmToPoseDesc),
+    'gripper' => (s.skillGripper, s.skillGripperDesc),
+    'remember' => (s.skillRemember, s.skillRememberDesc),
+    'update_profile' => (s.skillUpdateProfile, s.skillUpdateProfileDesc),
+    'learn_phrase' => (s.skillLearnPhrase, s.skillLearnPhraseDesc),
+    'define_tool' => (s.skillDefineTool, s.skillDefineToolDesc),
     'find_position' => (s.skillFindPosition, s.skillFindPositionDesc),
     'save_place' => (s.skillSavePlace, s.skillSavePlaceDesc),
     'save_map' => (s.skillSaveMap, s.skillSaveMapDesc),

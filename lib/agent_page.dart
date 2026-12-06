@@ -337,9 +337,11 @@ class AgentPageState extends State<AgentPage> {
     if (m == null) {
       return [(examples[0], l.exampleForward), (examples[1], l.exampleLeft), (examples[2], l.exampleStatus)];
     }
-    // Translate what the button says while keeping the checked command the button sends.
+    // Translate what the button says while keeping the checked command the button sends; a question for the
+    // online model goes in the app's language, so the answer comes back in it.
     final labels = suggestionsFor(m, l);
-    return suggestionsFor(m).indexed.map((entry) => (entry.$2, labels[entry.$1]));
+    return suggestionsFor(m).indexed.map((entry) =>
+        (entry.$2 == 'What do you see?' ? labels[entry.$1] : entry.$2, labels[entry.$1]));
   }
 
   /// One rounded field with the send button inside it, as chat apps have it. While the robot acts on

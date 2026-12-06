@@ -18,6 +18,12 @@ void main() {
     expect(logLineIn(AuditKind.result, 'Moved 0.21 m forward.', ko), '앞으로 0.21 m 이동했어요.');
     expect(logLineIn(AuditKind.result, 'Turned 89° left.', ko), '왼쪽으로 89° 돌았어요.');
     expect(logLineIn(AuditKind.result, 'Stopped.', ko), '정지했어요.');
+    expect(logLineIn(AuditKind.result, 'Took a picture with the camera (/cam/image_raw). It is attached.', ko), '사진을 찍었어요.');
+    expect(logLineIn(AuditKind.result, 'Battery and log summary: Battery: 80 %.\n\nLog warnings and errors: none.', ko),
+        '로그·진단·최근 기록을 살펴봤어요.');
+    expect(logLineIn(AuditKind.result,
+        'Found 2: 원기둥 on the left, about 1.9 m away (map -0.18, 0.01); 의자 ahead.', ko), '2개 찾았어요: 원기둥 · 왼쪽 · 1.9 m, 의자 · 앞');
+    expect(logLineIn(AuditKind.result, 'Did not find a cat in the picture.', ko), isNot(contains('Did not')));
     expect(logLineIn(AuditKind.result, 'Arrived at kitchen.', ko), 'kitchen에 도착했어요.');
     expect(logLineIn(AuditKind.result,
         'Stopped after 0.05 m of 0.2 m: the robot did not get there in time (blocked or slipping?).', ko),

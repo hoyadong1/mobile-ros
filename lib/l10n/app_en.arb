@@ -3572,5 +3572,86 @@
   "aiSignIn": "Sign in and use it now",
   "@aiSignIn": {
     "description": "On the assistant screen when no model is set up: use the account's online assistant."
+  },
+  "skillGoToSeen": "Go to what it sees",
+  "skillGoToSeenDesc": "Drives to something named in the camera picture.",
+  "@skillGoToSeen": {
+    "description": "Name of the robot action \"go_to_seen\" in step lists."
+  },
+  "@skillGoToSeenDesc": {
+    "description": "One-line explanation of the robot action \"go_to_seen\"."
+  },
+  "skillArmToPose": "Move the arm",
+  "skillArmToPoseDesc": "Moves the arm to a saved pose.",
+  "@skillArmToPose": {
+    "description": "Name of the robot action \"arm_to_pose\" in step lists."
+  },
+  "@skillArmToPoseDesc": {
+    "description": "One-line explanation of the robot action \"arm_to_pose\"."
+  },
+  "skillGripper": "Gripper",
+  "skillGripperDesc": "Opens or closes the gripper.",
+  "@skillGripper": {
+    "description": "Name of the robot action \"gripper\" in step lists."
+  },
+  "@skillGripperDesc": {
+    "description": "One-line explanation of the robot action \"gripper\"."
+  },
+  "skillRemember": "Remember",
+  "skillRememberDesc": "Keeps a note for later.",
+  "@skillRemember": {
+    "description": "Name of the robot action \"remember\" in step lists."
+  },
+  "@skillRememberDesc": {
+    "description": "One-line explanation of the robot action \"remember\"."
+  },
+  "skillUpdateProfile": "Name and personality",
+  "skillUpdateProfileDesc": "Changes its name, or what it calls you.",
+  "@skillUpdateProfile": {
+    "description": "Name of the robot action \"update_profile\" in step lists."
+  },
+  "@skillUpdateProfileDesc": {
+    "description": "One-line explanation of the robot action \"update_profile\"."
+  },
+  "skillLearnPhrase": "Learn a phrase",
+  "skillLearnPhraseDesc": "Learns what a word of yours means.",
+  "@skillLearnPhrase": {
+    "description": "Name of the robot action \"learn_phrase\" in step lists."
+  },
+  "@skillLearnPhraseDesc": {
+    "description": "One-line explanation of the robot action \"learn_phrase\"."
+  },
+  "skillDefineTool": "Make a tool",
+  "skillDefineToolDesc": "Saves steps under a name to reuse.",
+  "@skillDefineTool": {
+    "description": "Name of the robot action \"define_tool\" in step lists."
+  },
+  "@skillDefineToolDesc": {
+    "description": "One-line explanation of the robot action \"define_tool\"."
+  },
+  "logTookPicture": "Took a picture.",
+  "@logTookPicture": {
+    "description": "A step result in the assistant history."
+  },
+  "logLookedIntoProblems": "Looked through the logs, health reports and recent events.",
+  "@logLookedIntoProblems": {
+    "description": "A step result in the assistant history."
+  },
+  "logFoundInView": "Found {count}: {items}",
+  "@logFoundInView": {
+    "description": "A step result in the assistant history.",
+    "placeholders": {"count": {"type": "int"}, "items": {"type": "String"}}
+  },
+  "logLeft": "left",
+  "@logLeft": {
+    "description": "A step result in the assistant history."
+  },
+  "logAhead": "ahead",
+  "@logAhead": {
+    "description": "A step result in the assistant history."
+  },
+  "logRight": "right",
+  "@logRight": {
+    "description": "A step result in the assistant history."
   }
 }

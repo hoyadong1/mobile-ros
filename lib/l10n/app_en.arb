@@ -3445,5 +3445,60 @@
         "type": "int"
       }
     }
-  }
+  },
+  "wrongPasswordHelp": "The email or password did not match. Forgot your password? We can email you a link to set a new one.",
+  "sendResetLink": "Send a reset link",
+  "helperTitle": "Connect your robot",
+  "helperIntro": "Pick how the phone reaches the robot. The robot needs ROS and one of these; type the commands below on the robot (copy them with the button).",
+  "helperStepRos": "ROS on the robot",
+  "helperStepRosBody": "ROS 2 (Humble, Jazzy or newer) installed and your robot's nodes running. Open a terminal on the robot and source ROS first.",
+  "helperStepInstall": "Install the bridge (once)",
+  "helperStepStart": "Start it",
+  "helperZenohEnv": "In the terminals where your robot's nodes start:",
+  "helperRos1": "ROS 1: roslaunch rosbridge_server rosbridge_websocket.launch",
+  "helperStepDirect": "Nothing to install",
+  "helperStepDirectBody": "The phone joins the robot's ROS 2 network on the same Wi-Fi (Fast DDS or Cyclone DDS). Note the robot's domain ID:",
+  "helperStepAddress": "The robot's address",
+  "helperStepAddressBody": "On the robot, this shows its address (the first one is usually right). In the app, enter it with port {port}.",
+  "@helperStepAddressBody": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "helperStepAddressDirect": "No address needed: enter the domain ID in the app.",
+  "helperChecksTitle": "If it does not connect",
+  "helperChecksAfterFailure": "It did not connect. Check these:",
+  "helperCheckNetwork": "The phone is on the same Wi-Fi as the robot (not mobile data; guest Wi-Fi often blocks devices from seeing each other).",
+  "helperCheckAddress": "The address is the robot's, as hostname -I shows it.",
+  "helperCheckRunning": "The bridge is still running on the robot (its terminal is open, with no error).",
+  "helperCheckFirewall": "The robot's firewall lets port {port} in:",
+  "@helperCheckFirewall": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "helperCheckDomain": "The domain ID in the app is the robot's ROS_DOMAIN_ID, and the Wi-Fi allows multicast.",
+  "helperDone": "Enter the robot's address",
+  "frWhatTitle": "Your ROS robot, from your phone",
+  "frWhatBody": "Mobile ROS connects to robots that run ROS 2 (or ROS 1) and lets you:",
+  "frWhatDrive": "Drive it with sticks while watching its camera",
+  "frWhatMap": "See its map and send it places with Nav2",
+  "frWhatAssistant": "Tell it what to do in plain words",
+  "frWhatDebug": "Look into topics, messages and logs",
+  "frNeedTitle": "What your robot needs",
+  "frNeedBody": "This app talks to the ROS running on the robot; it does not replace it.",
+  "frNeedRos": "ROS 2 (or ROS 1) installed and running on the robot",
+  "frNeedBridge": "A bridge such as rosbridge (the app shows how to install it)",
+  "frNeedNetwork": "The phone and the robot on the same Wi-Fi",
+  "frStartTitle": "How do you want to start?",
+  "frStartDemoHint": "No robot needed: a simulated robot with five short missions.",
+  "frStartConnectHint": "Step by step: what to install on the robot, then its address.",
+  "frNext": "Next",
+  "tipDrive": "Left stick: forward and back. Right stick: turn. The red STOP button always stops the robot.",
+  "tipMap": "Tap the map to choose where to go, then press Go. Save places and draw keep-out zones with the buttons at the top.",
+  "connectHelpButton": "Connection help"
 }

@@ -3,7 +3,7 @@ description: "A new Flutter project."
 
 publish_to: 'none'
 
-version: 2.5.0+22
+version: 2.5.1+23
 
 environment:
   # Android builds use AGP 9.3 (android/settings.gradle), which needs Flutter 3.50 or later.

@@ -1,4 +1,5 @@
 import 'usage_stats.dart';
+import 'onboarding/first_tip.dart';
 import 'app_language.dart';
 import 'relay_messages.dart';
 import 'dart:async';
@@ -1444,11 +1445,16 @@ class MapPageState extends State<MapVisualizationPage> with ThrottledRebuild {
             navigationConfigured: nav?.configured == true,
             onStick: _canDrive ? (o) { _stick = o; widget.drive?.tick(); } : null);
         case NavState.idle:
-          content = NavIdleCard(title: title, view3d: view3d, robotKnown: robot != null,
-            onPatrol: patrol?.available == true && placeBook.usable.where((p) => p.frame == mapFrame).length >= 2
-                ? _openPatrolSetup : null,
-            onDock: dock?.canDock == true ? _openDock : null,
-            onUndock: dock?.canUndock == true ? _undock : null);
+          content = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // The first time: how to send the robot somewhere (closed with "Got it", not shown again).
+            if (!view3d) Padding(padding: const EdgeInsets.only(bottom: 8),
+                child: FirstTip(id: 'map', text: context.strings.tipMap, icon: Icons.touch_app_outlined)),
+            NavIdleCard(title: title, view3d: view3d, robotKnown: robot != null,
+              onPatrol: patrol?.available == true && placeBook.usable.where((p) => p.frame == mapFrame).length >= 2
+                  ? _openPatrolSetup : null,
+              onDock: dock?.canDock == true ? _openDock : null,
+              onUndock: dock?.canUndock == true ? _undock : null),
+          ]);
         case NavState.preview:
           content = GoalPreviewCard(goal: g!, robot: robot, title: title, sub: sub,
             distance: robot == null ? null : _meters(robot.distanceTo(g)),

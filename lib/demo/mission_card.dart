@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_language.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../usage_stats.dart';
 import 'missions.dart';
 
 /// The demo workspace's mission card: what to try next, where, and the progress. A finished mission is
@@ -24,6 +25,7 @@ class _DemoMissionCardState extends State<DemoMissionCard> {
     widget.missions
       ..addListener(_changed)
       ..onCompleted = _announce
+      ..onEarned = ((_) => UsageStats.instance.count('demo_mission_done'))
       ..load();
   }
 
@@ -31,7 +33,8 @@ class _DemoMissionCardState extends State<DemoMissionCard> {
   void dispose() {
     widget.missions
       ..removeListener(_changed)
-      ..onCompleted = null;
+      ..onCompleted = null
+      ..onEarned = null;
     _answer.dispose();
     super.dispose();
   }

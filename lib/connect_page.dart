@@ -1,4 +1,6 @@
 import 'usage_stats.dart';
+import 'onboarding/connect_helper.dart';
+import 'onboarding/first_run.dart';
 import 'demo/demo_connection.dart';
 import 'demo/demo_world.dart';
 import 'app_language.dart';
@@ -68,7 +70,6 @@ class _ConnectPageState extends State<ConnectPage> {
   @override
   void initState() {
     super.initState();
-    if (cloudAccountsEnabled) WidgetsBinding.instance.addPostFrameCallback((_) => _askStats());
     // A relay address shows the token field (and fills in the token saved for it).
     _ipController.addListener(() {
       if (!mounted) return;
@@ -79,9 +80,14 @@ class _ConnectPageState extends State<ConnectPage> {
       }
       setState(() {});
     });
-    _loadIpHistory().then((_) {
+    _loadIpHistory().then((_) async {
       // The widget's Connect opened the app: connect to the robot used last.
-      if (RobotWidget.takePending() == 'connect') _connectFromWidget();
+      if (RobotWidget.takePending() == 'connect') {
+        _connectFromWidget();
+        return;
+      }
+      await _firstRun();
+      if (cloudAccountsEnabled) await _askStats();
     });
     _widgetActions = RobotWidget.actions.listen((a) {
       if (a == 'connect') _connectFromWidget();
@@ -211,6 +217,7 @@ class _ConnectPageState extends State<ConnectPage> {
       } catch (_) {}
       if (!mounted || attempt != _attempt) return;
       final live = session;
+      UsageStats.instance.count('connect_ok');
       _reconnectWanted = await Navigator.push<bool>(context, MaterialPageRoute<bool>(
         builder: (_) => MainPage(ip: router, port: '$domain', connection: live.connect(ownsSession: true),
           onRobotIdentified: (identity) => _identifyRecent(RecentRobot(ConnectMode.zenoh, router, '$domain'), identity),
@@ -251,6 +258,7 @@ class _ConnectPageState extends State<ConnectPage> {
       } catch (_) {}
       if (!mounted || attempt != _attempt) return;
       final live = session;
+      UsageStats.instance.count('connect_ok');
       _reconnectWanted = await Navigator.push<bool>(context, MaterialPageRoute<bool>(
         builder: (_) => MainPage(ip: ip, port: '$domain', connection: live.connect(ownsSession: true),
           onRobotIdentified: (identity) => _identifyRecent(RecentRobot(ConnectMode.direct, ip, '$domain'), identity),
@@ -290,6 +298,7 @@ class _ConnectPageState extends State<ConnectPage> {
       if (!mounted || attempt != _attempt) return;
       try { await _saveRecent(host, port); } catch (_) {}
       if (!mounted || attempt != _attempt) return;
+      UsageStats.instance.count('connect_ok');
       _reconnectWanted = await Navigator.push<bool>(context, MaterialPageRoute<bool>(
         builder: (_) => MainPage(ip: host, port: port, connection: client,
           connectionFactory: (_, _) => FoxgloveRosConnection.open(host, port, interfaces),
@@ -340,6 +349,7 @@ class _ConnectPageState extends State<ConnectPage> {
       if (!mounted || attempt != _attempt) return;
       try { await _saveRecent(ip, port); } catch (_) {}
       if (!mounted || attempt != _attempt) return;
+      UsageStats.instance.count('connect_ok');
       _reconnectWanted = await Navigator.push<bool>(context, MaterialPageRoute<bool>(
         builder: (_) => MainPage(ip: ip, port: port, connection: client,
           address: _relay ? 'Remote · ${Uri.parse(ip).pathSegments.where((s) => s.isNotEmpty).last} · ${Uri.parse(ip).authority}' : null,
@@ -383,14 +393,49 @@ class _ConnectPageState extends State<ConnectPage> {
   /// Opens the workspace on the demo robot. Nothing is saved to the robot list and nothing leaves the phone.
   Future<void> _startDemo() async {
     if (isConnecting) return;
+    UsageStats.instance.count('demo_open');
     final world = DemoWorld();
     final connection = DemoRosConnection(world);
+    Object? result;
     try {
-      await Navigator.push<bool>(context, MaterialPageRoute<bool>(
+      result = await Navigator.push<Object?>(context, MaterialPageRoute<Object?>(
         builder: (_) => MainPage(ip: DemoRosConnection.host, port: '0', connection: connection,
             connectionFactory: (_, _) => DemoRosConnection(world), address: context.strings.demoAddress)));
     } finally {
       connection.close();
+    }
+    // "Connect a real robot" from the demo went through the helper: the form, in the mode chosen there.
+    if (result is ConnectMode && mounted) _showForm(result);
+  }
+
+  /// The modes this platform offers, as the mode switch shows them.
+  List<ConnectMode> get _availableModes => [for (final m in ConnectMode.values) if (m.available) m];
+
+  /// The connection helper; going on from it opens the form in the mode chosen there.
+  Future<void> _openHelper({bool afterFailure = false}) async {
+    final chosen = await Navigator.push<ConnectMode>(context, MaterialPageRoute<ConnectMode>(
+        builder: (_) => ConnectHelperPage(initial: mode, afterFailure: afterFailure, modes: _availableModes)));
+    if (chosen != null && mounted) _showForm(chosen);
+  }
+
+  void _showForm(ConnectMode chosen) {
+    _setMode(chosen);
+    setState(() => _addingRobot = true);
+  }
+
+  /// First launch with no robot saved: the three first-run pages, then what was chosen there.
+  Future<void> _firstRun() async {
+    if (!FirstRun.enabled || !mounted || !await FirstRun.shouldShow(hasRobots: recentRobots.isNotEmpty) || !mounted) return;
+    final choice = await Navigator.push<FirstRunChoice>(context, MaterialPageRoute<FirstRunChoice>(
+        builder: (_) => const FirstRunPage()));
+    if (!mounted) return;
+    switch (choice) {
+      case FirstRunChoice.demo:
+        await _startDemo();
+      case FirstRunChoice.connect:
+        await _openHelper();
+      case FirstRunChoice.skip || null:
+        break;
     }
   }
 
@@ -407,14 +452,6 @@ class _ConnectPageState extends State<ConnectPage> {
     super.dispose();
   }
 
-  void _showHelp() {
-    showDialog<void>(context: context, builder: (context) => AlertDialog(
-      title: Text(context.strings.connectTitle),
-      content: SingleChildScrollView(child: Text(context.strings.connectionHelp)),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.strings.gotIt))],
-    ));
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -428,7 +465,7 @@ class _ConnectPageState extends State<ConnectPage> {
               case 'appearance': chooseThemeMode(context);
               case 'language': _chooseLanguage();
               case 'stats': _toggleStats();
-              case 'guide': _showHelp();
+              case 'guide': _openHelper();
               case 'demo': _startDemo();
               case 'fleet': Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const FleetServerConnectPage()));
               case 'messages': Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const MessageDefinitionsPage()));
@@ -485,6 +522,9 @@ class _ConnectPageState extends State<ConnectPage> {
               if (errorMessage != null) ...[
                 const SizedBox(height: 16),
                 StatusPanel(title: context.strings.connectError, message: errorMessage!, isError: true),
+                Align(alignment: Alignment.centerLeft, child: TextButton.icon(key: const Key('connect-help'),
+                    onPressed: () => _openHelper(afterFailure: true),
+                    icon: const Icon(Icons.help_outline), label: Text(context.strings.connectHelpButton))),
               ],
               if (recentRobots.isNotEmpty) ...[
                 const SizedBox(height: 8),

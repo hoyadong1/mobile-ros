@@ -52,10 +52,11 @@ import 'widgets/help_request_dialog.dart';
 import 'widgets/robot_summary_card.dart';
 import 'zenoh/zenoh.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'connect_page.dart' show cloudAccountsEnabled;
+import 'connect_page.dart' show ConnectMode, cloudAccountsEnabled;
 import 'cloud_session.dart' show CloudRosConnection;
 import 'demo/demo_connection.dart';
 import 'demo/mission_card.dart';
+import 'onboarding/connect_helper.dart';
 import 'remote_setup_page.dart';
 
 class MainPage extends StatefulWidget {
@@ -645,12 +646,16 @@ class _MainPageState extends State<MainPage> {
         const SizedBox(width: 12),
         Expanded(child: Text(context.strings.demoBanner,
             style: TextStyle(fontWeight: FontWeight.w700, color: cs.onTertiaryContainer))),
-        TextButton(key: const Key('demo-real-robot'), onPressed: () => showDialog<void>(context: context,
-            builder: (context) => AlertDialog(
-              title: Text(context.strings.demoRealRobot),
-              content: SingleChildScrollView(child: Text(context.strings.connectionHelp)),
-              actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.strings.gotIt))])),
-          child: Text(context.strings.demoRealRobot)),
+        TextButton(key: const Key('demo-real-robot'), onPressed: () async {
+          UsageStats.instance.count('demo_real_robot');
+          final chosen = await Navigator.push<ConnectMode>(context, MaterialPageRoute<ConnectMode>(
+              builder: (_) => ConnectHelperPage(modes: [for (final m in ConnectMode.values) if (m.available) m])));
+          // Leave the demo for the connection form, in the mode chosen in the helper.
+          if (chosen != null && context.mounted) {
+            widget.connection.close();
+            Navigator.pop(context, chosen);
+          }
+        }, child: Text(context.strings.demoRealRobot)),
       ])));
   }
 

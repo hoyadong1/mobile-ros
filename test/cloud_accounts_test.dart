@@ -384,6 +384,27 @@ void main() {
     expect(client.signedIn, isFalse);
     expect(await vault.read(), isNull, reason: 'no saved sign-in remains');
   });
+  testWidgets('a wrong password offers the reset link right there', (tester) async {
+    final session = FakeCloudSession()..wrongPassword = 'not-my-password';
+    addTearDown(session.dispose);
+    await tester.binding.setSurfaceSize(const Size(500, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(home: CloudRobotsPage(session: session)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cloud-wrong-password')), findsNothing);
+    await tester.enterText(find.byKey(const Key('cloud-email')), 'owner@example.com');
+    await tester.enterText(find.byKey(const Key('cloud-password')), 'not-my-password');
+    await tester.tap(find.byKey(const Key('cloud-signin')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cloud-wrong-password')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('cloud-send-reset')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byKey(const Key('cloud-reset-email'))).controller!.text, 'owner@example.com');
+    await tester.tap(find.byKey(const Key('cloud-reset-send')));
+    await tester.pumpAndSettle();
+    expect(session.resetRequests, ['owner@example.com']);
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets('forgot password sends a reset link; a reset link sets the new password', (tester) async {
     final session = FakeCloudSession();
     addTearDown(session.dispose);

@@ -29,11 +29,13 @@ void main() {
     // The robot's own name from its URDF, as for a real robot.
     expect(find.textContaining('demo_turtlebot'), findsWidgets);
 
+    // "Connect a real robot" opens the connection helper; backing out of it stays in the demo.
     await tester.tap(find.byKey(const Key('demo-real-robot')));
-    await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget);
-    await tester.tap(find.text('Got it'));
-    await tester.pumpAndSettle();
+    await wait(tester, 6);
+    expect(find.text('Connect your robot'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back').last); // the helper's, above the workspace's
+    await wait(tester, 20); // until the helper has slid away
+    expect(find.byKey(const Key('demo-banner')), findsOneWidget);
 
     await tester.tap(find.byTooltip('Disconnect and return'));
     await wait(tester, 4);

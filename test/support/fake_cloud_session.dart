@@ -24,9 +24,12 @@ class FakeCloudSession extends CloudSession {
   /// Accounts whose sign-up email link was never opened: signing in fails like on the server.
   final unconfirmed = <String>{};
   final resent = <String>[];
+  /// A password that fails as a wrong email or password.
+  String? wrongPassword;
   @override
   Future<void> signIn(String email, String password) async {
     if (unconfirmed.contains(email)) throw const CloudFailure('Check your email to verify your account, then sign in.');
+    if (password == wrongPassword) throw const CloudFailure('Sign in again. Check your email and password.', signInRequired: true);
     signedIn = true; this.email = email;
   }
   @override

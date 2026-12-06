@@ -1,4 +1,5 @@
 import 'usage_stats.dart';
+import 'onboarding/first_tip.dart';
 import 'demo/demo_connection.dart';
 import 'app_language.dart';
 import 'dart:async';
@@ -759,6 +760,10 @@ class ControlScreenState extends State<ControlScreen> with WidgetsBindingObserve
                   style: TextButton.styleFrom(foregroundColor: const Color(0xFF78E0CE)),
                   child: Text(context.strings.chooseCamera)),
               ]))),
+            // The first time: what the sticks and STOP do (closed with "Got it", not shown again).
+            if (p != null && p.hasBase && !choosingType) Padding(padding: const EdgeInsets.only(top: 6),
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420),
+                child: FirstTip(id: 'drive', text: context.strings.tipDrive, icon: Icons.sports_esports_outlined))),
             if (_goByTap) Padding(key: const Key('tap-to-go-hint'), padding: const EdgeInsets.only(top: 6),
               child: _pill(Text(context.strings.seenTapHint, style: const TextStyle(color: Colors.white, fontSize: 12)))),
             if (showLinkLossNotice && !linkLostMoving && p != null && p.hasBase) _linkLossNotice(),

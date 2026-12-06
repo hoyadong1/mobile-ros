@@ -37,6 +37,8 @@ class _CloudRobotsPageState extends State<CloudRobotsPage> {
   List<CloudRobot> _robots = [];
   CloudUsage? _usage;
   bool _busy = true, _signup = false, _awaitingEmail = false, _adding = false, _unconfirmed = false;
+  /// Sign-ins refused for a wrong email or password since this screen opened.
+  int _wrongPassword = 0;
   String? _error, _notice;
   Timer? _poll;
   int _version = 0;
@@ -130,6 +132,9 @@ class _CloudRobotsPageState extends State<CloudRobotsPage> {
         try { await session.signIn(_email.text, _password.text); }
         on CloudFailure catch (error) {
           if (error.emailNotConfirmed && mounted) setState(() => _unconfirmed = true);
+          // Wrong email or password: the server log shows people trying again and again. Offer the reset
+          // link right there instead of only the small "Forgot password?" below the form.
+          if (error.signInRequired && mounted) setState(() => _wrongPassword++);
           rethrow;
         }
         _password.clear();
@@ -367,7 +372,7 @@ class _CloudRobotsPageState extends State<CloudRobotsPage> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
   });
   void _createAccount() => setState(() {
-    _signup = true; _awaitingEmail = false; _unconfirmed = false; _error = null; _notice = null;
+    _signup = true; _awaitingEmail = false; _unconfirmed = false; _wrongPassword = 0; _error = null; _notice = null;
     _password.clear(); _confirmPassword.clear();
     if (_scroll.hasClients) _scroll.jumpTo(0);
   });
@@ -452,6 +457,13 @@ class _CloudRobotsPageState extends State<CloudRobotsPage> {
             icon: const Icon(Icons.forward_to_inbox_outlined), label: Text(context.strings.resendConfirmation)),
           TextButton(onPressed: _createAccount, child: Text(context.strings.differentEmail)),
         ] else if (!session.signedIn) ...[
+          if (_wrongPassword > 0 && !_signup && !_unconfirmed) Card(key: const Key('cloud-wrong-password'),
+            child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(context.strings.wrongPasswordHelp),
+              const SizedBox(height: 12),
+              FilledButton.tonalIcon(key: const Key('cloud-send-reset'), onPressed: _busy ? null : _forgotPassword,
+                icon: const Icon(Icons.lock_reset), label: Text(context.strings.sendResetLink)),
+            ]))),
           if (_unconfirmed && !_signup) Card(key: const Key('cloud-unconfirmed'), child: Padding(padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(context.strings.emailNotConfirmedHelp),

@@ -2,7 +2,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// The app's version as in pubspec.yaml (test/app_info_test.dart fails when they differ).
-const appVersion = '2.5.0+22';
+const appVersion = '2.5.1+23';
 
 /// One line a person can attach to a letter about a problem: app version, system and language. Nothing about
 /// the person, the robot or the network.

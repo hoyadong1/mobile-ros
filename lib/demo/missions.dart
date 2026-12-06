@@ -39,6 +39,8 @@ class DemoMissions extends ChangeNotifier {
 
   /// Called when a mission is completed (the screen shows it wherever the person is).
   void Function(DemoMission mission)? onCompleted;
+  /// Called when a mission is done by doing it (not skipped).
+  void Function(DemoMission mission)? onEarned;
 
   /// The first mission not done yet, or null when all are.
   DemoMission? get current {
@@ -87,8 +89,9 @@ class DemoMissions extends ChangeNotifier {
     _start = (turned: world.turned, travelled: world.travelled, goals: world.goalsReached, patrols: world.patrolsFinished);
   }
 
-  void _complete(DemoMission m) {
+  void _complete(DemoMission m, {bool skipped = false}) {
     if (!_done.add(m)) return;
+    if (!skipped) onEarned?.call(m);
     unawaited(_save());
     _begin();
     onCompleted?.call(m);
@@ -98,7 +101,7 @@ class DemoMissions extends ChangeNotifier {
   /// Skips the current mission (it counts as done).
   void skip() {
     final m = current;
-    if (m != null) _complete(m);
+    if (m != null) _complete(m, skipped: true);
   }
 
   /// Starts again from the first mission.

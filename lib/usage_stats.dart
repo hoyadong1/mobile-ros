@@ -23,6 +23,9 @@ class UsageStats {
     'screen_explorer', 'screen_params', 'screen_publish',
     'connect_fail', 'link_lost', 'link_lost_moving', 'stop_pressed',
     'nav_succeeded', 'nav_failed', 'nav_canceled',
+    // 2.5.1 (the server accepts these since 12/06): the demo robot and the first run.
+    'demo_open', 'demo_mission_done', 'demo_real_robot', 'onboarding_demo', 'onboarding_connect', 'onboarding_skip',
+    'connect_help', 'connect_ok',
   };
 
   static const _consentKey = 'usage_stats_consent', _countsKey = 'usage_stats_counts', _sentKey = 'usage_stats_sent';

@@ -167,3 +167,17 @@ class IncidentStore {
     return files;
   }
 }
+
+/// [prompt] followed by [incident] as short lines (why it was saved, then what happened, oldest first,
+/// positions only where something happened), for the assistant to explain. At most [maxEvents] events.
+String incidentForAssistant(String prompt, Incident incident, {int maxEvents = 40}) {
+  String clock(DateTime t) => t.toIso8601String().substring(11, 19);
+  final shown = [for (final e in incident.events) if (e.kind != IncidentKind.pose) e];
+  final lines = [
+    for (final e in shown.skip(shown.length > maxEvents ? shown.length - maxEvents : 0))
+      '- ${clock(e.time)} ${e.kind.name}${e.level == null ? '' : ' ${e.level}'}: ${e.text}'
+          '${e.x == null ? '' : ' at (${e.x!.toStringAsFixed(2)}, ${e.y!.toStringAsFixed(2)})'}',
+  ];
+  return '$prompt\n\nRecord: ${incident.reason} at ${incident.time.toIso8601String().substring(0, 19)} '
+      '(${incident.robot})\n${lines.isEmpty ? '- nothing happened in it' : lines.join('\n')}';
+}

@@ -40,6 +40,10 @@ class RoutePolicy {
   static final _command = RegExp(r'가\s*줄|가\s*줘|갈\s*수|와\s*줄|와\s*줘|돌아|돌\s*수|돌래|멈춰|멈출|서\s*줄|이동|회전|움직|후진|전진|'
       r'(앞|뒤|왼쪽|오른쪽)으로|\b(go|move|turn|drive|stop|rotate|come|back up)\b', caseSensitive: false);
   static final _why = RegExp(r'^(왜|how come|why)', caseSensitive: false);
+  /// Asking to look into what went wrong: the logs, a failure's cause (analyze_problems, online only).
+  static final _analysis = RegExp(r'분석|원인|진단해|로그|기록 봐|무슨 일|왜 (멈|안|못|실패|그랬|섰|갑자기)|이상한 (거|점|게)|'
+      r'\banaly[sz]|\bdiagnos|root cause|\blogs?\b|what happened|why did|why does it|why is it|anything (odd|strange|unusual)',
+      caseSensitive: false);
   /// Questions the robot answers from its own state (the small model may take these).
   static final _stateQuestion = RegExp(r'상태|배터리|어디야|어디 있|뭐 하고|위치|에러|오류|문제|고장|'
       r'\bstatus\b|\bbattery\b|where are you|what are you doing|\berror|\bwrong\b', caseSensitive: false);
@@ -54,6 +58,9 @@ class RoutePolicy {
     if (_conditional.hasMatch(t)) return const RouteDecision(Handler.cloud, 'depends on what happens');
     if (_search.hasMatch(t)) return const RouteDecision(Handler.cloud, 'needs searching or following');
     if (_defineTool.hasMatch(t)) return const RouteDecision(Handler.cloud, 'making or using a tool');
+    if (m.skill('analyze_problems') != null && _analysis.hasMatch(t)) {
+      return const RouteDecision(Handler.cloud, 'needs looking into logs and judging a cause');
+    }
     // A polite command asked as a question ("앞으로 가 줄래?", "can you turn left?") is still a command.
     final politeCommand = t.endsWith('?') && _command.hasMatch(t) && !_why.hasMatch(t);
     if (_talk.hasMatch(t) && !_stateQuestion.hasMatch(t) && !politeCommand) {

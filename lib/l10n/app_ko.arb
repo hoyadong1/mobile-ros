@@ -965,6 +965,10 @@
   "skillSaveRoutineDesc": "방금 한 동작들을 루틴으로 저장해요.",
   "skillCheckRobot": "로봇 점검",
   "skillCheckRobotDesc": "배터리와 최근 경고·오류를 확인해요.",
+  "skillAnalyzeProblems": "문제 분석",
+  "skillAnalyzeProblemsDesc": "로그·진단·최근 기록을 읽고 무엇이 잘못됐는지 설명해요.",
+  "skillFindInView": "카메라로 찾기",
+  "skillFindInViewDesc": "카메라 화면에서 이름으로 물체를 찾고 거리까지 알려줘요.",
   "skillFindPosition": "위치 찾기",
   "skillFindPositionDesc": "레이저를 지도와 맞춰 위치를 정해요.",
   "skillSavePlace": "이 위치 저장",
@@ -1428,5 +1432,11 @@
   "modeExplRosbridge": "로봇에서 rosbridge(WebSocket, 포트 9090)를 실행해요. ROS 1과 ROS 2 모두 돼요.",
   "modeExplDirect": "로봇에 설치할 것이 없어요. 이 폰이 로봇의 ROS 2 네트워크에 들어가요. 로봇과 같은 Wi-Fi여야 해요.",
   "modeExplZenoh": "rmw_zenoh를 쓰는 ROS 2 로봇용이에요. 로봇의 Zenoh 라우터(포트 7447)에 연결해요.",
-  "modeExplFoxglove": "foxglove_bridge(WebSocket, 포트 8765)를 실행하는 ROS 2 로봇용이에요. rosbridge는 필요 없어요."
+  "modeExplFoxglove": "foxglove_bridge(WebSocket, 포트 8765)를 실행하는 ROS 2 로봇용이에요. rosbridge는 필요 없어요.",
+  "pauseUpdates": "일시정지",
+  "followRobot": "로봇 따라가기",
+  "stopFollowingRobot": "로봇 따라가기 끄기",
+  "analyzeWithAi": "AI로 분석",
+  "analyzeLogPrompt": "로봇의 최근 문제를 분석해서 무엇이 잘못됐고 원인이 뭔지 알려줘.",
+  "analyzeIncidentPrompt": "이 사고 기록을 분석해줘: 무슨 일이 있었고, 원인 후보와 확인할 것."
 }

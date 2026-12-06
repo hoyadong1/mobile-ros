@@ -266,6 +266,7 @@ class _Robot {
   late final RoutineScheduler scheduler;
 
   void start(SystemRobotNotifier? notifier) {
+    session.recorder = recorder;
     if (notifier != null) session.requests.notifier = notifier;
     _poseTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       final p = session.odometry.pose;
@@ -683,6 +684,12 @@ class _MainPageState extends State<MainPage> {
     Navigator.pop(context, true);
   }
 
+  /// Opens the assistant for the robot on screen and asks it [instruction] at once.
+  void _askAssistant(String instruction) {
+    final r = robots[active];
+    _open(AssistantPage(session: r.session, log: r.log, routineAgent: r.routineAgent, initialInstruction: instruction));
+  }
+
   void _open(Widget page) {
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
   }
@@ -720,7 +727,8 @@ class _MainPageState extends State<MainPage> {
           icon: Icons.monitor_heart_outlined, accent: const Color(0xFF79648D), badge: fresh,
           // The log is still readable after a disconnect: that is when you want to know what happened.
           onTap: online || log.entries.isNotEmpty ? () => _open(RobotStatusPage(ip: widget.ip, port: widget.port,
-            connectionFactory: widget.connectionFactory, log: log, online: online, startOnLog: fresh > 0)) : null),
+            connectionFactory: widget.connectionFactory, log: log, online: online, startOnLog: fresh > 0,
+            onAnalyze: online ? () => _askAssistant(context.strings.analyzeLogPrompt) : null)) : null),
       ];
     }
     final developerTools = <_Tool>[
@@ -775,7 +783,8 @@ class _MainPageState extends State<MainPage> {
             final robot = robots.where((r) => r.session == session).firstOrNull;
             _open(IncidentsPage(store: _Robot.incidents,
               saveNow: online && robot != null && _Robot.incidents.available
-                  ? () => robot.saveIncident(appStrings.reasonManual) : null));
+                  ? () => robot.saveIncident(appStrings.reasonManual) : null,
+              analyze: online ? (i) => _askAssistant(incidentForAssistant(appStrings.analyzeIncidentPrompt, i)) : null));
           }),
         if (online) ListTile(key: const Key('about-robot'), leading: const Icon(Icons.info_outline),
           title: Text(context.strings.aboutRobot), trailing: const Icon(Icons.chevron_right),

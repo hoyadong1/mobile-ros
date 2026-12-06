@@ -190,7 +190,8 @@ class GeminiProvider:
         image, query = body.get("image"), str(body.get("query") or "").strip()
         if not isinstance(image, str) or not image or not query or len(query) > 200:
             raise ValueError("point needs an image and a short query")
-        prompt = (f"Point to {query}. Answer only with JSON in this format: "
+        # "Every ... separately": asked for "the gray cylinders" ER 2 pointed at one of several (12/06).
+        prompt = (f"Point to every {query} in the picture, each one separately. Answer only with JSON in this format: "
                   '[{"point": [y, x], "label": "<what it is>"}], points normalized to 0-1000. '
                   "If it is not in the picture, answer [].")
         payload = json.dumps({"contents": [{"role": "user", "parts": [

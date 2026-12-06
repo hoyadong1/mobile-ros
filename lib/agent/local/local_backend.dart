@@ -258,6 +258,10 @@ final _otherNote = [
   RegExp(r'^(?:lembre-se|lembra-te|lembre|lembra)(?:\s+(?:de\s+)?que)?[:,]?\s+(.+)$', caseSensitive: false),
 ];
 
+/// Skills only the online model is given: seeing a picture, and explaining what went wrong from the logs
+/// (a 2B model cannot judge either well).
+const cloudOnlySkills = {'look', 'analyze_problems', 'find_in_view'};
+
 /// Skills whose result answers a question: the small model turns their report into a sentence.
 const reportSkills = {'get_status', 'check_robot'};
 
@@ -310,7 +314,7 @@ String localSystemPrompt(AgentManifest m) {
         '"calls" then lists those actions, in order.',
     'Actions:',
     for (final s in m.skills)
-      if (s.name != 'look')
+      if (!cloudOnlySkills.contains(s.name))
         '- ${s.name}${s.params.isEmpty ? '' : ' (${_hints(s).join(', ')})'}: ${_describe(s)}',
     '- handoff: use it alone when the request needs the camera or seeing, information you do not have, '
         'or steps that depend on what happens first, or when you are unsure.',
@@ -444,7 +448,7 @@ String skillGrammar(AgentManifest m, {int maxCalls = 5}) {
   final alternatives = <String>[];
   final rules = <String>[];
   for (final s in m.skills) {
-    if (s.name == 'look') continue;
+    if (cloudOnlySkills.contains(s.name)) continue;
     final rule = 'c-${s.name.replaceAll('_', '-')}';
     alternatives.add(rule);
     final b = StringBuffer('$rule ::= "{" ws ${_lit('"skill"')} ws ":" ws ${_lit(jsonEncode(s.name))}');

@@ -167,6 +167,7 @@ class RobotAgent extends ChangeNotifier {
 
   /// Skills that are not worth replaying in a routine.
   static const _notSaved = {'stop', 'get_status', 'look', 'save_routine', 'cancel_navigation', 'check_robot',
+    'analyze_problems', 'find_in_view',
     'save_place', 'save_map', 'update_profile', 'remember', 'learn_phrase', 'define_tool'};
 
   bool get busy => _busy;
@@ -520,8 +521,11 @@ class RobotAgent extends ChangeNotifier {
         final name when name.startsWith(LearnedTool.prefix) =>
             await _runLearned(name, checked.args, m, source: source, generation: generation),
         'check_robot' => await _tool((t) => t.checkRobot()),
+        'analyze_problems' => await _tool((t) => t.analyzeProblems(
+            minutes: ((checked.args['minutes'] as num?) ?? 15).round())),
         'find_position' => await _tool((t) => t.findPosition()),
         'go_to_seen' => await _tool((t) => t.goToSeen('${checked.args['what']}')),
+        'find_in_view' => await _tool((t) => t.findInView('${checked.args['what']}')),
         'save_place' => await _tool((t) => t.savePlace('${checked.args['name']}')),
         'save_map' => await _tool((t) => t.saveMap(checked.args['name'] as String?)),
         _ => await _executor.execute(checked, m),

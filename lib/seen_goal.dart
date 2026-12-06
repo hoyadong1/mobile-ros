@@ -43,7 +43,8 @@ class SeenGoalFinder {
   final double standoff;
 
   /// The goal for the point at ([nu], [nv]) of the picture (0..1 from the left and top), or why there is none.
-  Future<({Pose2D goal, Vec3 seen})?> goalAt(double nu, double nv, {void Function(SeenGoalProblem)? why}) async {
+  Future<({Pose2D goal, Vec3 seen, Pose2D robot})?> goalAt(double nu, double nv,
+      {void Function(SeenGoalProblem)? why}) async {
     final tree = TfTree3();
     final subs = [
       for (final topic in ['/tf', '/tf_static'])
@@ -80,8 +81,9 @@ class SeenGoalFinder {
       }
       final q = base.q;
       final robot = Pose2D(base.t.x, base.t.y, math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z)));
-      return goalFromPixel(camera: camera, cameraInMap: cameraInMap, u: u.toDouble(), v: v.toDouble(), depth: d,
+      final found = goalFromPixel(camera: camera, cameraInMap: cameraInMap, u: u.toDouble(), v: v.toDouble(), depth: d,
           robot: robot, standoff: standoff);
+      return found == null ? null : (goal: found.goal, seen: found.seen, robot: robot);
     } on TimeoutException {
       why?.call(SeenGoalProblem.noDepthCamera);
       return null;

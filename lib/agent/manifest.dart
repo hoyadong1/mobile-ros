@@ -131,6 +131,20 @@ class AgentManifest {
           'Check the robot\'s health: battery level, and recent warnings or errors from its programs. Use it '
           'for "how much battery is left", "is anything wrong", "any errors". Not for what it is doing now '
           '(that is get_status).'),
+      if (abilities != null) const Skill('analyze_problems',
+          'Look into what went wrong or why: gathers the robot\'s recent log warnings and errors (with how often '
+          'they repeated), what its navigation programs said, its health reports (/diagnostics) and what happened '
+          'in the last minutes (trips and their results, lost connection, notices). Then explain in plain words what '
+          'happened, the likely cause and what to check. Use it for "why did it stop", "why did navigation fail", '
+          '"analyze the log", "what is wrong with it", "anything odd lately". Reads only; nothing moves.',
+          params: [SkillParam('minutes', ParamType.number, 'How far back to look (default 15).',
+              required: false, min: 1, max: 60, unit: 'min')]),
+      if (abilities != null && abilities.findInView) const Skill('find_in_view',
+          'Find something in the camera picture by name ("the chairs", "a red box", "people"): every match, '
+          'whether it is on the left, ahead or on the right, and with a depth camera how far it is and where on the '
+          'map. Use it for "where is the ...", "how many ... do you see", "is there a ... in front". Reads only; '
+          'nothing moves. For a general description of the view use look instead.',
+          params: [SkillParam('what', ParamType.string, 'What to find, in the person\'s words.')]),
       if (abilities != null && abilities.goToSeen) const Skill('go_to_seen',
           'Drive to something the camera can see, named in words ("the red box", "the chair by the door"): the app '
           'finds it in a picture, works out where it is with the depth camera, and stops just short of it. Use it '

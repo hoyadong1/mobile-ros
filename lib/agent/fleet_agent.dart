@@ -34,7 +34,7 @@ class FleetAgent {
 
   /// Not worth replaying in a routine (as for one robot), plus the fleet's own routine skills.
   static const _notSaved = {'stop', 'get_status', 'look', 'save_routine', 'run_routine', 'cancel_navigation',
-    'check_robot', 'save_place', 'save_map'};
+    'check_robot', 'analyze_problems', 'find_in_view', 'save_place', 'save_map'};
 
   /// The book used for fleet routines on one connection (each robot keeps its own book too).
   static RoutineBook bookFor(RobotSession anyRobot) => RoutineBook('fleet:${anyRobot.storeKey}');

@@ -965,6 +965,10 @@
   "skillSaveRoutineDesc": "直前の動作をルーチンとして保存します。",
   "skillCheckRobot": "ロボットを点検",
   "skillCheckRobotDesc": "バッテリーと最近の警告・エラーを確認します。",
+  "skillAnalyzeProblems": "問題を分析",
+  "skillAnalyzeProblemsDesc": "ログ・診断・最近の出来事を読み、何が起きたかを説明します。",
+  "skillFindInView": "カメラで探す",
+  "skillFindInViewDesc": "カメラ画像の中から名前で物を探し、距離も伝えます。",
   "skillFindPosition": "位置を探す",
   "skillFindPositionDesc": "レーザーを地図に合わせて位置を設定します。",
   "skillSavePlace": "この場所を保存",
@@ -1428,5 +1432,11 @@
   "modeExplRosbridge": "ロボットで rosbridge（WebSocket、ポート 9090）を動かします。ROS 1 と ROS 2 の両方で使えます。",
   "modeExplDirect": "ロボットへのインストールは不要：このスマホがロボットの ROS 2 ネットワークに参加します。同じ Wi-Fi が必要です。",
   "modeExplZenoh": "rmw_zenoh の ROS 2 ロボット向け：ロボットの Zenoh ルーター（ポート 7447）に接続します。",
-  "modeExplFoxglove": "foxglove_bridge（WebSocket、ポート 8765）を動かす ROS 2 ロボット向け。rosbridge は不要です。"
+  "modeExplFoxglove": "foxglove_bridge（WebSocket、ポート 8765）を動かす ROS 2 ロボット向け。rosbridge は不要です。",
+  "pauseUpdates": "一時停止",
+  "followRobot": "ロボットを追う",
+  "stopFollowingRobot": "ロボットの追従をやめる",
+  "analyzeWithAi": "AIで分析",
+  "analyzeLogPrompt": "ロボットの最近の問題を分析して、何が起きたのか、原因は何かを教えて。",
+  "analyzeIncidentPrompt": "この事故記録を分析して：何が起きたか、考えられる原因、確認すること。"
 }

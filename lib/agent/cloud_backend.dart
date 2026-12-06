@@ -34,6 +34,13 @@ class CloudBackend extends AgentBackend {
   /// Where [query] is in [image] (Gemini Robotics-ER through the proxy's /v1/point): the first point found,
   /// from 0 to 1 across and down the picture, or null when it is not there.
   Future<({double x, double y})?> point(List<int> image, String mime, String query) async {
+    final all = await pointAll(image, mime, query);
+    return all.isEmpty ? null : (x: all.first.x, y: all.first.y);
+  }
+
+  /// Every [query] Gemini Robotics-ER finds in [image] ("the chairs" can be several), each with the name it
+  /// gave it; empty when there is none.
+  Future<List<({double x, double y, String label})>> pointAll(List<int> image, String mime, String query) async {
     final response = await _http
         .post(endpoint.replace(path: '/v1/point'),
             headers: {'content-type': 'application/json', if (token.isNotEmpty) 'x-proxy-token': token},
@@ -49,10 +56,12 @@ class CloudBackend extends AgentBackend {
       throw StateError(body is Map && body['error'] is String ? body['error'] as String : 'Proxy answered HTTP ${response.statusCode}.');
     }
     final points = body['points'];
-    if (points is! List || points.isEmpty || points.first is! Map) return null;
-    final p = points.first as Map;
-    final x = p['x'], y = p['y'];
-    return x is num && y is num ? (x: x.toDouble(), y: y.toDouble()) : null;
+    if (points is! List) return const [];
+    return [
+      for (final p in points)
+        if (p is Map && p['x'] is num && p['y'] is num)
+          (x: (p['x'] as num).toDouble(), y: (p['y'] as num).toDouble(), label: '${p['label'] ?? ''}'),
+    ];
   }
 
   @override
@@ -157,6 +166,10 @@ How to act:
   will remember does not keep it.
 - Never say that the robot does something without calling the tool that does it.
 - Questions the robot status already answers (battery, motion) need no tool: answer from the status.
+- When a tool result answers the question, answer with what it found (counts, distances, places, causes)
+  at once. Never promise to check or measure later: call the tool now or answer with what you have.
+- For how many things are in view and how far they are, trust find_in_view's result over your own look at
+  a picture.
 - Reply in the person's language, in one or two short sentences. No markdown.''';
 
   /// The robot's state, put in the user turn (not the system prompt) so the system prompt stays cacheable.

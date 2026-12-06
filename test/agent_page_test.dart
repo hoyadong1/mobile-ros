@@ -24,7 +24,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   Future<(FakeConnection, RobotSession, AuditLog)> open(WidgetTester tester,
-      {AgentBackend Function(AgentSettings)? backend}) async {
+      {AgentBackend Function(AgentSettings)? backend, String? first}) async {
     final robot = FakeConnection();
     final session = RobotSession(connection: robot, ip: 'robot', port: '9090');
     session.drive.configure(RobotProfile.defaults(DriveType.differential), RosVersion.ros2);
@@ -34,7 +34,7 @@ void main() {
       log.dispose();
     });
     await tester.pumpWidget(MaterialApp(home: AgentPage(session: session, log: log, backendFactory: backend,
-        localModel: () async => null)));
+        localModel: () async => null, initialInstruction: first)));
     await tester.pumpAndSettle();
     return (robot, session, log);
   }
@@ -55,6 +55,19 @@ void main() {
     expect(tester.widget<TextField>(find.byKey(const Key('agent-input'))).enabled, isTrue);
     final saved = await AgentSettings.load();
     expect((saved.proxyUrl, saved.token), ('http://192.168.0.29:8787/v1/plan', 'secret'));
+  });
+
+  testWidgets('"Analyze with AI" opens the assistant with its question already asked, once', (tester) async {
+    final asked = <String>[];
+    await open(tester, first: 'Look into the recent problems', backend: (_) => _Recording(asked));
+    await tester.pumpAndSettle();
+    expect(asked, ['Look into the recent problems']);
+    expect(find.text('Here is what I found.'), findsOneWidget);
+  });
+
+  testWidgets('without a model the question waits in the input box', (tester) async {
+    await open(tester, first: 'Analyze the log');
+    expect(tester.widget<TextField>(find.byKey(const Key('agent-input'))).controller!.text, 'Analyze the log');
   });
 
   testWidgets('suggestions and the "can do" list fit this robot', (tester) async {
@@ -95,4 +108,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(log.entries.first.text, AgentPageState.examples.first);
   });
+}
+
+class _Recording extends AgentBackend {
+  _Recording(this.asked);
+  final List<String> asked;
+  @override
+  String get name => 'recording';
+  @override
+  Future<AgentPlan> plan(AgentRequest request) async {
+    asked.add(request.instruction);
+    return const AgentPlan(calls: [], reply: 'Here is what I found.');
+  }
 }

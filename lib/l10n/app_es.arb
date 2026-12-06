@@ -965,6 +965,10 @@
   "skillSaveRoutineDesc": "Guarda las últimas acciones como rutina.",
   "skillCheckRobot": "Revisar el robot",
   "skillCheckRobotDesc": "Batería y advertencias o errores recientes.",
+  "skillAnalyzeProblems": "Analizar problemas",
+  "skillAnalyzeProblemsDesc": "Lee los registros, los informes de estado y lo ocurrido, y explica qué falló.",
+  "skillFindInView": "Buscar en la imagen",
+  "skillFindInViewDesc": "Busca cosas por su nombre en la imagen de la cámara y a qué distancia están.",
   "skillFindPosition": "Encontrar su posición",
   "skillFindPositionDesc": "Compara el láser con el mapa y fija la posición.",
   "skillSavePlace": "Guardar este punto",
@@ -1428,5 +1432,11 @@
   "modeExplRosbridge": "El robot ejecuta rosbridge (WebSocket, puerto 9090). Funciona con ROS 1 y ROS 2.",
   "modeExplDirect": "Nada que instalar en el robot: este teléfono se une a su red ROS 2. Misma Wi-Fi que el robot.",
   "modeExplZenoh": "Para robots ROS 2 con rmw_zenoh: se conecta al router Zenoh del robot (puerto 7447).",
-  "modeExplFoxglove": "Para robots ROS 2 con foxglove_bridge (WebSocket, puerto 8765). No hace falta rosbridge."
+  "modeExplFoxglove": "Para robots ROS 2 con foxglove_bridge (WebSocket, puerto 8765). No hace falta rosbridge.",
+  "pauseUpdates": "Pausar",
+  "followRobot": "Seguir al robot",
+  "stopFollowingRobot": "Dejar de seguir al robot",
+  "analyzeWithAi": "Analizar con IA",
+  "analyzeLogPrompt": "Revisa los problemas recientes del robot y dime qué falló y por qué.",
+  "analyzeIncidentPrompt": "Analiza este registro de incidente: qué pasó, la causa probable y qué revisar."
 }

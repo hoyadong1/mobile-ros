@@ -13,7 +13,7 @@ import 'tool_tabs.dart';
 /// keeps the whole screen: no tab bar under its input.
 class AssistantPage extends StatefulWidget {
   const AssistantPage({super.key, required this.session, required this.log, required this.routineAgent,
-    this.startOnRoutines = false});
+    this.startOnRoutines = false, this.initialInstruction});
 
   final RobotSession session;
   /// The assistant's history, kept by the workspace.
@@ -22,6 +22,8 @@ class AssistantPage extends StatefulWidget {
   final RobotAgent routineAgent;
   /// Opens the routines at once (one is running).
   final bool startOnRoutines;
+  /// Asked of the assistant at once (see AgentPage.initialInstruction).
+  final String? initialInstruction;
 
   @override
   State<AssistantPage> createState() => _AssistantPageState();
@@ -50,7 +52,8 @@ class _AssistantPageState extends State<AssistantPage> {
   @override
   Widget build(BuildContext context) => ToolTabs(title: context.strings.aiRoutines, phoneTabs: false, tabs: [
     ToolTab(key: const Key('assistant-pane'), label: context.strings.assistant, icon: Icons.smart_toy_outlined,
-      build: (_) => AgentPage(session: widget.session, log: widget.log, extraActions: [
+      build: (_) => AgentPage(session: widget.session, log: widget.log, initialInstruction: widget.initialInstruction,
+          extraActions: [
     ListenableBuilder(listenable: widget.routineAgent, builder: (context, _) =>
       ToolTabsScope.maybeOf(context)?.split == true ? const SizedBox.shrink() : IconButton(
       key: const Key('open-routines'), tooltip: context.strings.routines, onPressed: _openRoutines,

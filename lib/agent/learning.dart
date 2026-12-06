@@ -19,7 +19,8 @@ class Learning {
 
   /// Skills never replayed in a habit (they change memory or only read the robot).
   static const notLearned = {'stop', 'get_status', 'look', 'save_routine', 'run_routine', 'cancel_navigation',
-    'check_robot', 'save_place', 'save_map', 'update_profile', 'remember', 'define_tool', 'learn_phrase'};
+    'check_robot', 'analyze_problems', 'find_in_view', 'save_place', 'save_map', 'update_profile', 'remember', 'define_tool',
+    'learn_phrase'};
 
   /// After a request carried out [calls]: keeps them with the episode's data, and when the same calls
   /// were made [habitAfter] times, makes (or extends) a habit tool with [instruction] as one of its phrasings.

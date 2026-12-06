@@ -965,6 +965,10 @@
   "skillSaveRoutineDesc": "把最近的动作保存为例程。",
   "skillCheckRobot": "检查机器人",
   "skillCheckRobotDesc": "电量以及最近的警告或错误。",
+  "skillAnalyzeProblems": "分析问题",
+  "skillAnalyzeProblemsDesc": "读取日志、诊断和最近的事件，说明哪里出了问题。",
+  "skillFindInView": "在画面中查找",
+  "skillFindInViewDesc": "按名称在摄像头画面中查找物体，并说明距离。",
   "skillFindPosition": "确定位置",
   "skillFindPositionDesc": "将激光与地图匹配并设置位置。",
   "skillSavePlace": "保存此位置",
@@ -1428,5 +1432,11 @@
   "modeExplRosbridge": "机器人运行 rosbridge（WebSocket，端口 9090）。支持 ROS 1 和 ROS 2。",
   "modeExplDirect": "机器人上无需安装：手机直接加入其 ROS 2 网络。需与机器人在同一 Wi-Fi。",
   "modeExplZenoh": "适用于使用 rmw_zenoh 的 ROS 2 机器人：连接机器人的 Zenoh 路由器（端口 7447）。",
-  "modeExplFoxglove": "适用于运行 foxglove_bridge（WebSocket，端口 8765）的 ROS 2 机器人。无需 rosbridge。"
+  "modeExplFoxglove": "适用于运行 foxglove_bridge（WebSocket，端口 8765）的 ROS 2 机器人。无需 rosbridge。",
+  "pauseUpdates": "暂停",
+  "followRobot": "跟随机器人",
+  "stopFollowingRobot": "停止跟随机器人",
+  "analyzeWithAi": "用 AI 分析",
+  "analyzeLogPrompt": "分析机器人最近的问题，告诉我出了什么问题以及原因。",
+  "analyzeIncidentPrompt": "分析这条事故记录：发生了什么、可能的原因以及需要检查什么。"
 }

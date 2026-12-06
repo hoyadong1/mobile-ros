@@ -28,11 +28,13 @@ String reasonText(AppLocalizations s, String stored) {
 
 /// Saved incident records, newest first, with "save the last 5 minutes now".
 class IncidentsPage extends StatefulWidget {
-  const IncidentsPage({super.key, required this.store, this.saveNow});
+  const IncidentsPage({super.key, required this.store, this.saveNow, this.analyze});
 
   final IncidentStore store;
   /// Saves what the robot did in the last minutes (null when no robot is connected).
   final Future<Incident?> Function()? saveNow;
+  /// Hands a record to the AI assistant to explain (null: no assistant now).
+  final void Function(Incident incident)? analyze;
 
   @override
   State<IncidentsPage> createState() => _IncidentsPageState();
@@ -93,7 +95,8 @@ class _IncidentsPageState extends State<IncidentsPage> {
             trailing: const Icon(Icons.chevron_right),
             onTap: () async {
               await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-                IncidentPage(incident: i, onDelete: () => widget.store.delete(i.id))));
+                IncidentPage(incident: i, onDelete: () => widget.store.delete(i.id),
+                    onAnalyze: widget.analyze == null ? null : () => widget.analyze!(i))));
               _load();
             })),
         ]),
@@ -109,12 +112,14 @@ String _two(int n) => n.toString().padLeft(2, '0');
 
 /// One record: the path, a time slider to step through it, and the events up to that moment.
 class IncidentPage extends StatefulWidget {
-  const IncidentPage({super.key, required this.incident, this.onDelete, this.saveFile = saveFileAs});
+  const IncidentPage({super.key, required this.incident, this.onDelete, this.saveFile = saveFileAs, this.onAnalyze});
 
   final Incident incident;
   /// Where an exported file goes: Android's "save as" (tests pass their own).
   final Future<bool> Function(String name, Uint8List bytes) saveFile;
   final Future<void> Function()? onDelete;
+  /// Asks the AI assistant to explain this record.
+  final VoidCallback? onAnalyze;
 
   @override
   State<IncidentPage> createState() => _IncidentPageState();
@@ -133,6 +138,8 @@ class _IncidentPageState extends State<IncidentPage> {
       // The reason can be long and there are three actions: it goes in the page, the bar says what this is.
       appBar: AppBar(title: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
         child: Text(context.strings.incidentRecord)), actions: [
+          if (widget.onAnalyze != null) IconButton(key: const Key('incident-analyze'),
+            tooltip: context.strings.analyzeWithAi, icon: const Icon(Icons.troubleshoot), onPressed: widget.onAnalyze),
         IconButton(key: const Key('incident-export'), tooltip: context.strings.exportMcap,
           icon: const Icon(Icons.file_download_outlined), onPressed: () => _export(i)),
         IconButton(key: const Key('incident-copy'), tooltip: context.strings.copyRecord, icon: const Icon(Icons.copy),

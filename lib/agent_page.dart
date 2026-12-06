@@ -57,7 +57,7 @@ class AgentSettings {
 /// Every step is listed as it happens; STOP (or typing "멈춰") halts the robot at once.
 class AgentPage extends StatefulWidget {
   const AgentPage({super.key, required this.session, required this.log, this.backendFactory, this.localModel,
-    this.extraActions = const []});
+    this.extraActions = const [], this.initialInstruction});
 
   final RobotSession session;
   /// Kept by the workspace, so the history survives leaving and reopening this page.
@@ -68,6 +68,9 @@ class AgentPage extends StatefulWidget {
   final Future<LocalModel?> Function()? localModel;
   /// More buttons in the app bar (the saved routines, from the workspace).
   final List<Widget> extraActions;
+  /// Sent once as soon as the assistant is ready ("Analyze with AI" on the log or an incident record);
+  /// without a model it waits in the input box.
+  final String? initialInstruction;
 
   @override
   State<AgentPage> createState() => AgentPageState();
@@ -124,7 +127,9 @@ class AgentPageState extends State<AgentPage> {
           ? null
           : (RobotAgent.forSession(widget.session, backend, log: widget.log)..addListener(_onLog));
       // The online assistant's proxy can also find things in a picture (Gemini Robotics-ER): go_to_seen.
-      agent?.tools?.pointer = s.cloudConfigured ? CloudBackend(endpoint: Uri.parse(s.proxyUrl), token: s.token).point : null;
+      final er = s.cloudConfigured ? CloudBackend(endpoint: Uri.parse(s.proxyUrl), token: s.token) : null;
+      agent?.tools?.pointer = er?.point;
+      agent?.tools?.pointerAll = er?.pointAll;
       agent?.tools?.confirm = (what, x, y) async {
         if (!mounted) return false;
         final strings = context.strings;
@@ -138,7 +143,18 @@ class AgentPageState extends State<AgentPage> {
       };
     });
     _learnAbilities();
+    final first = widget.initialInstruction;
+    if (first != null && !_sentInitial) {
+      _sentInitial = true;
+      if (agent == null) {
+        _input.text = first;
+      } else {
+        unawaited(send(first));
+      }
+    }
   }
+
+  bool _sentInitial = false;
 
   /// Prepares the robot and finds out what it can do, so the suggestions fit it.
   Future<void> _learnAbilities() async {

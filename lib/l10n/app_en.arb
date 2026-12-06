@@ -2273,6 +2273,22 @@
   "@skillCheckRobotDesc": {
     "description": "One-line explanation of the robot action \"check_robot\"."
   },
+  "skillAnalyzeProblems": "Analyze problems",
+  "skillAnalyzeProblemsDesc": "Reads the logs, health reports and recent events, and explains what went wrong.",
+  "@skillAnalyzeProblems": {
+    "description": "Name of the robot action \"analyze_problems\" in step lists."
+  },
+  "@skillAnalyzeProblemsDesc": {
+    "description": "One-line explanation of the robot action \"analyze_problems\"."
+  },
+  "skillFindInView": "Find in view",
+  "skillFindInViewDesc": "Finds things in the camera picture by name, and how far they are.",
+  "@skillFindInView": {
+    "description": "Name of the robot action \"find_in_view\" in step lists."
+  },
+  "@skillFindInViewDesc": {
+    "description": "One-line explanation of the robot action \"find_in_view\"."
+  },
   "skillFindPosition": "Find its position",
   "skillFindPositionDesc": "Matches the laser to the map and sets the position.",
   "@skillFindPosition": {
@@ -3504,5 +3520,29 @@
   "modeExplRosbridge": "The robot runs rosbridge (WebSocket, port 9090). Works with ROS 1 and ROS 2.",
   "modeExplDirect": "Nothing to install on the robot: this phone joins its ROS 2 network. Same Wi-Fi as the robot.",
   "modeExplZenoh": "For ROS 2 robots on rmw_zenoh: connects to the robot's Zenoh router (port 7447).",
-  "modeExplFoxglove": "For ROS 2 robots running foxglove_bridge (WebSocket, port 8765). No rosbridge needed."
+  "modeExplFoxglove": "For ROS 2 robots running foxglove_bridge (WebSocket, port 8765). No rosbridge needed.",
+  "pauseUpdates": "Pause",
+  "@pauseUpdates": {
+    "description": "Tooltip: stop the live list from changing, to read it."
+  },
+  "followRobot": "Follow the robot",
+  "@followRobot": {
+    "description": "Tooltip on the 3D map: keep the camera on the robot."
+  },
+  "stopFollowingRobot": "Stop following the robot",
+  "@stopFollowingRobot": {
+    "description": "Tooltip on the 3D map: stop keeping the camera on the robot."
+  },
+  "analyzeWithAi": "Analyze with AI",
+  "@analyzeWithAi": {
+    "description": "Button on the robot log and incident record: ask the AI assistant to explain the problems."
+  },
+  "analyzeLogPrompt": "Look into the robot's recent problems and tell me what went wrong and why.",
+  "@analyzeLogPrompt": {
+    "description": "Instruction sent to the AI assistant from the robot log button."
+  },
+  "analyzeIncidentPrompt": "Analyze this incident record: what happened, the likely cause, and what to check.",
+  "@analyzeIncidentPrompt": {
+    "description": "Instruction sent to the AI assistant with an incident record; the record follows it."
+  }
 }

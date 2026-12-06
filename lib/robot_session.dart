@@ -1,6 +1,7 @@
 import 'controllers/drive_controller.dart';
 import 'controllers/navigation_controller.dart';
 import 'controllers/odometry.dart';
+import 'incident_recorder.dart';
 import 'map_topics.dart';
 import 'places.dart';
 import 'robot_log.dart';
@@ -74,6 +75,8 @@ class RobotSession {
   String get label => memory.profile(RobotPersona.nameKey) ?? name;
   /// The robot's log (/rosout), collected from when the workspace starts it.
   late final RobotLog robotLog = RobotLog(ros);
+  /// The workspace's record of the last minutes (set by the workspace; the assistant's analysis reads it).
+  IncidentRecorder? recorder;
   /// Common settings' values when they were first read in this connection (the tuning screen offers
   /// to go back to them).
   final Map<String, double> tuningStart = {};

@@ -9,6 +9,8 @@ import 'package:ros_tester/agent/agent.dart';
 import 'package:ros_tester/agent/local/local_backend.dart';
 import 'package:ros_tester/agent/manifest.dart';
 import 'package:ros_tester/agent/robot_tools.dart';
+import 'package:ros_tester/agent/route_policy.dart';
+import 'package:ros_tester/incident_recorder.dart';
 import 'package:ros_tester/agent/skill.dart';
 import 'package:ros_tester/agent/voice.dart';
 import 'package:ros_tester/controllers/drive_controller.dart';
@@ -288,6 +290,97 @@ void main() {
     final run = await agent.handle('배터리 얼마야?');
     expect(run.results.single.ok, isTrue, reason: run.results.single.message);
     expect(run.results.single.message, contains('does not report its battery'));
+  });
+
+  test('analyze_problems gathers log problems, navigation lines, health reports and recent events', () async {
+    final now = DateTime.now();
+    final sec = now.millisecondsSinceEpoch ~/ 1000;
+    final robot = TopicRobot()..topics['/diagnostics'] = [
+      {'status': [
+        {'level': 2, 'name': 'lidar: scan rate', 'message': 'no scans for 3 s', 'hardware_id': 'lds', 'values': [
+          {'key': 'rate', 'value': '0.0'}]},
+        {'level': 0, 'name': 'base: motors', 'message': 'ok', 'hardware_id': 'base', 'values': []},
+      ]}];
+    addTearDown(robot.close);
+    final log = RobotLog(RosClient(robot));
+    for (var i = 0; i < 3; i++) {
+      log.add({'stamp': {'sec': sec, 'nanosec': 0}, 'level': 30, 'name': 'controller_server',
+        'msg': 'Failed to make progress'});
+    }
+    log.add({'stamp': {'sec': sec, 'nanosec': 0}, 'level': 20, 'name': 'bt_navigator', 'msg': 'Goal failed'});
+    log.add({'stamp': {'sec': sec, 'nanosec': 0}, 'level': 20, 'name': 'camera_driver', 'msg': 'frame 1234'});
+    log.add({'stamp': {'sec': sec - 3600, 'nanosec': 0}, 'level': 40, 'name': 'old_node', 'msg': 'an hour ago'});
+    final events = [
+      IncidentEvent(now.subtract(const Duration(seconds: 40)), IncidentKind.pose, '', x: 1, y: 2),
+      IncidentEvent(now.subtract(const Duration(seconds: 30)), IncidentKind.nav, 'active (3.0 m left)', x: 1, y: 2),
+      IncidentEvent(now.subtract(const Duration(seconds: 5)), IncidentKind.nav, 'aborted (1.2 m left)',
+          x: 2.5, y: 2, level: 'warning'),
+    ];
+    final tools = RobotTools(ros: RosClient(robot), connection: robot, log: log, recentEvents: () => events,
+        capabilities: () {
+          robot.serviceResponses['/rosapi/topics'] = {
+            'topics': ['/diagnostics'], 'types': ['diagnostic_msgs/msg/DiagnosticArray']};
+          return RobotCapabilities.discover(robot);
+        });
+    final r = await tools.analyzeProblems(listen: const Duration(milliseconds: 200));
+    expect(r.ok, isTrue);
+    expect(r.message, contains('controller_server x3: Failed to make progress'));
+    expect(r.message, isNot(contains('an hour ago')), reason: 'older than the window');
+    expect(r.message, contains('bt_navigator: Goal failed'), reason: 'navigation info lines explain a failure');
+    expect(r.message, isNot(contains('frame 1234')), reason: 'other info lines are noise');
+    expect(r.message, contains('ERROR lidar: scan rate: no scans for 3 s (rate=0.0)'));
+    expect(r.message, isNot(contains('base: motors')), reason: 'only parts that are not OK');
+    expect(r.message, contains('nav warning: aborted (1.2 m left) at (2.50, 2.00)'));
+    expect(r.message, isNot(contains(' pose')), reason: 'positions are not events');
+    expect(r.message, contains('what happened, the most likely cause'));
+    expect(r.data['log_problems'], 1, reason: 'the three warnings are one folded line');
+    expect(r.data['diagnostics_not_ok'], 1);
+    expect(r.data['events'], 2);
+  });
+
+  test('analyze_problems goes to the online model only, and the routing sends "why" and "analyze" there', () {
+    final m = AgentManifest.build(abilities: const RobotAbilities(battery: '/b'));
+    expect(m.skill('analyze_problems'), isNotNull);
+    expect(localSystemPrompt(m), isNot(contains('analyze_problems')));
+    expect(skillGrammar(m), isNot(contains('analyze-problems')));
+    for (final text in ['로그 분석해줘', '왜 멈췄어?', '아까 왜 실패했어', '무슨 일 있었어?', 'analyze the logs',
+        'why did navigation fail', 'what happened just now']) {
+      expect(RoutePolicy.decide(text, m).handler, Handler.cloud, reason: text);
+    }
+    for (final text in ['배터리 얼마나 남았어?', '앞으로 1미터 가']) {
+      expect(RoutePolicy.decide(text, m).handler, Handler.local, reason: text);
+    }
+    expect(RoutePolicy.decide('로그 분석해줘', AgentManifest.build()).reason, isNot(contains('logs')),
+        reason: 'no analysis without the tool');
+  });
+
+  test('find_in_view reports every match the model points at, left, ahead or right, with the picture', () async {
+    final robot = TopicRobot()..topics['/cam/image_raw/compressed'] = [
+      {'format': 'jpeg', 'data': base64Encode([0xFF, 0xD8, 1, 2, 3, 0xFF, 0xD9])}];
+    addTearDown(robot.close);
+    final asked = <String>[];
+    final tools = RobotTools(ros: RosClient(robot), connection: robot, capabilities: () => RobotCapabilities.discover(robot),
+        cameraTopic: () => '/cam/image_raw/compressed')
+      ..pointerAll = (image, mime, query) async {
+        asked.add('$query $mime ${image.length}');
+        return query == 'chairs'
+            ? [(x: 0.1, y: 0.6, label: 'chair'), (x: 0.5, y: 0.5, label: 'chair'), (x: 0.9, y: 0.7, label: 'stool')]
+            : const <({double x, double y, String label})>[];
+      };
+    final r = await tools.findInView('chairs');
+    expect(asked, ['chairs image/jpeg 7']);
+    expect(r.ok, isTrue);
+    expect(r.message, 'Found 3: chair on the left; chair ahead; stool on the right.');
+    expect(r.data['count'], 3);
+    expect(r.image, isNotNull, reason: 'the picture comes back for the person and the model');
+    final none = await tools.findInView('a cat');
+    expect(none.ok, isTrue);
+    expect(none.message, 'Did not find a cat in the picture.');
+
+    final m = AgentManifest.build(abilities: const RobotAbilities(findInView: true));
+    expect(m.skill('find_in_view'), isNotNull);
+    expect(AgentManifest.build(abilities: const RobotAbilities()).skill('find_in_view'), isNull);
+    expect(localSystemPrompt(m), isNot(contains('find_in_view')), reason: 'the small model cannot see');
   });
 }
 

@@ -12,6 +12,8 @@ import '../places.dart';
 import '../relocalize.dart';
 import '../robot_capabilities.dart';
 import '../controllers/navigation_controller.dart';
+import '../diagnostics.dart';
+import '../incident_recorder.dart';
 import '../robot_profile.dart' show CameraSource;
 import '../seen_goal.dart';
 import 'camera_snapshot.dart';
@@ -29,10 +31,12 @@ import 'skill.dart';
 /// Which of these this robot supports right now.
 class RobotAbilities {
   const RobotAbilities({this.localize = false, this.savePlace = false, this.saveMap = false, this.battery,
-      this.goToSeen = false});
+      this.goToSeen = false, this.findInView = false});
   final bool localize, savePlace, saveMap;
   /// Can drive to something named in words that the camera sees (depth camera, map, a pointing model).
   final bool goToSeen;
+  /// Can find things in the camera picture by name (the online assistant's Gemini Robotics-ER).
+  final bool findInView;
   final String? battery;
   static const none = RobotAbilities();
 }
@@ -49,18 +53,22 @@ Future<Map<String, dynamic>?> readOnce(RosClient ros, String topic, {String? typ
 
 class RobotTools {
   RobotTools({required this.ros, required this.connection, required this.capabilities, this.log, this.places,
-    this.namespace = '', this.mapFolder, this.cameraTopic, this.nav});
+    this.namespace = '', this.mapFolder, this.cameraTopic, this.nav, this.recentEvents});
 
   factory RobotTools.forSession(RobotSession s) => RobotTools(ros: s.ros, connection: s.connection,
       capabilities: s.capabilities, log: s.robotLog, places: s.places, namespace: s.namespace,
       cameraTopic: () => s.drive.profile?.cameraSource == CameraSource.rosImage ? s.drive.profile?.cameraTopic : null,
-      nav: s.nav);
+      nav: s.nav, recentEvents: () => s.recorder?.events ?? const []);
 
+  /// What happened lately (the workspace's incident recorder: trips, lost links, notices, where it was).
+  final List<IncidentEvent> Function()? recentEvents;
   /// The picture's camera topic now (from the robot profile), and the navigation to drive with.
   final String? Function()? cameraTopic;
   final NavigationController? nav;
   /// Finds a thing named in words in a picture (the online assistant's Gemini Robotics-ER); null: none.
   Future<({double x, double y})?> Function(List<int> image, String mime, String query)? pointer;
+  /// Every match for a name in a picture, with labels (the same model); null: none.
+  Future<List<({double x, double y, String label})>> Function(List<int> image, String mime, String query)? pointerAll;
   /// Asks the person on screen before the robot drives to something the model found (the Gemini terms
   /// for robotics models expect human supervision). Null: nobody to ask, so go_to_seen does not move.
   Future<bool> Function(String what, double x, double y)? confirm;
@@ -103,6 +111,7 @@ class RobotTools {
         savePlace: _map != null && places != null,
         saveMap: _mapping?.mapping == true && _map != null,
         goToSeen: pointer != null && _depth != null && _map != null && nav?.configured == true,
+        findInView: pointerAll != null && camera != null,
       );
     } catch (_) {
       abilities = RobotAbilities(savePlace: places != null && _map != null);
@@ -139,6 +148,45 @@ class RobotTools {
         ? SkillResult(true, 'Went to $what (stopped short of it at ${g.x.toStringAsFixed(2)}, ${g.y.toStringAsFixed(2)}).',
             {'seen': [found.seen.x, found.seen.y], 'goal': [g.x, g.y]}, shot.bytes, shot.mimeType)
         : SkillResult.failed('Found $what but did not get there (${status.name}).');
+  }
+
+  // ---- find_in_view ------------------------------------------------------------------------
+
+  /// Where [what] is in the camera picture, every match: left, ahead or right, and with a depth camera on a
+  /// map how far and where on the map. Reads only; the picture comes back with the result.
+  Future<SkillResult> findInView(String what, {int maxDepthLookups = 5}) async {
+    final camera = cameraTopic?.call(), find = pointerAll;
+    if (camera == null || find == null) {
+      return const SkillResult.failed('Finding things in the picture needs a camera and the online assistant.');
+    }
+    final shot = await takeSnapshot(ros, camera);
+    final found = await find(shot.bytes, shot.mimeType, what);
+    if (found.isEmpty) {
+      return SkillResult(true, 'Did not find $what in the picture.', {'count': 0}, shot.bytes, shot.mimeType);
+    }
+    final depth = _depth;
+    final lines = <String>[];
+    final items = <Map<String, Object?>>[];
+    for (var i = 0; i < found.length && i < 10; i++) {
+      final p = found[i];
+      final side = p.x < 0.35 ? 'on the left' : p.x > 0.65 ? 'on the right' : 'ahead';
+      final item = <String, Object?>{'label': p.label, 'side': side, 'x': p.x, 'y': p.y};
+      var line = '${p.label.isEmpty ? what : p.label} $side';
+      if (depth != null && i < maxDepthLookups) {
+        final at = await SeenGoalFinder(ros, depthTopic: depth.depth, infoTopic: depth.info).goalAt(p.x, p.y);
+        if (at != null) {
+          final dist = math.sqrt(math.pow(at.seen.x - at.robot.x, 2) + math.pow(at.seen.y - at.robot.y, 2));
+          item['distance_m'] = double.parse(dist.toStringAsFixed(2));
+          item['map'] = [double.parse(at.seen.x.toStringAsFixed(2)), double.parse(at.seen.y.toStringAsFixed(2))];
+          line += ', about ${dist.toStringAsFixed(1)} m away (map ${at.seen.x.toStringAsFixed(2)}, '
+              '${at.seen.y.toStringAsFixed(2)})';
+        }
+      }
+      lines.add(line);
+      items.add(item);
+    }
+    return SkillResult(true, 'Found ${found.length}: ${lines.join('; ')}.', {'count': found.length, 'items': items},
+        shot.bytes, shot.mimeType);
   }
 
   // ---- check_robot ------------------------------------------------------------------------
@@ -183,6 +231,103 @@ class RobotTools {
   }
 
   static String _short(String t) => t.length <= 90 ? t : '${t.substring(0, 87)}…';
+
+  // ---- analyze_problems ------------------------------------------------------------------------
+
+  /// Navigation and localization programs whose ordinary (info) lines explain a failure around them.
+  static final _navNodes = RegExp(r'(bt_navigator|controller_server|planner_server|behavior_server|amcl|'
+      r'smoother_server|velocity_smoother|collision_monitor|docking_server|waypoint_follower|lifecycle_manager|'
+      r'slam_toolbox|map_server|move_base)');
+
+  /// Everything the app knows about what went wrong lately, for the online model to explain: the log's
+  /// warnings and errors (folded repeats with their count), the navigation programs' own lines, the robot's
+  /// health reports (/diagnostics, listened to for a moment), and the incident recorder's events (trips and
+  /// their results, lost links, notices). Read only; nothing moves. Capped so it fits a request.
+  Future<SkillResult> analyzeProblems({int minutes = 15, Duration listen = const Duration(milliseconds: 2500)}) async {
+    final since = DateTime.now().subtract(Duration(minutes: minutes));
+    String clock(DateTime t) => t.toIso8601String().substring(11, 19);
+    final sections = <String>[];
+    final data = <String, Object?>{'minutes': minutes};
+
+    final health = await checkRobot();
+    sections.add('Battery and log summary: ${health.message}');
+
+    final l = log;
+    if (l != null) {
+      final problems = [for (final e in l.entries) if (e.level.isProblem && e.time.isAfter(since)) e];
+      final navInfo = [for (final e in l.entries)
+        if (!e.level.isProblem && e.time.isAfter(since) && _navNodes.hasMatch(e.node)) e];
+      data['log_problems'] = problems.length;
+      sections.add(problems.isEmpty
+          ? 'Log warnings and errors: none in the last $minutes minutes'
+              '${l.heard ? '' : ' (no log lines heard from the robot yet)'}.'
+          : 'Log warnings and errors, newest first (xN = how many times it repeated):\n${_lines([
+              for (final e in problems.take(25))
+                '${clock(e.time)} ${e.level.label.toUpperCase()} ${e.node}${e.count > 1 ? ' x${e.count}' : ''}: '
+                    '${_clip(e.text, 200)}',
+            ])}');
+      if (navInfo.isNotEmpty) {
+        sections.add('Navigation programs said, newest first:\n${_lines([
+          for (final e in navInfo.take(12)) '${clock(e.time)} ${e.node}: ${_clip(e.text, 160)}',
+        ])}');
+      }
+    }
+
+    final diag = await _diagnostics(listen);
+    if (diag != null) {
+      final bad = [for (final d in diag) if (d.level != DiagLevel.ok) d];
+      data['diagnostics_not_ok'] = bad.length;
+      sections.add(bad.isEmpty
+          ? 'Health reports (/diagnostics): all ${diag.length} parts OK.'
+          : 'Health reports (/diagnostics) not OK:\n${_lines([
+              for (final d in bad.take(15))
+                '${d.level.name.toUpperCase()} ${d.name}: ${_clip(d.message, 160)}'
+                    '${d.values.isEmpty ? '' : ' (${d.values.take(4).map((v) => '${v.$1}=${v.$2}').join(', ')})'}',
+            ])}');
+    }
+
+    final events = [for (final e in recentEvents?.call() ?? const <IncidentEvent>[])
+      if (e.kind != IncidentKind.pose && e.time.isAfter(since)) e];
+    data['events'] = events.length;
+    if (events.isNotEmpty) {
+      sections.add('What happened, oldest first (from the app recorder):\n${_lines([
+        for (final e in events.skip(math.max(0, events.length - 40)))
+          '${clock(e.time)} ${e.kind.name}${e.level == null ? '' : ' ${e.level}'}: ${_clip(e.text, 160)}'
+              '${e.x == null ? '' : ' at (${e.x!.toStringAsFixed(2)}, ${e.y!.toStringAsFixed(2)})'}',
+      ])}');
+    }
+
+    var text = sections.join('\n\n');
+    if (text.length > 7000) text = '${text.substring(0, 7000)}\n... (cut)';
+    return SkillResult(true,
+        '$text\n\nExplain to the person in plain words: what happened, the most likely cause, and what to '
+        'check or do next. Say plainly when this evidence is not enough to tell.', data);
+  }
+
+  static String _lines(List<String> items) => items.map((i) => '- $i').join('\n');
+
+  static String _clip(String t, int n) {
+    final one = t.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return one.length <= n ? one : '${one.substring(0, n - 1)}…';
+  }
+
+  /// The robot's health reports, listened to for [listen]; null when it publishes none.
+  Future<List<DiagStatus>?> _diagnostics(Duration listen) async {
+    try {
+      final caps = await capabilities();
+      final all = caps.topicsOfType('diagnostic_msgs/DiagnosticArray');
+      final own = namespace.isEmpty ? all : all.where((t) => t.startsWith('$namespace/')).toList();
+      final topic = pickDiagnosticsTopic({for (final t in own.isNotEmpty ? own : all) t: 'diagnostic_msgs/DiagnosticArray'});
+      if (topic == null) return null;
+      final board = DiagnosticsBoard();
+      final sub = ros.subscribe(topic).listen((m) => board.update(m, DateTime.now()), onError: (_) {});
+      await Future<void>.delayed(listen);
+      await sub.cancel();
+      return board.sorted(DateTime.now());
+    } catch (_) {
+      return null;
+    }
+  }
 
   // ---- where the robot is ----------------------------------------------------------------------
 

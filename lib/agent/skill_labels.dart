@@ -17,13 +17,13 @@ const _icons = <String, IconData>{
   'go_to_place': Icons.place_outlined, 'navigate_to': Icons.near_me_outlined, 'look': Icons.photo_camera_outlined,
   'get_status': Icons.info_outline, 'cancel_navigation': Icons.cancel_outlined, 'stop': Icons.stop_circle_outlined,
   'run_routine': Icons.playlist_play, 'save_routine': Icons.save_outlined,
-  'check_robot': Icons.health_and_safety_outlined, 'find_position': Icons.travel_explore,
+  'check_robot': Icons.health_and_safety_outlined, 'analyze_problems': Icons.troubleshoot, 'find_in_view': Icons.image_search, 'find_position': Icons.travel_explore,
   'save_place': Icons.bookmark_add_outlined, 'save_map': Icons.save_alt,
 };
 
 /// The order skills are offered in: everyday motion first.
 const _order = ['move', 'rotate', 'strafe', 'go_to_place', 'navigate_to', 'look', 'get_status', 'check_robot',
-  'find_position', 'cancel_navigation', 'stop', 'run_routine', 'save_routine', 'save_place', 'save_map'];
+  'analyze_problems', 'find_in_view',   'find_position', 'cancel_navigation', 'stop', 'run_routine', 'save_routine', 'save_place', 'save_map'];
 
 /// [name]'s label in the app's language ([strings], or the chosen language); a skill without one (a
 /// learned tool) shows its own name.
@@ -42,6 +42,8 @@ SkillLabel skillLabel(String name, [AppLocalizations? strings]) {
     'run_routine' => (s.skillRunRoutine, s.skillRunRoutineDesc),
     'save_routine' => (s.skillSaveRoutine, s.skillSaveRoutineDesc),
     'check_robot' => (s.skillCheckRobot, s.skillCheckRobotDesc),
+    'analyze_problems' => (s.skillAnalyzeProblems, s.skillAnalyzeProblemsDesc),
+    'find_in_view' => (s.skillFindInView, s.skillFindInViewDesc),
     'find_position' => (s.skillFindPosition, s.skillFindPositionDesc),
     'save_place' => (s.skillSavePlace, s.skillSavePlaceDesc),
     'save_map' => (s.skillSaveMap, s.skillSaveMapDesc),

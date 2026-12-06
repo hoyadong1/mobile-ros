@@ -153,9 +153,8 @@ class RobotSession {
           jointStatesTopic: await caps.pick('sensor_msgs/JointState', 'joint_states') ?? '$namespace/joint_states',
           robotDescriptionTopic: await caps.pick('std_msgs/String', 'robot_description') ?? '$namespace/robot_description');
     }
-    if (odometry.topic == null) {
-      odometry.listen(await caps.pick('nav_msgs/Odometry', 'odom') ?? '$namespace/odom');
-    }
+    // The workspace may already follow it slowly for the incident record: closed-loop moves need ~20 Hz.
+    odometry.listen(odometry.topic ?? await caps.pick('nav_msgs/Odometry', 'odom') ?? '$namespace/odom');
     if (!nav.configured) {
       final overrides = await MapTopicStore.loadAt(storeAddress);
       final ros1 = caps.rosVersion == RosVersion.ros1;

@@ -145,6 +145,23 @@ void main() {
     expect(r.message, contains('estimated from time'));
   });
 
+  test('odometry followed slowly for the incident record speeds up when a closed-loop move needs it', () async {
+    final conn = FakeConnection();
+    final odom = Odometry(RosClient(conn));
+    addTearDown(odom.dispose);
+    List<int?> rates() => [for (final m in conn.sent) if (m['op'] == 'subscribe' && m['topic'] == '/odom') m['throttle_rate'] as int?];
+    odom.listen('/odom', throttleRate: 1000);
+    conn.events.add({'op': 'publish', 'topic': '/odom', 'msg': {'pose': {'pose': {
+      'position': {'x': 1.0, 'y': 2.0, 'z': 0.0}, 'orientation': {'x': 0.0, 'y': 0.0, 'z': 0.0, 'w': 1.0}}}}});
+    await Future<void>.delayed(Duration.zero);
+    expect(odom.pose?.x, 1.0);
+    odom.listen('/odom'); // the assistant's move: ~20 Hz
+    expect(rates(), [1000, 50]);
+    expect(odom.pose?.x, 1.0, reason: 'same topic: the last pose is kept');
+    odom.listen('/odom', throttleRate: 1000); // slower again: the faster one stays
+    expect(rates(), [1000, 50]);
+  });
+
   test('MotionProgress unwraps yaw and measures straight distance', () {
     final p = MotionProgress(const Pose2D(0, 0, 3.0));
     for (final yaw in [3.1, -3.1, -2.9]) {

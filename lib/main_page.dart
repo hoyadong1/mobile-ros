@@ -210,6 +210,18 @@ class _Robot {
   final _diagAlerts = DiagnosticsAlerts();
   final _diagLevels = <String, DiagLevel>{};
 
+  /// Follows odometry once a second from the start, so an incident record shows where the robot went even
+  /// when nothing else (the assistant, tap-to-go) asked for odometry. Only a robot that has it.
+  Future<void> watchOdometry() async {
+    try {
+      final caps = await session.capabilities();
+      if (_disposed || session.odometry.topic != null) return;
+      final topic = await caps.pick('nav_msgs/Odometry', 'odom');
+      if (topic == null || _disposed || session.odometry.topic != null) return;
+      session.odometry.listen(topic, throttleRate: 1000);
+    } catch (_) {}
+  }
+
   /// Follows the robot's own health reports (/diagnostics): a part that turns to ERROR is a notice (once,
   /// again only after it was OK), every change of level goes into the incident record.
   Future<void> watchDiagnostics() async {
@@ -486,6 +498,7 @@ class _MainPageState extends State<MainPage> {
     r.session.memory.load(); // its name for the title and the robot picker
     _watchRobot(r);
     r.watchDiagnostics();
+    r.watchOdometry();
     if (widget.connection is! CloudRosConnection) unawaited(r.session.startZones());
     r.watchBattery(() {
       _updatePresence();

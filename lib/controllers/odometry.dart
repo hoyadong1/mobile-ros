@@ -46,15 +46,21 @@ class Odometry {
   }
 
   /// Follows [topic] (replacing a previous one). About 20 Hz is plenty for stopping within a centimetre
-  /// or two at the agent's speeds.
+  /// or two at the agent's speeds; the incident record alone needs one a second. Asking again for the same
+  /// topic at a faster rate subscribes again at that rate; a slower one keeps the faster subscription.
   void listen(String topic, {int throttleRate = 50}) {
-    if (_topic == topic && _sub != null) return;
+    if (_topic == topic && _sub != null && _rate <= throttleRate) return;
     _sub?.cancel();
+    if (_topic != topic) {
+      _pose = null;
+      _at = null;
+    }
     _topic = topic;
-    _pose = null;
-    _at = null;
+    _rate = throttleRate;
     _sub = ros.subscribe(topic, throttleRate: throttleRate).listen(_onMessage, onError: (_) {});
   }
+
+  int _rate = 0;
 
   void _onMessage(Map<String, dynamic> msg) {
     final p = msg['pose'];

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'widgets/map_gestures.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4, Vector3, Vector4;
 
 import 'map_geometry.dart';
@@ -278,7 +279,7 @@ class Map3DViewState extends State<Map3DView> {
   });
 
   Widget _view(BoxConstraints box) => Stack(children: [
-    Positioned.fill(child: GestureDetector(
+    Positioned.fill(child: MapGestures(
       onTapUp: widget.onGroundTap == null ? null : (d) {
         final hit = groundPoint(camera, box.biggest, d.localPosition);
         if (hit != null) widget.onGroundTap!(hit);

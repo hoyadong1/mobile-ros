@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'widgets/map_gestures.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'map3d.dart';
@@ -370,7 +371,7 @@ class MiniMapState extends State<MiniMap> with ThrottledRebuild implements Route
                     width: _width, height: _height, resolution: _resolution, origin: _origin, robot: pose,
                     overview: true, movable: movable, onMoved: () => setState(() => _moved = true),
                     background: MiniMap.palette.background, wallColor: MiniMap.palette.wall)))
-                : GestureDetector(
+                : MapGestures(
                     // Drag to look around, pinch to zoom; a plain tap still opens the full map.
                     onScaleStart: movable ? (_) => _zoomStart = _zoom : null,
                     onScaleUpdate: movable ? (d) => setState(() {

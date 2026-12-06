@@ -2,4 +2,5 @@
 <resources>
     <string name="robot_widget_label">机器人</string>
     <string name="robot_widget_description">机器人状态和停止按钮</string>
+    <string name="stop_tile_label">停止机器人</string>
 </resources>

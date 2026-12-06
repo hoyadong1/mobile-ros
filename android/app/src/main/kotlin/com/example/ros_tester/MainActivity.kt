@@ -2,6 +2,11 @@ package com.example.ros_tester
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.drawable.Icon
+import android.net.Uri
+import android.os.Build
 import android.net.wifi.WifiManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -48,6 +53,30 @@ class MainActivity : FlutterActivity() {
             } catch (e: Exception) {
                 pendingSave = null
                 result.error("unavailable", e.message, null)
+            }
+        }
+        // The app icon's long-press menu: Stop, and connecting to the recent robots (lib/app_shortcuts.dart).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mobile_ros/shortcuts").setMethodCallHandler { call, result ->
+            if (call.method != "set") return@setMethodCallHandler result.notImplemented()
+            if (Build.VERSION.SDK_INT < 25) return@setMethodCallHandler result.success(false)
+            val items = call.argument<List<Map<String, String>>>("items") ?: emptyList()
+            val manager = getSystemService(ShortcutManager::class.java) ?: return@setMethodCallHandler result.success(false)
+            val shortcuts = items.take(manager.maxShortcutCountPerActivity).mapIndexedNotNull { i, item ->
+                val id = item["id"] ?: return@mapIndexedNotNull null
+                val label = item["label"] ?: return@mapIndexedNotNull null
+                val intent = Intent(this, MainActivity::class.java).apply {
+                    action = "es.antonborri.home_widget.action.LAUNCH"
+                    data = Uri.parse(item["uri"] ?: "mobileros://open")
+                }
+                ShortcutInfo.Builder(this, id).setShortLabel(label.take(25)).setLongLabel(label)
+                    .setIcon(Icon.createWithResource(this, if (id == "stop") R.drawable.ic_tile_stop else R.drawable.ic_shortcut_robot))
+                    .setRank(i).setIntent(intent).build()
+            }
+            try {
+                manager.dynamicShortcuts = shortcuts
+                result.success(true)
+            } catch (e: Exception) {
+                result.success(false) // rate-limited or not allowed: the menu simply keeps what it had
             }
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mobile_ros/network").setMethodCallHandler { call, result ->

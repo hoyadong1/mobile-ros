@@ -33,6 +33,17 @@
                 android:resource="@xml/robot_widget_info" />
         </receiver>
 
+        <!-- Quick Settings tile: stops every robot (opens the app with mobileros://stop, like the widget). -->
+        <service android:name="com.example.ros_tester.StopTileService"
+            android:label="@string/stop_tile_label"
+            android:icon="@drawable/ic_tile_stop"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <meta-data
             android:name="com.hoyadong.ros_tester.notification_icon"
             android:resource="@drawable/ic_stat_robot" />

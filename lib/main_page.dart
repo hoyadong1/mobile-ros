@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'panels_page.dart';
 import 'robot_buttons_ui.dart';
 import 'agent/log_text.dart' show agentTextIn;
 import 'usage_stats.dart';
@@ -787,6 +788,9 @@ class _MainPageState extends State<MainPage> {
         ListTile(key: const Key('tool-tune'), leading: const Icon(Icons.tune), title: Text(context.strings.tuneRobot),
           trailing: const Icon(Icons.chevron_right), enabled: online,
           onTap: () => _open(TuneRobotPage(session: session))),
+        ListTile(key: const Key('tool-panels'), leading: const Icon(Icons.dashboard_customize_outlined),
+          title: Text(context.strings.myScreens), trailing: const Icon(Icons.chevron_right), enabled: online,
+          onTap: () => _open(PanelsPage(session: session, connectionFactory: widget.connectionFactory))),
         if (robots.length > 1) ListTile(key: const Key('tool-fleet'), leading: const Icon(Icons.groups_outlined),
           title: Text(context.strings.fleet), trailing: const Icon(Icons.chevron_right), enabled: online,
           onTap: () => _open(FleetPage(sessions: [for (final r in robots) r.session]))),

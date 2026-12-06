@@ -2,4 +2,5 @@
 <resources>
     <string name="robot_widget_label">로봇</string>
     <string name="robot_widget_description">로봇 상태와 정지 버튼</string>
+    <string name="stop_tile_label">로봇 정지</string>
 </resources>

@@ -26,7 +26,8 @@ class RobotWidget {
   static String _last = '';
   static Future<void> _updates = Future<void>.value();
 
-  /// "stop", "open", "connect" or `run:ID` (a routine), from a tap on the widget.
+  /// "stop", "open", "connect", `connect:N` (the Nth recent robot) or `run:ID` (a routine), from a tap on the
+  /// widget, the Quick Settings tile or an app shortcut.
   static Stream<String> get actions => _actions.stream;
 
   /// Once at start-up: picks up a tap that launched the app, and taps while it runs.
@@ -35,10 +36,10 @@ class RobotWidget {
     _listening = true;
     try {
       final first = await HomeWidget.initiallyLaunchedFromHomeWidget();
-      if (first != null) _pending = _action(first);
+      if (first != null) _pending = actionOf(first);
     } catch (_) {}
     HomeWidget.widgetClicked.listen((uri) {
-      if (uri != null && uri.host.isNotEmpty) _actions.add(_action(uri));
+      if (uri != null && uri.host.isNotEmpty) _actions.add(actionOf(uri));
     }, onError: (_) {});
   }
 
@@ -46,8 +47,13 @@ class RobotWidget {
   @visibleForTesting
   static void debugTap(String action) => _actions.add(action);
 
-  /// `mobileros://run?routine=ID` → `run:ID`.
-  static String _action(Uri uri) => uri.host == 'run' ? 'run:${uri.queryParameters['routine'] ?? ''}' : uri.host;
+  /// `mobileros://run?routine=ID` → `run:ID`; `mobileros://connect?robot=N` (an app shortcut) → `connect:N`.
+  @visibleForTesting
+  static String actionOf(Uri uri) => switch (uri.host) {
+        'run' => 'run:${uri.queryParameters['routine'] ?? ''}',
+        'connect' when uri.queryParameters['robot'] != null => 'connect:${uri.queryParameters['robot']}',
+        _ => uri.host,
+      };
 
   /// A tap that started the app before anyone listened (e.g. "stop" from a closed app); read once.
   static String? takePending() {

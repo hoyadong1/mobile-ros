@@ -2,4 +2,5 @@
 <resources>
     <string name="robot_widget_label">ロボット</string>
     <string name="robot_widget_description">ロボットの状態と停止ボタン</string>
+    <string name="stop_tile_label">ロボット停止</string>
 </resources>

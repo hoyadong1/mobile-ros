@@ -1,4 +1,5 @@
 import 'usage_stats.dart';
+import 'app_shortcuts.dart';
 import 'onboarding/connect_helper.dart';
 import 'onboarding/first_run.dart';
 import 'demo/demo_connection.dart';
@@ -82,24 +83,27 @@ class _ConnectPageState extends State<ConnectPage> {
     });
     _loadIpHistory().then((_) async {
       // The widget's Connect opened the app: connect to the robot used last.
-      if (RobotWidget.takePending() == 'connect') {
-        _connectFromWidget();
+      final pending = RobotWidget.takePending();
+      if (pending != null && pending.startsWith('connect')) {
+        _connectFromWidget(pending);
         return;
       }
       await _firstRun();
       if (cloudAccountsEnabled) await _askStats();
     });
     _widgetActions = RobotWidget.actions.listen((a) {
-      if (a == 'connect') _connectFromWidget();
+      if (a.startsWith('connect')) _connectFromWidget(a);
     });
   }
 
   StreamSubscription<String>? _widgetActions;
 
-  void _connectFromWidget() {
+  /// [action] "connect" (the robot used last) or "connect:N" (an app shortcut: the Nth recent robot).
+  void _connectFromWidget([String action = 'connect']) {
     // Only from this screen: under a connected workspace the robot is already connected.
     if (!mounted || isConnecting || recentRobots.isEmpty || ModalRoute.of(context)?.isCurrent == false) return;
-    _connectRecent(recentRobots.first);
+    final i = int.tryParse(action.split(':').skip(1).firstOrNull ?? '') ?? 0;
+    _connectRecent(recentRobots[i.clamp(0, recentRobots.length - 1)]);
   }
 
   Future<void> _loadIpHistory() async {
@@ -108,6 +112,7 @@ class _ConnectPageState extends State<ConnectPage> {
       if (!mounted) return;
       setState(() {
         recentRobots = RecentRobot.load(prefs);
+        AppShortcuts.update([for (final r in recentRobots) r.title]);
         _domain = prefs.getString('ros_domain_id') ?? '0';
         final saved = ConnectMode.values.asNameMap()[prefs.getString('connection_mode') ?? ''] ??
             ((prefs.getBool('direct_ros2') ?? false) ? ConnectMode.direct : ConnectMode.rosbridge);
@@ -170,6 +175,7 @@ class _ConnectPageState extends State<ConnectPage> {
       final prefs = await SharedPreferences.getInstance();
       await RecentRobot.update(prefs, r, robotType: identity);
       if (mounted) setState(() => recentRobots = RecentRobot.load(prefs));
+      AppShortcuts.update([for (final r in RecentRobot.load(prefs)) r.title]);
     } catch (_) { /* A history label must not interrupt a live robot connection. */ }
   }
 
@@ -188,6 +194,7 @@ class _ConnectPageState extends State<ConnectPage> {
     final prefs = await SharedPreferences.getInstance();
     await RecentRobot.update(prefs, r, name: name);
     if (mounted) setState(() => recentRobots = RecentRobot.load(prefs));
+    AppShortcuts.update([for (final r in RecentRobot.load(prefs)) r.title]);
   }
 
   void _cancelConnection() {

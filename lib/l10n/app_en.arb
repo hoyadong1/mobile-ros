@@ -3720,5 +3720,104 @@
   "buttonSaved": "Saved as a button on the robot screen.",
   "@buttonSaved": {
     "description": "The developer's own buttons (publish, call a service)."
+  },
+  "myScreens": "My screens",
+  "@myScreens": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "newScreen": "New screen",
+  "@newScreen": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "screenName": "Screen name",
+  "@screenName": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "tileCount": "{count} tiles",
+  "@tileCount": {
+    "description": "My screens: screens a developer lays out from tiles.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "editScreen": "Edit",
+  "@editScreen": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "doneEditing": "Done",
+  "@doneEditing": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "addTile": "Add a tile",
+  "@addTile": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "tileValue": "Value",
+  "@tileValue": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "tilePlot": "Graph",
+  "@tilePlot": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "tileCamera": "Camera",
+  "@tileCamera": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "tileButton": "Button",
+  "@tileButton": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "tileStick": "Joystick",
+  "@tileStick": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "topicLabel": "Topic",
+  "@topicLabel": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "fieldLabel": "Field",
+  "@fieldLabel": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "waitingForMessage": "Waiting for a message…",
+  "@waitingForMessage": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "noButtonsYet": "Make buttons on the publish or service screen first.",
+  "@noButtonsYet": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "wideTile": "Wide",
+  "@wideTile": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "shareScreen": "Copy to share",
+  "@shareScreen": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "importScreen": "Paste a shared screen",
+  "@importScreen": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "screenCopied": "Copied. Paste it on another phone under My screens.",
+  "@screenCopied": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "screenImported": "Added \"{name}\".",
+  "@screenImported": {
+    "description": "My screens: screens a developer lays out from tiles.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "screenImportFailed": "The clipboard has no screen in it.",
+  "@screenImportFailed": {
+    "description": "My screens: screens a developer lays out from tiles."
+  },
+  "stopRobots": "Stop robots",
+  "@stopRobots": {
+    "description": "The app icon's long-press menu (Android shortcuts)."
+  },
+  "connectTo": "Connect: {name}",
+  "@connectTo": {
+    "description": "The app icon's long-press menu (Android shortcuts).",
+    "placeholders": {"name": {"type": "String"}}
   }
 }

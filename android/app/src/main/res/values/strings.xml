@@ -2,4 +2,5 @@
 <resources>
     <string name="robot_widget_label">Robot</string>
     <string name="robot_widget_description">Your robot\'s state, with a Stop button</string>
+    <string name="stop_tile_label">Stop robots</string>
 </resources>

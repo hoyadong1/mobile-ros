@@ -1505,5 +1505,6 @@
   "screenImported": "\"{name}\"을 추가했어요.",
   "screenImportFailed": "클립보드에 화면이 없어요.",
   "stopRobots": "로봇 정지",
-  "connectTo": "연결: {name}"
+  "connectTo": "연결: {name}",
+  "speak": "말하기"
 }

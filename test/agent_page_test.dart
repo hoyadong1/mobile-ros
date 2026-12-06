@@ -8,6 +8,7 @@ import 'package:ros_tester/agent_page.dart';
 import 'package:ros_tester/navigation_goal.dart' show RosVersion;
 import 'package:ros_tester/robot_profile.dart';
 import 'package:ros_tester/robot_session.dart';
+import 'package:ros_tester/voice_input.dart';
 import 'support/fake_ros_connection.dart';
 
 class Scripted extends AgentBackend {
@@ -63,6 +64,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(asked, ['Look into the recent problems']);
     expect(find.text('Here is what I found.'), findsOneWidget);
+  });
+
+  testWidgets('with nothing typed the mic speaks an instruction, in the app language; typing brings back send',
+      (tester) async {
+    final asked = <String>[];
+    final languages = <String>[];
+    VoiceInput.debugListen = (language) async { languages.add(language); return 'Turn left 90 degrees'; };
+    addTearDown(() => VoiceInput.debugListen = null);
+    await open(tester, backend: (_) => _Recording(asked));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('agent-send')), findsNothing);
+    await tester.tap(find.byKey(const Key('agent-voice')));
+    await tester.pumpAndSettle();
+    expect(languages, ['en-US']);
+    expect(asked, ['Turn left 90 degrees']);
+    await tester.enterText(find.byKey(const Key('agent-input')), 'hello');
+    await tester.pumpAndSettle(); // the button switch animates
+    expect(find.byKey(const Key('agent-voice')), findsNothing);
+    expect(find.byKey(const Key('agent-send')), findsOneWidget);
   });
 
   testWidgets('without a model the question waits in the input box', (tester) async {

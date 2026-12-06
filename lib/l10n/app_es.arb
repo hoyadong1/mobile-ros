@@ -1505,5 +1505,6 @@
   "screenImported": "Se añadió «{name}».",
   "screenImportFailed": "El portapapeles no tiene una pantalla.",
   "stopRobots": "Parar robots",
-  "connectTo": "Conectar: {name}"
+  "connectTo": "Conectar: {name}",
+  "speak": "Hablar"
 }

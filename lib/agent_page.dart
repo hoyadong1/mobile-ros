@@ -1,4 +1,5 @@
 import 'widgets/readable_width.dart';
+import 'voice_input.dart';
 import 'tool_tabs.dart';
 import 'dart:async';
 import 'app_language.dart';
@@ -117,6 +118,9 @@ class AgentPageState extends State<AgentPage> {
     AgentSettings.load().then((s) {
       if (mounted) _use(s);
     });
+    VoiceInput.available().then((v) {
+      if (mounted && v) setState(() => _voice = true);
+    });
   }
 
   Future<void> _use(AgentSettings s) async {
@@ -176,6 +180,17 @@ class AgentPageState extends State<AgentPage> {
   }
 
   bool _sentInitial = false;
+
+  /// A speech recogniser is on this phone.
+  bool _voice = false;
+
+  /// Speaks an instruction: the words are shown in the box and sent, as if typed.
+  Future<void> _speak() async {
+    final heard = await VoiceInput.listen(VoiceInput.languageTag(context.strings.localeName));
+    if (!mounted || heard == null) return;
+    _input.text = heard;
+    await send(heard);
+  }
 
   /// Prepares the robot and finds out what it can do, so the suggestions fit it.
   Future<void> _learnAbilities() async {
@@ -372,8 +387,12 @@ class AgentPageState extends State<AgentPage> {
                 ? IconButton.filled(key: const Key('agent-halt'), tooltip: context.strings.stopRoutine, onPressed: stop,
                     style: IconButton.styleFrom(backgroundColor: const Color(0xFFD32F2F), foregroundColor: Colors.white),
                     icon: const Icon(Icons.stop_rounded))
-                : IconButton.filled(key: const Key('agent-send'), tooltip: context.strings.send,
-                    onPressed: a == null || !hasText ? null : send, icon: const Icon(Icons.arrow_upward_rounded)))),
+                : a != null && !hasText && _voice
+                    // Nothing typed: speak instead (the send button comes back as soon as there is text).
+                    ? IconButton.filled(key: const Key('agent-voice'), tooltip: context.strings.speak, onPressed: _speak,
+                        icon: const Icon(Icons.mic_none_rounded))
+                    : IconButton.filled(key: const Key('agent-send'), tooltip: context.strings.send,
+                        onPressed: a == null || !hasText ? null : send, icon: const Icon(Icons.arrow_upward_rounded)))),
         ]),
       )));
   }

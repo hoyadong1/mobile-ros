@@ -1505,5 +1505,6 @@
   "screenImported": "已添加“{name}”。",
   "screenImportFailed": "剪贴板中没有界面。",
   "stopRobots": "停止机器人",
-  "connectTo": "连接：{name}"
+  "connectTo": "连接：{name}",
+  "speak": "说话"
 }

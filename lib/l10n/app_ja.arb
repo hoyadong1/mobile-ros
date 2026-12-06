@@ -1505,5 +1505,6 @@
   "screenImported": "「{name}」を追加しました。",
   "screenImportFailed": "クリップボードに画面がありません。",
   "stopRobots": "ロボット停止",
-  "connectTo": "接続：{name}"
+  "connectTo": "接続：{name}",
+  "speak": "話す"
 }

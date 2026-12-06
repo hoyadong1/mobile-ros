@@ -7,6 +7,7 @@ import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
+import android.speech.RecognizerIntent
 import android.net.wifi.WifiManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -21,6 +22,10 @@ class MainActivity : FlutterActivity() {
     // A file the person is choosing a place for (Android's "save as"): its bytes and the call to answer.
     private var pendingSave: Pair<ByteArray, MethodChannel.Result>? = null
     private val saveRequest = 4207
+    // Speech for the assistant: Android's own recogniser (Google's on most phones) asks for the microphone
+    // in its own screen, so the app holds no audio permission. The words come back as text.
+    private var pendingVoice: MethodChannel.Result? = null
+    private val voiceRequest = 4208
 
     /** An approval link (https://mobile-ros.com/link/...) that opened or reached the app; others are ignored. */
     private fun approvalLink(intent: Intent?): String? {
@@ -79,6 +84,28 @@ class MainActivity : FlutterActivity() {
                 result.success(false) // rate-limited or not allowed: the menu simply keeps what it had
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mobile_ros/voice").setMethodCallHandler { call, result ->
+            val listen = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                call.argument<String>("language")?.let { putExtra(RecognizerIntent.EXTRA_LANGUAGE, it) }
+                call.argument<String>("prompt")?.let { putExtra(RecognizerIntent.EXTRA_PROMPT, it) }
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            }
+            when (call.method) {
+                "available" -> result.success(listen.resolveActivity(packageManager) != null)
+                "listen" -> {
+                    pendingVoice?.success(null) // a second request replaces an unanswered one
+                    pendingVoice = result
+                    try {
+                        startActivityForResult(listen, voiceRequest)
+                    } catch (e: Exception) {
+                        pendingVoice = null
+                        result.success(null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mobile_ros/network").setMethodCallHandler { call, result ->
             when (call.method) {
                 "acquireMulticast" -> {
@@ -106,6 +133,13 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == voiceRequest) {
+            val heard = if (resultCode == RESULT_OK)
+                data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() else null
+            pendingVoice?.success(heard)
+            pendingVoice = null
+            return
+        }
         if (requestCode != saveRequest) return
         val (bytes, result) = pendingSave ?: return
         pendingSave = null

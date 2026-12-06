@@ -1466,9 +1466,9 @@
   "logLeft": "a la izquierda",
   "logAhead": "delante",
   "logRight": "a la derecha",
-  "supportSmall": "Apoyo pequeño",
-  "supportBig": "Apoyo grande",
-  "supportMonthly": "Apoyo mensual",
+  "supportSmall": "Ánimo",
+  "supportBig": "Más ánimo",
+  "supportMonthly": "Ánimo mensual",
   "supportExtraData": "Datos extra",
   "pricePerMonth": "{price}/mes"
 }

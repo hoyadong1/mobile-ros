@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'agent/log_text.dart' show agentTextIn;
 import 'usage_stats.dart';
 import 'app_language.dart';
@@ -318,6 +319,8 @@ class _Robot {
 }
 
 class _MainPageState extends State<MainPage> {
+  /// Fingers on the home map now: the page does not scroll while any is there.
+  int _fingersOnMap = 0;
   StreamSubscription? _connectionSubscription;
 
   /// The robots on this connection: one at the root, or one per namespace (`/robot1`, `/robot2`) when
@@ -740,11 +743,15 @@ class _MainPageState extends State<MainPage> {
         onTap: online ? () => _open(PublishPage(ip: widget.ip, port: widget.port, connectionFactory: widget.connectionFactory)) : null),
     ];
     // The robot home's parts; a phone stacks them, a tablet puts the map beside them.
-    Widget mapView(double height) => MiniMap(
+    Widget mapView(double height) => Listener(
+        onPointerDown: (_) => setState(() => _fingersOnMap++),
+        onPointerUp: (_) => setState(() => _fingersOnMap = math.max(0, _fingersOnMap - 1)),
+        onPointerCancel: (_) => setState(() => _fingersOnMap = math.max(0, _fingersOnMap - 1)),
+        child: MiniMap(
         key: _homeMapKeys.putIfAbsent(session.namespace, () => GlobalKey<MiniMapState>()), connection: widget.connection,
         capabilities: session.capabilities, namespace: session.namespace, height: height, onTap: openMap, allow3d: true,
         places: session.places,
-        onSnapshot: RobotWidget.supported ? _onMapSnapshot : null);
+        onSnapshot: RobotWidget.supported ? _onMapSnapshot : null));
     final top = <Widget>[
       if (widget.connection is DemoRosConnection) _demoBanner(context),
       if (widget.connection case final DemoRosConnection demo) DemoMissionCard(missions: demo.world.missions),
@@ -847,6 +854,8 @@ class _MainPageState extends State<MainPage> {
       ),
       // The robot can ask the person something (or notify them) while any tool is open.
       body: _withRequestHosts(SafeArea(child: SingleChildScrollView(
+        // While a finger is on the map the page holds still: every drag and pinch there moves the map.
+        physics: _fingersOnMap > 0 ? const NeverScrollableScrollPhysics() : null,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1400),
           child: FutureBuilder<RobotCapabilities>(future: session.capabilities(), builder: (context, snapshot) {

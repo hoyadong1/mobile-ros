@@ -3654,15 +3654,15 @@
   "@logRight": {
     "description": "A step result in the assistant history."
   },
-  "supportSmall": "Small support",
+  "supportSmall": "Cheer",
   "@supportSmall": {
     "description": "On the support screen: what a Google Play product is called."
   },
-  "supportBig": "Big support",
+  "supportBig": "Bigger cheer",
   "@supportBig": {
     "description": "On the support screen: what a Google Play product is called."
   },
-  "supportMonthly": "Monthly support",
+  "supportMonthly": "Monthly cheer",
   "@supportMonthly": {
     "description": "On the support screen: what a Google Play product is called."
   },

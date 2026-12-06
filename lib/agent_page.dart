@@ -16,10 +16,13 @@ import 'agent/skill_labels.dart';
 import 'agent/local/local_backend.dart';
 import 'agent/router_backend.dart';
 import 'robot_session.dart';
+import 'cloud_session.dart';
+import 'cloud_robots_page.dart';
+import 'connect_page.dart' show cloudAccountsEnabled;
 
 /// Where the assistant sends its planning requests (see tool/agent_proxy.py).
 class AgentSettings {
-  const AgentSettings({this.proxyUrl = '', this.token = '', this.onDeviceOnly = false});
+  const AgentSettings({this.proxyUrl = '', this.token = '', this.onDeviceOnly = false, this.account = false});
 
   final String proxyUrl;
   final String token;
@@ -27,16 +30,34 @@ class AgentSettings {
   /// plans (no camera questions, no complex requests).
   final bool onDeviceOnly;
 
+  /// Signed in to a Mobile ROS account: the online assistant comes from the app's server, no PC proxy needed.
+  final bool account;
+
+  /// A PC proxy of the person's own (their key) is set; it is used instead of the account's assistant.
+  bool get viaProxy => Uri.tryParse(proxyUrl)?.hasScheme == true;
+
   /// Whether the online assistant may be used.
-  bool get cloudConfigured => !onDeviceOnly && Uri.tryParse(proxyUrl)?.hasScheme == true;
+  bool get cloudConfigured => !onDeviceOnly && (viaProxy || account);
+
+  /// The online model for these settings: the person's own proxy, else the account's, else none.
+  CloudBackend? onlineBackend() => onDeviceOnly ? null
+      : viaProxy ? CloudBackend(endpoint: Uri.parse(proxyUrl), token: token)
+      : account ? CloudBackend.account(CloudSession.shared.aiPost) : null;
 
   static const _urlKey = 'agent_proxy_url', _tokenKey = 'agent_proxy_token', _localKey = 'agent_on_device_only';
 
   static Future<AgentSettings> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      var account = false;
+      if (cloudAccountsEnabled) {
+        try {
+          await CloudSession.shared.restore();
+          account = CloudSession.shared.signedIn;
+        } catch (_) {}
+      }
       return AgentSettings(proxyUrl: prefs.getString(_urlKey) ?? '', token: prefs.getString(_tokenKey) ?? '',
-          onDeviceOnly: prefs.getBool(_localKey) ?? false);
+          onDeviceOnly: prefs.getBool(_localKey) ?? false, account: account);
     } catch (_) {
       return const AgentSettings();
     }
@@ -115,7 +136,7 @@ class AgentPageState extends State<AgentPage> {
         model = _llm;
       }
       final local = model == null ? null : LocalBackend(model);
-      final cloud = s.cloudConfigured ? CloudBackend(endpoint: Uri.parse(s.proxyUrl), token: s.token) : null;
+      final cloud = s.onlineBackend();
       if (local != null || cloud != null) backend = RouterBackend(local: local, cloud: cloud);
     }
     if (!mounted) return;
@@ -127,7 +148,7 @@ class AgentPageState extends State<AgentPage> {
           ? null
           : (RobotAgent.forSession(widget.session, backend, log: widget.log)..addListener(_onLog));
       // The online assistant's proxy can also find things in a picture (Gemini Robotics-ER): go_to_seen.
-      final er = s.cloudConfigured ? CloudBackend(endpoint: Uri.parse(s.proxyUrl), token: s.token) : null;
+      final er = s.onlineBackend();
       agent?.tools?.pointer = er?.point;
       agent?.tools?.pointerAll = er?.pointAll;
       agent?.tools?.confirm = (what, x, y) async {
@@ -267,8 +288,19 @@ class AgentPageState extends State<AgentPage> {
         Expanded(child: Text(settings?.onDeviceOnly ?? false ? context.strings.onDeviceStart : context.strings.needModelOrOnline)),
       ]),
       const SizedBox(height: 8),
-      FilledButton(key: const Key('agent-setup'), onPressed: openSettings, child: Text(context.strings.setUp)),
+      Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
+        FilledButton.tonal(key: const Key('agent-setup'), onPressed: openSettings, child: Text(context.strings.setUp)),
+        if (cloudAccountsEnabled && !(settings?.onDeviceOnly ?? false) && !(settings?.account ?? false))
+          FilledButton(key: const Key('agent-sign-in'), onPressed: _signInForAi, child: Text(context.strings.aiSignIn)),
+      ]),
     ])));
+
+  /// Signs in to the Mobile ROS account, then uses its online assistant (no PC proxy, no key).
+  Future<void> _signInForAi() async {
+    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CloudRobotsPage(signInOnly: true)));
+    if (!mounted) return;
+    await _use(await AgentSettings.load());
+  }
 
   Widget _emptyState(bool ready) => Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24),
     child: Column(mainAxisSize: MainAxisSize.min, children: [

@@ -15,7 +15,17 @@ import 'skill.dart';
 class CloudBackend extends AgentBackend {
   CloudBackend({required this.endpoint, this.token = '', http.Client? client,
       this.timeout = const Duration(seconds: 60)})
-      : _http = client ?? http.Client();
+      : _http = client ?? http.Client(), _send = null;
+
+  /// The app's own online assistant: the Mobile ROS server for the signed-in account ([send] posts to
+  /// /api/ai/plan or /api/ai/point and returns the decoded answer). No PC proxy, no key on the phone.
+  CloudBackend.account(Future<Map<String, dynamic>> Function(String route, Map<String, Object?> body) send,
+      {this.timeout = const Duration(seconds: 60)})
+      : endpoint = Uri(), token = '', _http = http.Client(), _send = send;
+
+  final Future<Map<String, dynamic>> Function(String route, Map<String, Object?> body)? _send;
+  /// Today's requests left on the account (from the server's last answer), or null with a PC proxy.
+  int? remaining;
 
   /// The proxy's plan URL, e.g. http://192.168.0.29:8787/v1/plan.
   final Uri endpoint;
@@ -41,20 +51,29 @@ class CloudBackend extends AgentBackend {
   /// Every [query] Gemini Robotics-ER finds in [image] ("the chairs" can be several), each with the name it
   /// gave it; empty when there is none.
   Future<List<({double x, double y, String label})>> pointAll(List<int> image, String mime, String query) async {
-    final response = await _http
-        .post(endpoint.replace(path: '/v1/point'),
-            headers: {'content-type': 'application/json', if (token.isNotEmpty) 'x-proxy-token': token},
-            body: jsonEncode({'image': base64Encode(image), 'mime': mime, 'query': query}))
-        .timeout(timeout);
-    Object? body;
-    try {
-      body = jsonDecode(response.body);
-    } on FormatException {
-      throw StateError('Proxy answered HTTP ${response.statusCode} without JSON (${response.body.length} bytes).');
+    final request = {'image': base64Encode(image), 'mime': mime, 'query': query};
+    final Object? body;
+    if (_send != null) {
+      body = await _send('/api/ai/point', request);
+      remaining = ((body as Map)['remaining'] as num?)?.toInt() ?? remaining;
+    } else {
+      final response = await _http
+          .post(endpoint.replace(path: '/v1/point'),
+              headers: {'content-type': 'application/json', if (token.isNotEmpty) 'x-proxy-token': token},
+              body: jsonEncode(request))
+          .timeout(timeout);
+      Object? decoded;
+      try {
+        decoded = jsonDecode(response.body);
+      } on FormatException {
+        throw StateError('Proxy answered HTTP ${response.statusCode} without JSON (${response.body.length} bytes).');
+      }
+      if (response.statusCode != 200 || decoded is! Map) {
+        throw StateError(decoded is Map && decoded['error'] is String ? decoded['error'] as String : 'Proxy answered HTTP ${response.statusCode}.');
+      }
+      body = decoded;
     }
-    if (response.statusCode != 200 || body is! Map) {
-      throw StateError(body is Map && body['error'] is String ? body['error'] as String : 'Proxy answered HTTP ${response.statusCode}.');
-    }
+    if (body is! Map) throw StateError('The assistant answered without points.');
     final points = body['points'];
     if (points is! List) return const [];
     return [
@@ -99,20 +118,29 @@ class CloudBackend extends AgentBackend {
   }
 
   Future<AgentPlan> _ask() async {
-    final response = await _http
-        .post(endpoint,
-            headers: {'content-type': 'application/json', if (token.isNotEmpty) 'x-proxy-token': token},
-            body: jsonEncode({'system': _system, 'tools': _tools, 'messages': _messages}))
-        .timeout(timeout);
-    final Object? body;
-    try {
-      body = jsonDecode(utf8.decode(response.bodyBytes));
-    } catch (_) {
-      throw StateError('Proxy answered HTTP ${response.statusCode} without JSON.');
-    }
-    if (body is! Map) throw StateError('Proxy answered HTTP ${response.statusCode} with an unexpected body.');
-    if (response.statusCode != 200 || body['error'] != null) {
-      throw StateError('${body['error'] ?? 'HTTP ${response.statusCode}'}');
+    final Map body;
+    final send = _send;
+    if (send != null) {
+      // CloudFailure (limits, sign-in) carries its message in the person's language.
+      body = await send('/api/ai/plan', {'system': _system, 'tools': _tools, 'messages': _messages});
+      remaining = (body['remaining'] as num?)?.toInt() ?? remaining;
+    } else {
+      final response = await _http
+          .post(endpoint,
+              headers: {'content-type': 'application/json', if (token.isNotEmpty) 'x-proxy-token': token},
+              body: jsonEncode({'system': _system, 'tools': _tools, 'messages': _messages}))
+          .timeout(timeout);
+      final Object? decoded;
+      try {
+        decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      } catch (_) {
+        throw StateError('Proxy answered HTTP ${response.statusCode} without JSON.');
+      }
+      if (decoded is! Map) throw StateError('Proxy answered HTTP ${response.statusCode} with an unexpected body.');
+      if (response.statusCode != 200 || decoded['error'] != null) {
+        throw StateError('${decoded['error'] ?? 'HTTP ${response.statusCode}'}');
+      }
+      body = decoded;
     }
     final content = body['content'];
     if (content is! List) throw StateError('Proxy response has no content.');

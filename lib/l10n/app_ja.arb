@@ -1438,5 +1438,12 @@
   "stopFollowingRobot": "ロボットの追従をやめる",
   "analyzeWithAi": "AIで分析",
   "analyzeLogPrompt": "ロボットの最近の問題を分析して、何が起きたのか、原因は何かを教えて。",
-  "analyzeIncidentPrompt": "この事故記録を分析して：何が起きたか、考えられる原因、確認すること。"
+  "analyzeIncidentPrompt": "この事故記録を分析して：何が起きたか、考えられる原因、確認すること。",
+  "rtAiUnavailable": "オンラインアシスタントはまだ使えません。",
+  "rtAiServiceLimit": "今日はアシスタントが混み合っています。明日もう一度お試しください。",
+  "rtAiDailyLimit": "今日のアシスタント利用回数を使い切りました。明日また使えます。",
+  "rtAiUnreachable": "アシスタントに接続できませんでした。もう一度お試しください。",
+  "rtAiBusy": "アシスタントが混み合っています。少ししてからお試しください。",
+  "rtAiBadRequest": "アシスタントがこのリクエストを読めませんでした。",
+  "aiSignIn": "ログインしてすぐ使う"
 }

@@ -1438,5 +1438,12 @@
   "stopFollowingRobot": "停止跟随机器人",
   "analyzeWithAi": "用 AI 分析",
   "analyzeLogPrompt": "分析机器人最近的问题，告诉我出了什么问题以及原因。",
-  "analyzeIncidentPrompt": "分析这条事故记录：发生了什么、可能的原因以及需要检查什么。"
+  "analyzeIncidentPrompt": "分析这条事故记录：发生了什么、可能的原因以及需要检查什么。",
+  "rtAiUnavailable": "在线助手暂时不可用。",
+  "rtAiServiceLimit": "今天助手使用量已满，请明天再试。",
+  "rtAiDailyLimit": "今天的助手次数已用完，明天会恢复。",
+  "rtAiUnreachable": "无法连接助手，请重试。",
+  "rtAiBusy": "助手正忙，请稍后再试。",
+  "rtAiBadRequest": "助手无法读取此请求。",
+  "aiSignIn": "登录后立即使用"
 }

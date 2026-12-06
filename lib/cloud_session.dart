@@ -196,13 +196,29 @@ class CloudSession extends ChangeNotifier with WidgetsBindingObserver {
     return data;
   }
 
+  /// The online assistant through this server for the signed-in account: whether it is on, and today's
+  /// requests left.
+  Future<({bool enabled, int remaining, int perDay})> aiInfo() async {
+    final data = await _api('GET', '/api/ai');
+    return (enabled: data['enabled'] == true, remaining: (data['remaining'] as num?)?.toInt() ?? 0,
+        perDay: (data['perDay'] as num?)?.toInt() ?? 0);
+  }
+
+  /// One request to the server's assistant ([route] is /api/ai/plan or /api/ai/point). Models take a while,
+  /// and a picture is large: a longer wait than other requests.
+  Future<Map<String, dynamic>> aiPost(String route, Map<String, Object?> body) async {
+    if (route != '/api/ai/plan' && route != '/api/ai/point') throw ArgumentError.value(route, 'route');
+    return _request('POST', base.resolve(route), headers: {'Authorization': 'Bearer ${await _token()}'},
+        body: Map<String, dynamic>.from(body), timeout: const Duration(seconds: 60));
+  }
+
   Future<Map<String, dynamic>> _request(String method, Uri url, {Map<String, String>? headers,
-      Map<String, dynamic>? body}) async {
+      Map<String, dynamic>? body, Duration timeout = const Duration(seconds: 15)}) async {
     try {
       final request = http.Request(method, url)..headers.addAll({'Content-Type': 'application/json', ...?headers});
       if (body != null) request.body = jsonEncode(body);
       request.followRedirects = false;
-      final response = await _http.send(request).then(http.Response.fromStream).timeout(const Duration(seconds: 15));
+      final response = await _http.send(request).then(http.Response.fromStream).timeout(timeout);
       final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic>) throw const CloudFailure('The remote service returned an invalid response.');
       if (response.statusCode < 200 || response.statusCode >= 300) {

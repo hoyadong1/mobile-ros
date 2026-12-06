@@ -1438,5 +1438,12 @@
   "stopFollowingRobot": "Dejar de seguir al robot",
   "analyzeWithAi": "Analizar con IA",
   "analyzeLogPrompt": "Revisa los problemas recientes del robot y dime qué falló y por qué.",
-  "analyzeIncidentPrompt": "Analiza este registro de incidente: qué pasó, la causa probable y qué revisar."
+  "analyzeIncidentPrompt": "Analiza este registro de incidente: qué pasó, la causa probable y qué revisar.",
+  "rtAiUnavailable": "El asistente en línea aún no está disponible.",
+  "rtAiServiceLimit": "El asistente está saturado hoy. Inténtalo mañana.",
+  "rtAiDailyLimit": "Ya usaste las solicitudes al asistente de hoy. Vuelven mañana.",
+  "rtAiUnreachable": "No se pudo contactar con el asistente. Inténtalo de nuevo.",
+  "rtAiBusy": "El asistente está ocupado. Inténtalo en un momento.",
+  "rtAiBadRequest": "El asistente no pudo leer esta solicitud.",
+  "aiSignIn": "Iniciar sesión y usarlo ya"
 }

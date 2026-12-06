@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'tool_tabs.dart';
 import 'widgets/readable_width.dart';
 import 'agent/agent.dart';
-import 'agent/cloud_backend.dart';
 import 'agent/fleet_agent.dart';
 import 'agent/local/fleet_local_backend.dart';
 import 'agent/local/llm.dart';
@@ -55,8 +54,7 @@ class _FleetAgentPageState extends State<FleetAgentPage> {
     }
     if (!mounted) return;
     final local = _llm == null ? null : FleetLocalBackend(LocalBackend(_llm!));
-    final cloud = settings.cloudConfigured
-        ? CloudBackend(endpoint: Uri.parse(settings.proxyUrl), token: settings.token) : null;
+    final cloud = settings.onlineBackend();
     _agent?.dispose();
     _talks = local != null || cloud != null;
     // Saved routines need no model: without one the fleet still runs them (instructions are refused).

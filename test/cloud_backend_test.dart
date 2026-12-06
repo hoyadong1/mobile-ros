@@ -150,4 +150,30 @@ void main() {
     expect(proxy.requests[0]['system'], proxy.requests[1]['system']);
     expect(proxy.requests[0]['tools'], proxy.requests[1]['tools']);
   });
+
+  test('the account path: the same conversation goes to the Mobile ROS server, with no proxy or key on the phone', () async {
+    final sent = <(String, Map<String, Object?>)>[];
+    final answers = [
+      {'stop_reason': 'tool_use', 'remaining': 41, 'content': [toolUse('c1', 'move', {'distance_m': 0.03})]},
+      {'stop_reason': 'end_turn', 'remaining': 40, 'content': [{'type': 'text', 'text': '갔어요.'}]},
+    ];
+    final backend = CloudBackend.account((route, body) async {
+      sent.add((route, body));
+      return answers.removeAt(0);
+    });
+    final run = await RobotAgent(drive: drive, nav: nav, backend: backend).handle('앞으로 3센티');
+    expect(run.ok, isTrue, reason: '${run.error}');
+    expect(run.replies, ['갔어요.']);
+    expect([for (final s in sent) s.$1], ['/api/ai/plan', '/api/ai/plan']);
+    expect((sent[1].$2['messages'] as List).length, greaterThanOrEqualTo(3), reason: 'the tool result went back in the same conversation');
+    expect(backend.remaining, 40, reason: "today's requests left, from the server");
+
+    final pointer = CloudBackend.account((route, body) async {
+      expect(route, '/api/ai/point');
+      expect(body['query'], 'chairs');
+      return {'points': [{'x': 0.2, 'y': 0.5, 'label': 'chair'}], 'remaining': 39};
+    });
+    expect(await pointer.pointAll([1, 2, 3], 'image/png', 'chairs'), [(x: 0.2, y: 0.5, label: 'chair')]);
+    expect(pointer.remaining, 39);
+  });
 }

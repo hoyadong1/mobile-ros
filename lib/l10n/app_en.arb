@@ -3544,5 +3544,33 @@
   "analyzeIncidentPrompt": "Analyze this incident record: what happened, the likely cause, and what to check.",
   "@analyzeIncidentPrompt": {
     "description": "Instruction sent to the AI assistant with an incident record; the record follows it."
+  },
+  "rtAiUnavailable": "The online assistant is not available yet.",
+  "@rtAiUnavailable": {
+    "description": "A message from the server about the online assistant."
+  },
+  "rtAiServiceLimit": "The assistant is busy today. Try again tomorrow.",
+  "@rtAiServiceLimit": {
+    "description": "A message from the server about the online assistant."
+  },
+  "rtAiDailyLimit": "You have used today's assistant requests. They come back tomorrow.",
+  "@rtAiDailyLimit": {
+    "description": "A message from the server about the online assistant."
+  },
+  "rtAiUnreachable": "The assistant could not be reached. Try again.",
+  "@rtAiUnreachable": {
+    "description": "A message from the server about the online assistant."
+  },
+  "rtAiBusy": "The assistant is busy. Try again in a moment.",
+  "@rtAiBusy": {
+    "description": "A message from the server about the online assistant."
+  },
+  "rtAiBadRequest": "The assistant could not read this request.",
+  "@rtAiBadRequest": {
+    "description": "A message from the server about the online assistant."
+  },
+  "aiSignIn": "Sign in and use it now",
+  "@aiSignIn": {
+    "description": "On the assistant screen when no model is set up: use the account's online assistant."
   }
 }

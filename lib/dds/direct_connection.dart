@@ -448,6 +448,7 @@ class DirectRosSession {
         }
         if (sample == null) break;
         linkWatch.sample(pooled.key, now);
+        if (pooled.transientLocal) pooled.latched = sample.data;
         if (resumed) {
           newest = sample;
         } else {
@@ -491,6 +492,7 @@ class DirectRosSession {
           depth: depth,
         ),
       );
+      pooled.transientLocal = qos.$2;
       _readers[key] = pooled;
     }
     pooled.expiry?.cancel();
@@ -713,6 +715,11 @@ class _PooledReader {
   Timer? expiry;
   /// Set while no page subscribes; samples then wait in the reader instead of being copied.
   bool idle = false;
+  /// For a latched (transient-local) topic such as /map: the last sample, handed to every later
+  /// subscriber the way rosbridge re-sends a latched message. The publisher sends it once, and the one
+  /// shared reader has already given it to whoever subscribed first.
+  bool transientLocal = false;
+  Uint8List? latched;
 }
 
 class _Pub {
@@ -841,6 +848,14 @@ class DirectRosConnection implements RosConnection {
       sub.rosType ??= canonicalType(m['type'] as String);
     }
     _ensureReader(sub);
+    // A latched topic's last message, as rosbridge sends it to each new subscription (a page opened after
+    // the minimap would otherwise never see the map).
+    final latched = session._readers[sub.readerKey]?.latched;
+    if (latched != null) {
+      scheduleMicrotask(() {
+        if (!isClosed && identical(_subs[topic], sub) && sub.rosType != null) _deliver(sub, latched);
+      });
+    }
   }
 
   void _unsubscribe(Map m) {

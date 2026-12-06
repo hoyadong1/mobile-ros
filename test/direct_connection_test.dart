@@ -548,6 +548,40 @@ void main() {
     second.close();
   });
 
+  test('a latched /map reaches a page that subscribes after the first one took it (minimap, then map screen)',
+      () async {
+    final map = dds.codec.encode('nav_msgs/msg/OccupancyGrid', {
+      'header': {'frame_id': 'map'},
+      'info': {'width': 2, 'height': 1, 'resolution': 0.05},
+      'data': [0, 100],
+    });
+    ros.send({'op': 'subscribe', 'id': 'minimap', 'topic': '/map'});
+    final first = next(ros, (m) => m['op'] == 'publish' && m['topic'] == '/map');
+    dds.inject('rt/map', map); // published once, transient local
+    expect(((await first)['msg'] as Map)['info']['width'], 2);
+
+    // The map screen subscribes later on the same connection, and another view too: both get it again.
+    final again = next(ros, (m) => m['op'] == 'publish' && m['topic'] == '/map');
+    ros.send({'op': 'subscribe', 'id': 'map-screen', 'topic': '/map'});
+    expect(((await again)['msg'] as Map)['data'], [0, 100]);
+    final other = session.connect();
+    final otherGot = next(other, (m) => m['op'] == 'publish' && m['topic'] == '/map');
+    other.send({'op': 'subscribe', 'topic': '/map'});
+    expect(((await otherGot)['msg'] as Map)['info']['width'], 2);
+    other.close();
+
+    // Not for ordinary topics: a late /odom subscriber waits for the next message.
+    ros.send({'op': 'subscribe', 'id': 'a', 'topic': '/odom'});
+    dds.inject('rt/odom', dds.codec.encode('nav_msgs/msg/Odometry', {'header': {'frame_id': 'odom'}}));
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    final events = <Map>[];
+    final sub = ros.messages.listen((m) { if (m['topic'] == '/odom') events.add(m); });
+    ros.send({'op': 'subscribe', 'id': 'b', 'topic': '/odom'});
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    await sub.cancel();
+    expect(events, isEmpty);
+  });
+
   test('a new view reuses the reader after the previous page closes', () async {
     final first = session.connect();
     first.send({'op': 'subscribe', 'topic': '/odom'});

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector3;
@@ -76,6 +77,36 @@ void main() {
     await tester.pump();
     expect(state.camera.azimuth, isNot(before));
     expect(find.byKey(const Key('map3d-hint')), findsNothing, reason: 'the hint goes once the view moved');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('two fingers slide the view over the ground; one finger only turns around the same point', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Map3DView(image: null, cells: List.filled(100, 0),
+        width: 10, height: 10, resolution: 0.1, origin: Pose2D.identity, robot: const Pose2D(0.5, 0.5, 0))));
+    final state = tester.state<Map3DViewState>(find.byType(Map3DView));
+    final center = tester.getCenter(find.byType(Map3DView));
+    final start = state.camera.target.clone(), distance = state.camera.distance;
+    final a = await tester.startGesture(center - const Offset(40, 0));
+    final b = await tester.startGesture(center + const Offset(40, 0), pointer: 2);
+    for (var i = 0; i < 10; i++) {
+      await a.moveBy(const Offset(20, 0));
+      await b.moveBy(const Offset(20, 0));
+      await tester.pump();
+    }
+    await a.up();
+    await b.up();
+    final moved = state.camera.target - start;
+    expect(moved.length, greaterThan(0.1), reason: 'the view slid');
+    // Fingers moving right drag the ground with them, so the point looked at moves to the screen's left.
+    final az = state.camera.azimuth;
+    final screenRight = Vector3(-math.sin(az), math.cos(az), 0);
+    expect(moved.dot(screenRight), lessThan(-0.1), reason: 'the ground follows the fingers');
+    expect(state.camera.distance, closeTo(distance, distance * 0.05), reason: 'fingers kept apart the same: no zoom');
+
+    final target = state.camera.target.clone();
+    await tester.drag(find.byType(Map3DView), const Offset(120, 0));
+    await tester.pump();
+    expect(state.camera.target, target, reason: 'one finger turns around the point, it does not move it');
     expect(tester.takeException(), isNull);
   });
 

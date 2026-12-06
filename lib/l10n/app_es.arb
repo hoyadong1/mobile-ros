@@ -1465,5 +1465,10 @@
   "logFoundInView": "Encontré {count}: {items}",
   "logLeft": "a la izquierda",
   "logAhead": "delante",
-  "logRight": "a la derecha"
+  "logRight": "a la derecha",
+  "supportSmall": "Apoyo pequeño",
+  "supportBig": "Apoyo grande",
+  "supportMonthly": "Apoyo mensual",
+  "supportExtraData": "Datos extra",
+  "pricePerMonth": "{price}/mes"
 }

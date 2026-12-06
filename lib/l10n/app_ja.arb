@@ -1465,5 +1465,10 @@
   "logFoundInView": "{count}個見つけました：{items}",
   "logLeft": "左",
   "logAhead": "前",
-  "logRight": "右"
+  "logRight": "右",
+  "supportSmall": "小さな応援",
+  "supportBig": "大きな応援",
+  "supportMonthly": "毎月の応援",
+  "supportExtraData": "追加データ",
+  "pricePerMonth": "{price}/月"
 }

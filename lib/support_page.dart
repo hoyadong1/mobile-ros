@@ -25,13 +25,16 @@ class _SupportPageState extends State<SupportPage> {
   String? busy; // product being bought
   StreamSubscription? _events;
 
-  static const _blurbs = {
-    SupportProducts.coffee: ('Coffee', Icons.coffee_outlined),
-    SupportProducts.lunch: ('Lunch', Icons.lunch_dining_outlined),
-    SupportProducts.monthly: ('Monthly', Icons.favorite_outline),
-    SupportProducts.remoteMonthly: ('Remote Plus', Icons.public),
-    SupportProducts.dataPack: ('Extra data', Icons.add_circle_outline),
-  };
+  /// Names that say how much in relative terms, not what it buys: a coffee or a lunch costs very different
+  /// amounts from country to country, while Google Play shows each price in the local currency.
+  (String, IconData)? _blurb(String id) => switch (id) {
+        SupportProducts.coffee => (context.strings.supportSmall, Icons.favorite_border),
+        SupportProducts.lunch => (context.strings.supportBig, Icons.favorite),
+        SupportProducts.monthly => (context.strings.supportMonthly, Icons.volunteer_activism_outlined),
+        SupportProducts.remoteMonthly => ('Remote Plus', Icons.public),
+        SupportProducts.dataPack => (context.strings.supportExtraData, Icons.add_circle_outline),
+        _ => null,
+      };
 
   @override
   void initState() {
@@ -154,7 +157,7 @@ class _SupportPageState extends State<SupportPage> {
   }
 
   Widget _offer(SupportOffer o, ColorScheme cs) {
-    final (title, icon) = _blurbs[o.id] ?? (o.title, Icons.favorite_outline);
+    final (title, icon) = _blurb(o.id) ?? (o.title, Icons.favorite_outline);
     final loading = busy == o.id;
     final details = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: context.ink)),
@@ -163,7 +166,7 @@ class _SupportPageState extends State<SupportPage> {
     ]);
     final button = FilledButton(onPressed: busy != null ? null : () => _buy(o),
       child: loading ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-        : Text(o.subscription ? '${o.price}/month' : o.price));
+        : Text(o.subscription ? context.strings.pricePerMonth(o.price) : o.price));
     final heading = Row(children: [Icon(icon, color: const Color(0xFFD81B60)), const SizedBox(width: 14), Expanded(child: details)]);
     return Card(key: Key('support-${o.id}'), elevation: 0, color: context.card,
       margin: const EdgeInsets.only(bottom: 10),

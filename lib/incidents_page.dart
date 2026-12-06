@@ -65,7 +65,7 @@ class _IncidentsPageState extends State<IncidentsPage> {
     if (!mounted) return;
     await _load();
     if (saved != null && mounted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.strings.incidentSaved)));
+      ScaffoldMessenger.maybeOf(context)?..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(context.strings.incidentSaved)));
     }
   }
 

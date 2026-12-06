@@ -1465,5 +1465,10 @@
   "logFoundInView": "{count}개 찾았어요: {items}",
   "logLeft": "왼쪽",
   "logAhead": "앞",
-  "logRight": "오른쪽"
+  "logRight": "오른쪽",
+  "supportSmall": "작은 후원",
+  "supportBig": "큰 후원",
+  "supportMonthly": "매달 후원",
+  "supportExtraData": "추가 데이터",
+  "pricePerMonth": "{price}/월"
 }

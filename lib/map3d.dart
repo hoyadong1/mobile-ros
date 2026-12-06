@@ -297,7 +297,14 @@ class Map3DViewState extends State<Map3DView> {
         if (start == null) return;
         setState(() {
           if (d.pointerCount > 1) {
-            camera = camera.copyWith(distance: start.distance / d.scale);
+            // Two fingers: pinch to zoom, and move together to slide the view over the ground (the point the
+            // camera turns around goes with them), as map apps do.
+            final metresPerPixel = camera.distance * 0.0016;
+            final az = camera.azimuth;
+            final forward = Vector3(-math.cos(az), -math.sin(az), 0), right = Vector3(-math.sin(az), math.cos(az), 0);
+            final shift = right * (-d.focalPointDelta.dx * metresPerPixel) + forward * (d.focalPointDelta.dy * metresPerPixel);
+            camera = camera.copyWith(distance: start.distance / d.scale, target: camera.target + shift);
+            follow = false;
           } else {
             camera = camera.copyWith(azimuth: camera.azimuth - d.focalPointDelta.dx * 0.008,
                 elevation: camera.elevation + d.focalPointDelta.dy * 0.006);

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import 'widgets/system_bar_inset.dart';
 import 'package:media_kit/media_kit.dart';
 import 'app_theme.dart';
 import 'third_party_licenses.dart';
@@ -74,6 +75,8 @@ class MyApp extends StatelessWidget {
       locale: appLocale.value,
       localizationsDelegates: appLocalizationDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      // Nothing under the system navigation bar (see SystemBarInset).
+      builder: (context, child) => SystemBarInset(child: child ?? const SizedBox.shrink()),
       home: const ConnectPage(),
       onGenerateInitialRoutes: cloudAccountsEnabled && kIsWeb ? (name) => [
         MaterialPageRoute<void>(settings: const RouteSettings(name: '/my-robots'), builder: (_) => const CloudRobotsPage()),

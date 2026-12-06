@@ -3653,5 +3653,26 @@
   "logRight": "right",
   "@logRight": {
     "description": "A step result in the assistant history."
+  },
+  "supportSmall": "Small support",
+  "@supportSmall": {
+    "description": "On the support screen: what a Google Play product is called."
+  },
+  "supportBig": "Big support",
+  "@supportBig": {
+    "description": "On the support screen: what a Google Play product is called."
+  },
+  "supportMonthly": "Monthly support",
+  "@supportMonthly": {
+    "description": "On the support screen: what a Google Play product is called."
+  },
+  "supportExtraData": "Extra data",
+  "@supportExtraData": {
+    "description": "On the support screen: what a Google Play product is called."
+  },
+  "pricePerMonth": "{price}/month",
+  "@pricePerMonth": {
+    "description": "A subscription price from Google Play, per month.",
+    "placeholders": {"price": {"type": "String"}}
   }
 }

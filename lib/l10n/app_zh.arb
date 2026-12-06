@@ -1465,5 +1465,10 @@
   "logFoundInView": "找到 {count} 个：{items}",
   "logLeft": "左边",
   "logAhead": "前方",
-  "logRight": "右边"
+  "logRight": "右边",
+  "supportSmall": "小额支持",
+  "supportBig": "大额支持",
+  "supportMonthly": "每月支持",
+  "supportExtraData": "额外流量",
+  "pricePerMonth": "{price}/月"
 }

@@ -1475,5 +1475,11 @@
   "glanceSpeed": "속도",
   "glanceNearest": "가장 가까운 장애물",
   "glanceShowCamera": "카메라 보기",
-  "glanceHideCamera": "카메라 숨기기"
+  "glanceHideCamera": "카메라 숨기기",
+  "saveAsButton": "버튼으로 저장",
+  "buttonName": "버튼 이름",
+  "buttonForAssistant": "AI도 사용",
+  "buttonDone": "{name}: 완료",
+  "buttonFailed": "{name} 실패: {error}",
+  "buttonSaved": "로봇 화면에 버튼으로 저장했어요."
 }

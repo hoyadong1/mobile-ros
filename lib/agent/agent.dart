@@ -1,4 +1,5 @@
 import 'learned_tools.dart';
+import '../robot_buttons.dart';
 import 'learning.dart';
 import '../memory.dart';
 import '../robot_persona.dart';
@@ -102,6 +103,7 @@ class AgentRun {
 class RobotAgent extends ChangeNotifier {
   RobotAgent({required this.drive, required this.nav, required this.backend, AuditLog? log, Odometry? odometry,
       this.places, this.routines, this.prepare, this.tools, this.arm, this.armPoses, this.memory, Memory? userMemory,
+      this.buttons, this.pressButton,
       this.limits = const AgentLimits(),
       this.maxCallsPerPlan = 10, this.maxRounds = 8})
       : log = log ?? AuditLog(),
@@ -113,9 +115,13 @@ class RobotAgent extends ChangeNotifier {
       RobotAgent(drive: session.drive, nav: session.nav, backend: backend, log: log, odometry: session.odometry,
           places: session.places, routines: session.routines, prepare: session.prepare,
           tools: RobotTools.forSession(session), arm: session.arm, armPoses: session.armPoses,
-          memory: session.memory);
+          memory: session.memory, buttons: session.buttons,
+          pressButton: (b) => b.press(session.ros));
 
   final DriveController drive;
+  /// The person's own buttons; those they allowed are offered as press_button.
+  final ButtonBook? buttons;
+  final Future<String> Function(RobotButton button)? pressButton;
   final NavigationController nav;
   /// Saved places the agent may go to by name.
   final PlaceBook? places;
@@ -185,7 +191,8 @@ class RobotAgent extends ChangeNotifier {
           persona: memory == null ? null : RobotPersona.from(memory!, userMemory, query: query),
           canRemember: memory != null,
           learned: memory == null ? const [] : LearnedTool.from(memory!, query: query),
-          aliases: memory == null ? const {} : Learning.aliases(userMemory));
+          aliases: memory == null ? const {} : Learning.aliases(userMemory),
+          buttons: [for (final b in buttons?.buttons ?? const <RobotButton>[]) if (b.usableByAssistant) b.name]);
 
   /// What the robot is doing now, as given to backends.
   Map<String, Object?> status() => _executor.status();
@@ -291,6 +298,18 @@ class RobotAgent extends ChangeNotifier {
     } finally {
       if (_ranNow.isNotEmpty) _ranBefore = _ranNow;
       _setBusy(false);
+    }
+  }
+
+  /// Presses the person's button [name], if they let the assistant use it.
+  Future<SkillResult> _press(String name) async {
+    final b = buttons?.find(name);
+    final press = pressButton;
+    if (b == null || !b.usableByAssistant || press == null) return SkillResult.failed('There is no button "$name" for the assistant.');
+    try {
+      return SkillResult(true, await press(b));
+    } catch (e) {
+      return SkillResult.failed('The button "$name" did not work: $e');
     }
   }
 
@@ -521,6 +540,7 @@ class RobotAgent extends ChangeNotifier {
         final name when name.startsWith(LearnedTool.prefix) =>
             await _runLearned(name, checked.args, m, source: source, generation: generation),
         'check_robot' => await _tool((t) => t.checkRobot()),
+        'press_button' => await _press('${checked.args['name']}'),
         'analyze_problems' => await _tool((t) => t.analyzeProblems(
             minutes: ((checked.args['minutes'] as num?) ?? 15).round())),
         'find_position' => await _tool((t) => t.findPosition()),

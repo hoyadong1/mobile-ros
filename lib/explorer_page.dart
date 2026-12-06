@@ -1,4 +1,6 @@
 import 'usage_stats.dart';
+import 'robot_buttons_ui.dart';
+import 'robot_buttons.dart';
 import 'app_language.dart';
 import 'dart:async';
 import 'app_theme.dart';
@@ -45,10 +47,13 @@ String prettyJson(Object? value) => const JsonEncoder.withIndent('  ').convert(v
 /// Topics, nodes and services of the robot over one rosbridge connection, with live topic inspection
 /// and service calls.
 class ExplorerPage extends StatefulWidget {
-  const ExplorerPage({super.key, required this.ip, required this.port, this.connectionFactory = RosConnection.new});
+  const ExplorerPage({super.key, required this.ip, required this.port, this.connectionFactory = RosConnection.new,
+    this.buttons});
   final String ip;
   final String port;
   final RosConnection Function(String, String) connectionFactory;
+  /// Where a service call can be kept as a button (null: not offered).
+  final ButtonBook? buttons;
 
   @override
   State<ExplorerPage> createState() => ExplorerPageState();
@@ -122,7 +127,7 @@ class ExplorerPageState extends State<ExplorerPage> {
       onOpenService: openService)));
 
   void openService(String service) => Navigator.push(context, MaterialPageRoute<void>(
-    builder: (_) => ServiceDetailPage(connection: connection!, service: service)));
+    builder: (_) => ServiceDetailPage(connection: connection!, service: service, buttons: widget.buttons)));
 
   @override
   Widget build(BuildContext context) {
@@ -415,9 +420,11 @@ class _NodeDetailPageState extends State<NodeDetailPage> {
 
 /// Shows a service's type and request fields, and calls it with a JSON request.
 class ServiceDetailPage extends StatefulWidget {
-  const ServiceDetailPage({super.key, required this.connection, required this.service});
+  const ServiceDetailPage({super.key, required this.connection, required this.service, this.buttons});
   final RosConnection connection;
   final String service;
+  /// Where this call can be kept as a button (null: not offered).
+  final ButtonBook? buttons;
 
   @override
   State<ServiceDetailPage> createState() => ServiceDetailPageState();
@@ -455,6 +462,22 @@ class ServiceDetailPageState extends State<ServiceDetailPage> {
     }
   }
 
+  Future<void> _saveButton() async {
+    Map<String, dynamic> args;
+    try {
+      final decoded = jsonDecode(requestText.text.trim().isEmpty ? '{}' : requestText.text);
+      args = request == null ? Map<String, dynamic>.from(decoded as Map) : request!.coerce(decoded);
+    } catch (e) {
+      setState(() { response = context.strings.requestInvalid('$e'); responseIsError = true; });
+      return;
+    }
+    final saved = await saveAsButton(context, widget.buttons!, RobotButton(id: ButtonBook.newId(), name: widget.service,
+        kind: ButtonKind.service, target: widget.service, type: type ?? '', payload: args));
+    if (saved && mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.strings.buttonSaved)));
+    }
+  }
+
   Future<void> call() async {
     Map<String, dynamic> args;
     try {
@@ -486,7 +509,10 @@ class ServiceDetailPageState extends State<ServiceDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.service, overflow: TextOverflow.ellipsis)),
+      appBar: AppBar(title: Text(widget.service, overflow: TextOverflow.ellipsis), actions: [
+        if (widget.buttons != null) IconButton(key: const Key('service-save-button'),
+          tooltip: context.strings.saveAsButton, icon: const Icon(Icons.add_box_outlined), onPressed: _saveButton),
+      ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text(type == null ? context.strings.readingType : type!.isEmpty ? context.strings.typeUnknown : normalizeType(type!),
           key: const Key('service-type'), style: const TextStyle(fontWeight: FontWeight.w700)),

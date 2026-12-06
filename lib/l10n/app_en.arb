@@ -3694,5 +3694,31 @@
   "glanceHideCamera": "Hide camera",
   "@glanceHideCamera": {
     "description": "The map screen corner: battery, speed, nearest obstacle and a small camera."
+  },
+  "saveAsButton": "Save as a button",
+  "@saveAsButton": {
+    "description": "The developer's own buttons (publish, call a service)."
+  },
+  "buttonName": "Button name",
+  "@buttonName": {
+    "description": "The developer's own buttons (publish, call a service)."
+  },
+  "buttonForAssistant": "The AI can use it",
+  "@buttonForAssistant": {
+    "description": "The developer's own buttons (publish, call a service)."
+  },
+  "buttonDone": "{name}: done",
+  "@buttonDone": {
+    "description": "The developer's own buttons (publish, call a service).",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "buttonFailed": "{name} did not work: {error}",
+  "@buttonFailed": {
+    "description": "The developer's own buttons (publish, call a service).",
+    "placeholders": {"name": {"type": "String"}, "error": {"type": "String"}}
+  },
+  "buttonSaved": "Saved as a button on the robot screen.",
+  "@buttonSaved": {
+    "description": "The developer's own buttons (publish, call a service)."
   }
 }

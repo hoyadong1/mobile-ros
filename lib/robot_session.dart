@@ -1,4 +1,5 @@
 import 'controllers/drive_controller.dart';
+import 'robot_buttons.dart';
 import 'controllers/navigation_controller.dart';
 import 'controllers/odometry.dart';
 import 'incident_recorder.dart';
@@ -64,6 +65,8 @@ class RobotSession {
   late final RobotRequests requests = RobotRequests(ros, namespace: namespace);
   /// Saved routines for this robot (the routines screen, schedules and the AI assistant share them).
   late final RoutineBook routines = RoutineBook(storeAddress);
+  /// The developer's own buttons for this robot (publish, call a service, run a routine).
+  late final ButtonBook buttons = ButtonBook(storeAddress);
   /// The arm, if the robot has one (configured by [prepare] from the profile), and its saved postures.
   late final ArmController arm = ArmController(ros);
   late final ArmPoseBook armPoses = ArmPoseBook(storeAddress);

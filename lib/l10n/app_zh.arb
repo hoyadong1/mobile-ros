@@ -1475,5 +1475,11 @@
   "glanceSpeed": "速度",
   "glanceNearest": "最近的障碍物",
   "glanceShowCamera": "显示摄像头",
-  "glanceHideCamera": "隐藏摄像头"
+  "glanceHideCamera": "隐藏摄像头",
+  "saveAsButton": "保存为按钮",
+  "buttonName": "按钮名称",
+  "buttonForAssistant": "AI 也可使用",
+  "buttonDone": "{name}：完成",
+  "buttonFailed": "{name} 失败：{error}",
+  "buttonSaved": "已保存为机器人界面上的按钮。"
 }

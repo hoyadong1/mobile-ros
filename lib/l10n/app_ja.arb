@@ -1475,5 +1475,11 @@
   "glanceSpeed": "速度",
   "glanceNearest": "最も近い障害物",
   "glanceShowCamera": "カメラを表示",
-  "glanceHideCamera": "カメラを隠す"
+  "glanceHideCamera": "カメラを隠す",
+  "saveAsButton": "ボタンとして保存",
+  "buttonName": "ボタン名",
+  "buttonForAssistant": "AIも使える",
+  "buttonDone": "{name}：完了",
+  "buttonFailed": "{name} に失敗：{error}",
+  "buttonSaved": "ロボット画面にボタンとして保存しました。"
 }

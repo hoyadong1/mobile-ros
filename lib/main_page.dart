@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'robot_buttons_ui.dart';
 import 'agent/log_text.dart' show agentTextIn;
 import 'usage_stats.dart';
 import 'app_language.dart';
@@ -500,6 +501,7 @@ class _MainPageState extends State<MainPage> {
         port: widget.port, namespace: namespace, connectionFactory: widget.connectionFactory, storeKey: _storeKey), _report)
       ..start(_notifier);
     r.session.memory.load(); // its name for the title and the robot picker
+    r.session.buttons.load();
     _watchRobot(r);
     r.watchDiagnostics();
     r.watchOdometry();
@@ -737,10 +739,12 @@ class _MainPageState extends State<MainPage> {
     final developerTools = <_Tool>[
       _Tool(key: const Key('tool-explorer'), title: context.strings.rosExplorer, description: context.strings.rosExplorerHint,
         icon: Icons.hub_outlined, accent: const Color(0xFF5365C6),
-        onTap: online ? () => _open(ExplorerPage(ip: widget.ip, port: widget.port, connectionFactory: widget.connectionFactory)) : null),
+        onTap: online ? () => _open(ExplorerPage(ip: widget.ip, port: widget.port, connectionFactory: widget.connectionFactory,
+            buttons: session.buttons)) : null),
       _Tool(key: const Key('tool-publish'), title: context.strings.publishMessage, description: context.strings.publishMessageHint,
         icon: Icons.send_outlined, accent: const Color(0xFF986334),
-        onTap: online ? () => _open(PublishPage(ip: widget.ip, port: widget.port, connectionFactory: widget.connectionFactory)) : null),
+        onTap: online ? () => _open(PublishPage(ip: widget.ip, port: widget.port, connectionFactory: widget.connectionFactory,
+            buttons: session.buttons)) : null),
     ];
     // The robot home's parts; a phone stacks them, a tablet puts the map beside them.
     Widget mapView(double height) => Listener(
@@ -767,8 +771,15 @@ class _MainPageState extends State<MainPage> {
         _robotPicker(theme),
       ],
     ];
-    final tools = ListenableBuilder(listenable: session.robotLog,
-        builder: (context, _) => _quickGrid(mainTools(), columns: 4));
+    final tools = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ListenableBuilder(listenable: session.robotLog, builder: (context, _) => _quickGrid(mainTools(), columns: 4)),
+      // The developer's own buttons (made on the publish and service screens).
+      if (online) RobotButtonsRow(key: ValueKey('buttons-${session.storeAddress}'), book: session.buttons,
+          press: (b) => b.press(session.ros, runRoutine: (id) async {
+            final routine = session.routines.byId(id);
+            if (routine != null) await robots[active].routineAgent.runRoutine(routine);
+          })),
+    ]);
     final more = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(padding: const EdgeInsets.only(left: 4, bottom: 4), child: Text(context.strings.more,
         style: theme.textTheme.labelLarge?.copyWith(color: context.muted, fontWeight: FontWeight.w700))),

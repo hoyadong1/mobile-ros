@@ -77,6 +77,7 @@ class AgentManifest {
       AgentLimits limits = const AgentLimits(), List<Place> places = const [], List<String> routines = const [],
       bool canSaveRoutines = false, List<String> armPoses = const [], bool hasGripper = false, RobotAbilities? abilities,
       RobotPersona? persona, bool canRemember = false, List<LearnedTool> learned = const [],
+      List<String> buttons = const [],
       Map<String, String> aliases = const {}}) {
     final drive = profile?.drive;
     final canDrive = drive == DriveType.differential || drive == DriveType.holonomic || drive == DriveType.ackermann;
@@ -200,6 +201,10 @@ class AgentManifest {
           ]),
       // Tools learned for this person and robot (habits, and ones the assistant defined).
       for (final t in learned) t.toSkill(),
+      if (buttons.isNotEmpty) Skill('press_button',
+          'Press one of the buttons the person made in the app for this robot (each sends a message, calls a '
+          'service or runs a routine they set up). Use it when they ask for that button by its name.',
+          params: [SkillParam('name', ParamType.string, 'The button, by its name.', values: buttons)]),
       if (canSaveRoutines) const Skill('save_routine',
           'Save the actions carried out so far in this instruction (or, if none, in the previous one) as a '
           'routine with this name, so the person can run it again or schedule it. Replaces a routine with the '

@@ -1,4 +1,6 @@
 import 'usage_stats.dart';
+import 'robot_buttons_ui.dart';
+import 'robot_buttons.dart';
 import 'app_language.dart';
 import 'relay_messages.dart';
 import 'dart:async';
@@ -24,11 +26,14 @@ class PublishPage extends StatefulWidget {
     required this.ip,
     required this.port,
     this.connectionFactory,
+    this.buttons,
   });
 
   final String ip;
   final String port;
   final PublishConnectionFactory? connectionFactory;
+  /// Where "save as a button" keeps this message for the robot's screen (null: not offered).
+  final ButtonBook? buttons;
 
   @override
   State<PublishPage> createState() => _PublishPageState();
@@ -308,6 +313,20 @@ class _PublishPageState extends State<PublishPage> {
     return _fields.message(_schema!);
   }
 
+  Future<void> _saveButton() async {
+    final Map<String, dynamic> message;
+    try {
+      message = _currentMessage();
+    } catch (error) {
+      _showStatus(context.strings.cannotPublish(_plain(error)), error: true);
+      return;
+    }
+    final topic = _topicController.text.trim();
+    final saved = await saveAsButton(context, widget.buttons!, RobotButton(id: ButtonBook.newId(), name: topic,
+        kind: ButtonKind.publish, target: topic, type: _selectedType ?? _schema!.root, payload: message));
+    if (saved && mounted) _showStatus(context.strings.buttonSaved, error: false);
+  }
+
   void _publishOnce() {
     try {
       final message = _currentMessage();
@@ -573,6 +592,9 @@ class _PublishPageState extends State<PublishPage> {
         title: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
           child: Text(context.strings.publishMessage, style: const TextStyle(fontWeight: FontWeight.w800))),
         actions: [
+          if (widget.buttons != null) IconButton(key: const Key('publish-save-button'),
+            tooltip: context.strings.saveAsButton, icon: const Icon(Icons.add_box_outlined),
+            onPressed: _schema == null ? null : _saveButton),
           IconButton(
             tooltip: context.strings.refreshRobotTopics,
             onPressed: _connected && !_loadingTopics ? _discoverTopics : null,

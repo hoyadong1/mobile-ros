@@ -1475,5 +1475,11 @@
   "glanceSpeed": "Velocidad",
   "glanceNearest": "Obstáculo más cercano",
   "glanceShowCamera": "Mostrar cámara",
-  "glanceHideCamera": "Ocultar cámara"
+  "glanceHideCamera": "Ocultar cámara",
+  "saveAsButton": "Guardar como botón",
+  "buttonName": "Nombre del botón",
+  "buttonForAssistant": "La IA puede usarlo",
+  "buttonDone": "{name}: hecho",
+  "buttonFailed": "{name} no funcionó: {error}",
+  "buttonSaved": "Guardado como botón en la pantalla del robot."
 }

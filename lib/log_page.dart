@@ -10,8 +10,10 @@ import 'robot_log.dart';
 /// The robot's log, made for a phone: problems first to find, repeats folded, one tap for details.
 /// Takes the place of rqt_console / `ros2 topic echo /rosout` on a PC.
 class RobotLogPage extends StatefulWidget {
-  const RobotLogPage({super.key, required this.log});
+  const RobotLogPage({super.key, required this.log, this.onAnalyze});
   final RobotLog log;
+  /// Asks the AI assistant to explain the recent problems (null: no assistant here, e.g. offline).
+  final VoidCallback? onAnalyze;
 
   @override
   State<RobotLogPage> createState() => _RobotLogPageState();
@@ -89,10 +91,12 @@ class _RobotLogPageState extends State<RobotLogPage> {
             : Text(ToolTabsScope.maybeOf(context)?.title ?? context.strings.log),
         bottom: ToolTabsScope.maybeOf(context)?.bar,
         actions: [
+          if (widget.onAnalyze != null) IconButton(key: const Key('log-analyze'), tooltip: context.strings.analyzeWithAi,
+            icon: const Icon(Icons.troubleshoot), onPressed: widget.onAnalyze),
           IconButton(key: const Key('log-search-toggle'), tooltip: searching ? context.strings.closeSearch : context.strings.search,
             icon: Icon(searching ? Icons.close : Icons.search),
             onPressed: () => setState(() { searching = !searching; if (!searching) query = ''; })),
-          IconButton(key: const Key('log-pause'), tooltip: paused ? 'Resume' : 'Pause',
+          IconButton(key: const Key('log-pause'), tooltip: paused ? context.strings.resume : context.strings.pauseUpdates,
             icon: Icon(paused ? Icons.play_arrow : Icons.pause),
             onPressed: () => setState(() => frozen = paused ? null : List.of(log.entries))),
           PopupMenuButton<String>(key: const Key('log-menu'), onSelected: (v) {

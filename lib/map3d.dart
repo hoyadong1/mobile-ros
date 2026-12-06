@@ -311,7 +311,7 @@ class Map3DViewState extends State<Map3DView> {
     )),
     // Up the right side, clear of the cards at the top and bottom of the map screen.
     if (!widget.overview) Positioned(right: 12, top: box.maxHeight * 0.32, child: SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      FloatingActionButton.small(heroTag: 'map3d-follow', tooltip: follow ? 'Stop following the robot' : 'Follow the robot',
+      FloatingActionButton.small(heroTag: 'map3d-follow', tooltip: follow ? context.strings.stopFollowingRobot : context.strings.followRobot,
         onPressed: widget.robot == null ? null : () => setState(() {
           follow = !follow;
           final r = widget.robot;

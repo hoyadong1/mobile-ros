@@ -272,7 +272,7 @@ class TopicDetailPageState extends State<TopicDetailPage> with ThrottledRebuild 
     final text = latest == null ? null : prettyJson(truncateForDisplay(latest));
     return Scaffold(
       appBar: AppBar(title: Text(widget.topic, overflow: TextOverflow.ellipsis), actions: [
-        IconButton(key: const Key('topic-pause'), tooltip: paused ? 'Resume' : 'Pause',
+        IconButton(key: const Key('topic-pause'), tooltip: paused ? context.strings.resume : context.strings.pauseUpdates,
           icon: Icon(paused ? Icons.play_arrow : Icons.pause), onPressed: () => setState(() => paused = !paused)),
         IconButton(key: const Key('topic-plot'), tooltip: context.strings.graphAValue,
           icon: const Icon(Icons.show_chart),

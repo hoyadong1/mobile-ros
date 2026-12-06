@@ -6,10 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// widget, which every language then shows in English (found twice on the map screen of a real tablet).
 final _uiString = RegExp(r"(?:\bText\(|tooltip:\s*|semanticLabel:\s*|labelText:\s*|hintText:\s*|helperText:\s*|"
     r"_roundButton\([^,]+,\s*)(?:const\s+)?'((?:[^'\\]|\\.)*)'");
-/// The first branch of a condition written inside Text(...): `Text(on ? 'English' : other)`.
-final _conditionalText = RegExp(r"\bText\([^'()]*\?\s*'((?:[^'\\]|\\.)*)'");
-/// And the second branch: `Text(on ? other : 'English')`.
-final _elseText = RegExp(r"\bText\([^'()]*\?[^'():]*:\s*'((?:[^'\\]|\\.)*)'");
+/// The first branch of a condition written inside Text(...) or a tooltip: `Text(on ? 'English' : other)`.
+final _conditionalText = RegExp(r"(?:\bText\(|tooltip:\s*)[^'(),]*\?\s*'((?:[^'\\]|\\.)*)'");
+/// And the second branch: `Text(on ? other : 'English')`, `tooltip: on ? other : 'English'`.
+final _elseText = RegExp(r"(?:\bText\(|tooltip:\s*)[^'(),]*\?[^'():,]*:\s*'((?:[^'\\]|\\.)*)'");
 
 /// What stays as written: names, units, ROS types, paths and addresses (the same in every language).
 bool _allowed(String text) =>

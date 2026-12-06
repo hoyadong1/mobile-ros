@@ -125,7 +125,7 @@ class PlotPageState extends State<PlotPage> {
           Text(widget.topic, style: TextStyle(fontSize: 12, color: context.muted)),
         ]),
         actions: [
-          IconButton(key: const Key('plot-pause'), tooltip: paused ? 'Resume' : 'Pause',
+          IconButton(key: const Key('plot-pause'), tooltip: paused ? context.strings.resume : context.strings.pauseUpdates,
             icon: Icon(paused ? Icons.play_arrow : Icons.pause),
             onPressed: () => setState(() { paused = !paused; frozenAt = paused ? widget.clock() : null; })),
           IconButton(key: const Key('plot-clear'), tooltip: context.strings.clear, icon: const Icon(Icons.delete_sweep_outlined),

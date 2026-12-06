@@ -157,8 +157,9 @@ In the app, **Incident records → Copy** gives a JSON record of the last minute
 
 ## Privacy
 
-Instructions and camera pictures go to the online model only when you use it; privacy mode keeps everything
-on the phone. Maps, places and incident records stay on your phone.
+Instructions and camera pictures go to the online model only when you use it: through the Mobile ROS server
+when you are signed in (it keeps nothing but a daily count), or through your own proxy. Privacy mode keeps
+everything on the phone. Maps, places and incident records stay on your phone.
 
 ## License
 

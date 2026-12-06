@@ -39,9 +39,10 @@ void main() {
     var right = 0, total = 0;
     for (final (lang, forward, turnRight, combo) in commands) {
       final a = await ask(forward), b = await ask(turnRight), c = await ask(combo);
-      final okA = a == 'move(distance_m: 0.5)';
-      final okB = b == 'rotate(angle_deg: -90)';
-      final okC = c.startsWith('move(distance_m: -0.3)') && c.contains('rotate(angle_deg: 90');
+      // Compared as numbers: the model may write -90 or -90.0 for the same turn.
+      final okA = RegExp(r'^move\(distance_m: 0\.50*\)$').hasMatch(a);
+      final okB = RegExp(r'^rotate\(angle_deg: -90(\.0+)?\)$').hasMatch(b);
+      final okC = RegExp(r'^move\(distance_m: -0\.30*\)').hasMatch(c) && RegExp(r'rotate\(angle_deg: 90(\.0+)?\)').hasMatch(c);
       right += [okA, okB, okC].where((x) => x).length;
       total += 3;
       print('${lang.padRight(11)} ${okA ? 'O' : 'X'} ${okB ? 'O' : 'X'} ${okC ? 'O' : 'X'}   '

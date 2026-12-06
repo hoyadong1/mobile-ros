@@ -1424,5 +1424,9 @@
   "frNext": "下一步",
   "tipDrive": "左摇杆前进后退，右摇杆转向。红色停止按钮随时都能让机器人停下。",
   "tipMap": "点击地图选择目的地，然后按“前往”。用上方按钮保存地点和绘制禁行区。",
-  "connectHelpButton": "连接向导"
+  "connectHelpButton": "连接向导",
+  "modeExplRosbridge": "机器人运行 rosbridge（WebSocket，端口 9090）。支持 ROS 1 和 ROS 2。",
+  "modeExplDirect": "机器人上无需安装：手机直接加入其 ROS 2 网络。需与机器人在同一 Wi-Fi。",
+  "modeExplZenoh": "适用于使用 rmw_zenoh 的 ROS 2 机器人：连接机器人的 Zenoh 路由器（端口 7447）。",
+  "modeExplFoxglove": "适用于运行 foxglove_bridge（WebSocket，端口 8765）的 ROS 2 机器人。无需 rosbridge。"
 }

@@ -3500,5 +3500,9 @@
   "frNext": "Next",
   "tipDrive": "Left stick: forward and back. Right stick: turn. The red STOP button always stops the robot.",
   "tipMap": "Tap the map to choose where to go, then press Go. Save places and draw keep-out zones with the buttons at the top.",
-  "connectHelpButton": "Connection help"
+  "connectHelpButton": "Connection help",
+  "modeExplRosbridge": "The robot runs rosbridge (WebSocket, port 9090). Works with ROS 1 and ROS 2.",
+  "modeExplDirect": "Nothing to install on the robot: this phone joins its ROS 2 network. Same Wi-Fi as the robot.",
+  "modeExplZenoh": "For ROS 2 robots on rmw_zenoh: connects to the robot's Zenoh router (port 7447).",
+  "modeExplFoxglove": "For ROS 2 robots running foxglove_bridge (WebSocket, port 8765). No rosbridge needed."
 }

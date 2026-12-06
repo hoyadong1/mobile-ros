@@ -19,6 +19,7 @@
 #   SIM_ENV="A=1 B=2"   extra environment for the simulation, e.g. SIM_ENV=FASTDDS_BUILTIN_TRANSPORTS=SHM where
 #                      Fast DDS discovery over UDP fails inside WSL (seen with Lyrical on mirrored networking)
 #   FILTERS=1           Nav2 keepout and speed filters on the robot (zones from the app)
+#   SLAM=1              mapping mode: slam_toolbox builds the map as the robot drives (Jazzy)
 #   KEEP_OTHERS=1       do not stop the other ROS distros first (one may still be installing)
 #   WSL_DISTRO=<name>   installed WSL distro override (e.g. Ubuntu-22.04 with DISTRO=humble).
 #                      This distro is restarted too; all its existing processes will stop.
@@ -58,13 +59,16 @@ ENVS="HEADLESS=1"
 [ -n "${RMW:-}" ] && ENVS="$ENVS RMW_IMPLEMENTATION=$RMW"
 [ -n "${ROBOTS:-}" ] && ENVS="$ENVS ROBOTS=$ROBOTS"
 [ -n "${FILTERS:-}" ] && ENVS="$ENVS FILTERS=$FILTERS"
+[ -n "${SLAM:-}" ] && ENVS="$ENVS SLAM=$SLAM"
 
 # Only one simulation at a time: both distros share the network and ROS domain 0.
 # KEEP_OTHERS=1 leaves the other ROS distros running (e.g. one still installing); only this one restarts.
+# A Humble distro may be installed under another name (WSL_DISTRO=Ubuntu-22.04): stop that one too, or its
+# rosbridge keeps port 9090 and the next simulation never becomes ready.
 if [ "${KEEP_OTHERS:-0}" != 1 ]; then
-  wsl.exe --terminate ros-humble >/dev/null 2>&1
-  wsl.exe --terminate ros-jazzy >/dev/null 2>&1
-  wsl.exe --terminate ros-lyrical >/dev/null 2>&1
+  for d in ros-humble ros-jazzy ros-lyrical ${SIM_OTHER_DISTROS:-Ubuntu-22.04}; do
+    wsl.exe --terminate "$d" >/dev/null 2>&1
+  done
 fi
 if [ "${KEEP_OTHERS:-0}" = 1 ] || { [ "$WSL" != ros-humble ] && [ "$WSL" != ros-jazzy ]; }; then
   wsl.exe --terminate "$WSL" >/dev/null 2>&1

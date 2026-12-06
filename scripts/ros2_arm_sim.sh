@@ -11,7 +11,7 @@ set -eo pipefail
 source /opt/ros/humble/setup.bash
 # With WSL mirrored networking the ros2 CLI fails to auto-start its daemon, so `ros2 topic info` /
 # `ros2 node list` below would hang; start it explicitly.
-ros2 daemon stop >/dev/null 2>&1; ros2 daemon start >/dev/null 2>&1 || true
+timeout 10 ros2 daemon stop >/dev/null 2>&1 || true; timeout 10 ros2 daemon start >/dev/null 2>&1 || true
 source /usr/share/gazebo/setup.sh            # ground_plane, sun (see ros2_sim.sh)
 export GAZEBO_MODEL_DATABASE_URI=""          # never stall on the online model database
 export GAZEBO_MODEL_PATH="${GAZEBO_MODEL_PATH}:/opt/ros/humble/share/turtlebot3_gazebo/models"

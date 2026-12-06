@@ -12,7 +12,7 @@ set -eo pipefail
 source /opt/ros/humble/setup.bash
 # With WSL mirrored networking the ros2 CLI fails to auto-start its daemon, so `ros2 topic info` /
 # `ros2 node list` below would hang; start it explicitly.
-ros2 daemon stop >/dev/null 2>&1; ros2 daemon start >/dev/null 2>&1 || true
+timeout 10 ros2 daemon stop >/dev/null 2>&1 || true; timeout 10 ros2 daemon start >/dev/null 2>&1 || true
 PX4_DIR="${PX4_DIR:-$HOME/PX4-Autopilot}"
 PX4_BIN="$PX4_DIR/build/px4_sitl_default/bin/px4"
 PORT="${PORT:-9090}"

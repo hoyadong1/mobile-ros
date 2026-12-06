@@ -146,7 +146,12 @@ class _ConnectHelperPageState extends State<ConnectHelperPage> {
                   onSelected: (_) => setState(() => _mode = m)),
           ]),
           const SizedBox(height: 8),
-          Text(_mode.explanation, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)),
+          Text(switch (_mode) {
+            ConnectMode.rosbridge => s.modeExplRosbridge,
+            ConnectMode.direct => s.modeExplDirect,
+            ConnectMode.zenoh => s.modeExplZenoh,
+            ConnectMode.foxglove => s.modeExplFoxglove,
+          }, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)),
           const SizedBox(height: 16),
           if (widget.afterFailure) _checks(),
           _step(++n, s.helperStepRos, [Text(s.helperStepRosBody)]),

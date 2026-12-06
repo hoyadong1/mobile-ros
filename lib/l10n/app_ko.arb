@@ -1424,5 +1424,9 @@
   "frNext": "다음",
   "tipDrive": "왼쪽 스틱은 앞뒤, 오른쪽 스틱은 회전이에요. 빨간 정지 버튼은 언제든 로봇을 멈춰요.",
   "tipMap": "지도를 눌러 갈 곳을 고르고 이동을 누르세요. 위 버튼으로 장소를 저장하고 금지 구역을 그릴 수 있어요.",
-  "connectHelpButton": "연결 도우미"
+  "connectHelpButton": "연결 도우미",
+  "modeExplRosbridge": "로봇에서 rosbridge(WebSocket, 포트 9090)를 실행해요. ROS 1과 ROS 2 모두 돼요.",
+  "modeExplDirect": "로봇에 설치할 것이 없어요. 이 폰이 로봇의 ROS 2 네트워크에 들어가요. 로봇과 같은 Wi-Fi여야 해요.",
+  "modeExplZenoh": "rmw_zenoh를 쓰는 ROS 2 로봇용이에요. 로봇의 Zenoh 라우터(포트 7447)에 연결해요.",
+  "modeExplFoxglove": "foxglove_bridge(WebSocket, 포트 8765)를 실행하는 ROS 2 로봇용이에요. rosbridge는 필요 없어요."
 }

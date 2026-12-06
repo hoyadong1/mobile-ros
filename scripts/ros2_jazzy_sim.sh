@@ -53,6 +53,8 @@ if [ "${FILTERS:-0}" = "1" ]; then
   ros2 run nav2_lifecycle_manager lifecycle_manager --ros-args -r __node:=lifecycle_manager_filters     -p autostart:=true -p "node_names:=['keepout_filter_info', 'speed_filter_info']" &
   pids+=($!)
 fi
+# SLAM=1: mapping mode (slam_toolbox instead of the saved map and AMCL), for the app's "Make map".
+[ "${SLAM:-0}" = "1" ] && nav2_params+=(slam:=True)
 ros2 launch nav2_bringup tb3_simulation_launch.py headless:="$headless" use_rviz:="$([ "$headless" = True ] && echo False || echo True)" "${nav2_params[@]}" &
 pids+=($!)
 ros2 launch rosbridge_server rosbridge_websocket_launch.xml port:="$PORT" &
@@ -62,12 +64,16 @@ echo "Waiting for the robot in Gazebo (/odom publisher) and AMCL..."
 for i in $(seq 1 90); do
   odom_info="$(timeout 20 ros2 topic info /odom $NO_DAEMON 2>/dev/null || true)"
   nodes="$(timeout 20 ros2 node list $NO_DAEMON 2>/dev/null || true)"
-  [[ "$odom_info" =~ Publisher\ count:\ [1-9] && "$nodes" == *"/amcl"* ]] && break
+  # Mapping mode has slam_toolbox where AMCL would be.
+  locator=/amcl; [ "${SLAM:-0}" = "1" ] && locator=/slam_toolbox
+  [[ "$odom_info" =~ Publisher\ count:\ [1-9] && "$nodes" == *"$locator"* ]] && break
   [ "$i" = 90 ] && { echo "ERROR: robot did not appear in Gazebo within 3 minutes"; exit 1; }
   sleep 2
 done
-# The launch file spawns the robot at (-2.0, -0.5); give AMCL that pose so map->odom exists.
+# The launch file spawns the robot at (-2.0, -0.5); give AMCL that pose so map->odom exists (not when
+# mapping: slam_toolbox starts the map where the robot is).
 for attempt in 1 2 3 4 5; do
+  [ "${SLAM:-0}" = "1" ] && break
   timeout 20 ros2 topic pub --times 3 --wait-matching-subscriptions 1 /initialpose \
     geometry_msgs/msg/PoseWithCovarianceStamped \
     "{header: {frame_id: map}, pose: {pose: {position: {x: -2.0, y: -0.5, z: 0.0}, orientation: {w: 1.0}},

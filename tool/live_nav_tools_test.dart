@@ -85,6 +85,12 @@ void main() {
     final caps = await session.capabilities();
     final dock = DockController(RosClient(connection))..configure(caps.actionServers);
     print('dock actions: dock ${dock.canDock}, undock ${dock.canUndock}');
+    if (!caps.actionServers.any((a) => a.endsWith('/dock_robot'))) {
+      // Some bringups have no docking server (Lyrical's TurtleBot3 simulation): the app must not offer it.
+      expect(dock.canDock, isFalse);
+      print('  (this robot has no docking server; the app does not offer docking)');
+      return;
+    }
     expect(dock.canDock, isTrue);
     final status = await dock.dockAt('no_such_dock').timeout(const Duration(seconds: 60));
     print('dock: ${status.name}, error ${dock.errorCode}, "${dock.detail}"');

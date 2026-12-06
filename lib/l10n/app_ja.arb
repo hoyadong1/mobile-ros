@@ -1424,5 +1424,9 @@
   "frNext": "次へ",
   "tipDrive": "左スティックで前後、右スティックで回転。赤い停止ボタンはいつでもロボットを止めます。",
   "tipMap": "地図をタップして行き先を選び、「移動」を押します。上のボタンで場所の保存や立入禁止エリアの作成ができます。",
-  "connectHelpButton": "接続ガイド"
+  "connectHelpButton": "接続ガイド",
+  "modeExplRosbridge": "ロボットで rosbridge（WebSocket、ポート 9090）を動かします。ROS 1 と ROS 2 の両方で使えます。",
+  "modeExplDirect": "ロボットへのインストールは不要：このスマホがロボットの ROS 2 ネットワークに参加します。同じ Wi-Fi が必要です。",
+  "modeExplZenoh": "rmw_zenoh の ROS 2 ロボット向け：ロボットの Zenoh ルーター（ポート 7447）に接続します。",
+  "modeExplFoxglove": "foxglove_bridge（WebSocket、ポート 8765）を動かす ROS 2 ロボット向け。rosbridge は不要です。"
 }

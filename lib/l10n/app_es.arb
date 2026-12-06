@@ -1424,5 +1424,9 @@
   "frNext": "Siguiente",
   "tipDrive": "Joystick izquierdo: avanzar y retroceder. Derecho: girar. El botón rojo STOP siempre detiene el robot.",
   "tipMap": "Toca el mapa para elegir adónde ir y pulsa Ir. Con los botones de arriba guardas lugares y dibujas zonas prohibidas.",
-  "connectHelpButton": "Ayuda para conectar"
+  "connectHelpButton": "Ayuda para conectar",
+  "modeExplRosbridge": "El robot ejecuta rosbridge (WebSocket, puerto 9090). Funciona con ROS 1 y ROS 2.",
+  "modeExplDirect": "Nada que instalar en el robot: este teléfono se une a su red ROS 2. Misma Wi-Fi que el robot.",
+  "modeExplZenoh": "Para robots ROS 2 con rmw_zenoh: se conecta al router Zenoh del robot (puerto 7447).",
+  "modeExplFoxglove": "Para robots ROS 2 con foxglove_bridge (WebSocket, puerto 8765). No hace falta rosbridge."
 }

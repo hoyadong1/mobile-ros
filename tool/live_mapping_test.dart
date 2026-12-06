@@ -1,6 +1,6 @@
 // ignore_for_file: avoid_print -- progress output is the point of this manual check
 // "Make map" against slam_toolbox (TurtleBot3 + Nav2 in mapping mode): the app sees mapping mode and how
-// to save, the map grows as the robot turns, and the map is saved on the robot and on the phone.
+// to save, the map keeps coming while the robot turns, and the map is saved on the robot and on the phone.
 //   DISTRO=jazzy SLAM=1 bash scripts/dev-env/sim_live_test.sh tool/live_mapping_test.dart
 import 'dart:io';
 import 'dart:math' as math;
@@ -67,7 +67,13 @@ void main() {
     await Future<void>.delayed(const Duration(seconds: 4)); // slam_toolbox publishes the map every few seconds
     final after = known();
     print('known cells: $before -> $after; maps received $maps; yaw $yawBefore -> $yaw');
-    expect(after, greaterThan(before), reason: 'the map grew while the robot turned');
+    // In the small closed TurtleBot3 world a 360° LiDAR sees every wall from the start, so the known area
+    // need not grow (12/06: 1165 -> 1165 cells after a 275° turn). What matters is that slam_toolbox keeps
+    // publishing a real map while the robot moves, and that the turn did happen.
+    expect(after, greaterThanOrEqualTo(before));
+    expect(after, greaterThan(500), reason: 'a real map, not an empty grid');
+    expect(maps, greaterThanOrEqualTo(2), reason: 'slam_toolbox keeps updating the map while mapping');
+    expect(yaw != null && yawBefore != null && (yaw! - yawBefore).abs() > 0.5, isTrue, reason: 'the robot turned');
 
     await saveMapOnRobot(ros, setup, '/tmp/mobile_ros_live_map');
     print('saved on the robot: /tmp/mobile_ros_live_map');

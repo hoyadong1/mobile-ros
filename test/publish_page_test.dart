@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ros_tester/robot_buttons.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -90,6 +92,29 @@ void main() {
     await tester.pumpAndSettle();
     return robot;
   }
+
+  testWidgets('the composed message is saved as a button for the robot screen, with the AI choice', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final robot = robotWithTopics();
+    final book = ButtonBook('robot.local:9090');
+    await tester.pumpWidget(MaterialApp(home: PublishPage(ip: 'robot.local', port: '9090',
+        connectionFactory: (_, _) => robot, buttons: book)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('publish-topic')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('/counter').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('publish-save-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('button-assistant')), findsOneWidget, reason: 'a counter does not drive the robot');
+    await tester.enterText(find.byKey(const Key('button-name')), 'Count');
+    await tester.tap(find.byKey(const Key('button-assistant')));
+    await tester.tap(find.byKey(const Key('button-save')));
+    await tester.pumpAndSettle();
+    final b = book.buttons.single;
+    expect((b.name, b.kind, b.target, b.type, b.forAssistant), ('Count', ButtonKind.publish, '/counter', 'demo/msg/Counter', true));
+    expect(b.payload.keys, containsAll(['count', 'enabled']));
+  });
 
   testWidgets(
     'discovers topics and message schema, then publishes typed defaults',

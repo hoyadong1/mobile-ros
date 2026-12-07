@@ -785,7 +785,8 @@ class _MainPageState extends State<MainPage> {
       Padding(padding: const EdgeInsets.only(left: 4, bottom: 4), child: Text(context.strings.more,
         style: theme.textTheme.labelLarge?.copyWith(color: context.muted, fontWeight: FontWeight.w700))),
       Card(margin: EdgeInsets.zero, child: Column(children: [
-        ListTile(key: const Key('tool-tune'), leading: const Icon(Icons.tune), title: Text(context.strings.tuneRobot),
+        // The demo robot has no parameters to tune (its "Nav2" is the app's own simulation).
+        if (widget.connection is! DemoRosConnection) ListTile(key: const Key('tool-tune'), leading: const Icon(Icons.tune), title: Text(context.strings.tuneRobot),
           trailing: const Icon(Icons.chevron_right), enabled: online,
           onTap: () => _open(TuneRobotPage(session: session))),
         ListTile(key: const Key('tool-panels'), leading: const Icon(Icons.dashboard_customize_outlined),

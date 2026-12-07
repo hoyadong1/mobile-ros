@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ros_tester/agent/agent.dart';
-import 'package:ros_tester/agent/skill.dart';
 import 'package:ros_tester/controllers/drive_controller.dart';
 import 'package:ros_tester/controllers/navigation_controller.dart';
 import 'package:ros_tester/robot_capabilities.dart';

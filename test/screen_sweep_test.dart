@@ -2,6 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ros_tester/agent/agent.dart';
+import 'package:ros_tester/panels.dart';
+import 'package:ros_tester/panels_page.dart';
+import 'package:ros_tester/robot_buttons.dart';
 import 'package:ros_tester/agent/audit_log.dart';
 import 'package:ros_tester/assistant_page.dart';
 import 'package:ros_tester/cloud_robots_page.dart';
@@ -32,7 +35,7 @@ class _Quiet extends AgentBackend {
 /// text, nor on a tablet in landscape.
 void main() {
   const pages = ['assistant', 'routines', 'status', 'log', 'tune', 'fleet', 'fleet-overview', 'fleet-assistant',
-    'memory', 'support', 'my-robots', 'remote-setup', 'definitions'];
+    'memory', 'support', 'my-robots', 'remote-setup', 'definitions', 'panels', 'panel', 'panel-edit'];
   // The test font (Ahem: every letter a square) is much wider than a phone's, so the smallest phone at 2x text
   // is checked with the real font in tool/sweep_ui_review_test.dart instead.
   for (final (size, scale) in [(const Size(360, 740), 1.3), (const Size(1280, 800), 1.0)]) {
@@ -52,6 +55,16 @@ void main() {
         final s2 = RobotSession(connection: link, ip: 'robot', port: '9090', namespace: '/robot2');
         final log = AuditLog();
         final routineAgent = RobotAgent.forSession(s1, _Quiet(), log: log);
+        if (page.startsWith('panel')) {
+          await s1.buttons.save(const RobotButton(id: 'b', name: 'Lights on in the long corridor', kind: ButtonKind.service,
+              target: '/lights'));
+          await s1.panels.save(const RobotPanel(id: 'p', name: 'Bench test screen with a long name', tiles: [
+            PanelTile(id: '1', kind: TileKind.value, topic: '/robot1/battery_state', field: 'percentage'),
+            PanelTile(id: '2', kind: TileKind.plot, topic: '/robot1/odom', field: 'twist.twist.linear.x', wide: true),
+            PanelTile(id: '3', kind: TileKind.button, buttonId: 'b'),
+            PanelTile(id: '4', kind: TileKind.camera, topic: '/robot1/cam/compressed'),
+            PanelTile(id: '5', kind: TileKind.stick)]));
+        }
         final Widget screen = switch (page) {
           'assistant' => AssistantPage(session: s1, log: log, routineAgent: routineAgent),
           'routines' => RoutinesPage(book: s1.routines, agent: routineAgent),
@@ -65,6 +78,9 @@ void main() {
           'support' => const SupportPage(),
           'my-robots' => const CloudRobotsPage(),
           'remote-setup' => const RemoteSetupPage(host: 'robot', name: 'robot1'),
+          'panels' => PanelsPage(session: s1, connectionFactory: (a, b) => link),
+          'panel' || 'panel-edit' => PanelView(session: s1, panelId: 'p', connectionFactory: (a, b) => link,
+              startEditing: page == 'panel-edit'),
           _ => const MessageDefinitionsPage(),
         };
         await tester.pumpWidget(MaterialApp(builder: (context, child) => MediaQuery(

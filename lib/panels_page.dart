@@ -306,15 +306,17 @@ class _ValueTileState extends State<_ValueTile> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.all(12), child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+  // Large text on a small phone: the whole tile shrinks to fit rather than spill out of its box.
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.all(12), child: FittedBox(
+      fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Text(widget.tile.field.isEmpty ? widget.tile.topic : _short(widget.tile.field),
               maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: context.muted)),
           const SizedBox(height: 4),
           FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
               child: Text(_show(value is num ? (value as num).toDouble() : value),
                   style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800))),
-        ]));
+        ])));
 }
 
 class _PlotTile extends StatefulWidget {

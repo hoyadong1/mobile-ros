@@ -1506,5 +1506,6 @@
   "screenImportFailed": "クリップボードに画面がありません。",
   "stopRobots": "ロボット停止",
   "connectTo": "接続：{name}",
-  "speak": "話す"
+  "speak": "話す",
+  "talkThroughRobot": "ロボットを通して話す（ロボットのマイクとスピーカー）"
 }

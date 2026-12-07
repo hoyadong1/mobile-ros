@@ -1506,5 +1506,6 @@
   "screenImportFailed": "剪贴板中没有界面。",
   "stopRobots": "停止机器人",
   "connectTo": "连接：{name}",
-  "speak": "说话"
+  "speak": "说话",
+  "talkThroughRobot": "通过机器人对话（机器人的麦克风和扬声器）"
 }

@@ -1,4 +1,5 @@
 import 'widgets/readable_width.dart';
+import 'robot_voice.dart';
 import 'voice_input.dart';
 import 'tool_tabs.dart';
 import 'dart:async';
@@ -201,6 +202,25 @@ class AgentPageState extends State<AgentPage> {
       await a.tools?.refresh(force: true);
     } catch (_) {}
     if (mounted && identical(a, agent)) setState(() => manifest = a.manifest());
+    try {
+      final voice = RobotVoice.find(widget.session.ros, await widget.session.capabilities());
+      if (mounted && identical(a, agent) && (voice.canSpeak || voice.canHear)) setState(() => _robotVoice = voice);
+    } catch (_) {}
+  }
+
+  /// The robot's own microphone and speaker, when it has them; [_voiceLink] while the person turned it on.
+  RobotVoice? _robotVoice;
+  RobotVoiceLink? _voiceLink;
+
+  Future<void> _toggleRobotVoice() async {
+    final a = agent, v = _robotVoice;
+    if (a == null || v == null) return;
+    if (_voiceLink != null) {
+      await _voiceLink!.stop();
+      setState(() => _voiceLink = null);
+      return;
+    }
+    setState(() => _voiceLink = RobotVoiceLink(v, a)..start());
   }
 
   void _onLog() {
@@ -213,6 +233,7 @@ class AgentPageState extends State<AgentPage> {
 
   @override
   void dispose() {
+    _voiceLink?.stop();
     widget.log.removeListener(_onLog);
     agent?.removeListener(_onLog);
     agent?.dispose();
@@ -228,7 +249,9 @@ class AgentPageState extends State<AgentPage> {
     if (a == null || instruction.isEmpty) return;
     if (a.busy && !RobotAgent.isStopWord(instruction)) return;
     _input.clear();
-    await a.handle(instruction);
+    final run = await a.handle(instruction);
+    // Talking through the robot: it says the answer too.
+    await _voiceLink?.speak(run);
   }
 
   void stop() {
@@ -272,6 +295,10 @@ class AgentPageState extends State<AgentPage> {
             minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 14),
             textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
           child: Text(context.strings.stop))),
+        if (_robotVoice != null) IconButton(key: const Key('agent-robot-voice'),
+          tooltip: context.strings.talkThroughRobot, isSelected: _voiceLink != null,
+          icon: const Icon(Icons.record_voice_over_outlined), selectedIcon: const Icon(Icons.record_voice_over),
+          onPressed: agent == null ? null : _toggleRobotVoice),
         ...widget.extraActions,
         PopupMenuButton<String>(key: const Key('agent-menu'), tooltip: context.strings.more,
           onSelected: (v) => v == 'settings' ? openSettings() : widget.log.clear(),

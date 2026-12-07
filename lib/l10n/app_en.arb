@@ -3823,5 +3823,9 @@
   "speak": "Speak",
   "@speak": {
     "description": "The assistant's microphone button: say the instruction instead of typing it."
+  },
+  "talkThroughRobot": "Talk through the robot (its microphone and speaker)",
+  "@talkThroughRobot": {
+    "description": "Assistant toggle: what the robot hears is an instruction; answers are said by the robot."
   }
 }

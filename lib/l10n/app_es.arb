@@ -1506,5 +1506,6 @@
   "screenImportFailed": "El portapapeles no tiene una pantalla.",
   "stopRobots": "Parar robots",
   "connectTo": "Conectar: {name}",
-  "speak": "Hablar"
+  "speak": "Hablar",
+  "talkThroughRobot": "Hablar a través del robot (su micrófono y altavoz)"
 }
